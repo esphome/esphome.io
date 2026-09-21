@@ -6,7 +6,7 @@ title: "BMI270 Accelerometer/Gyroscope Sensor"
 import APIRef from '@components/APIRef.astro';
 
 The `bmi270` motion platform allows you to use your BMI270 Accelerometer/Gyroscope
-([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf))
+([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf), [legacy datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/application_notes_1/bst-bmi270-an002-01.pdf))
 sensors with ESPHome. The [I²C Bus](/components/i2c/) is required to be set up in
 your configuration for this sensor to work.
 
@@ -14,6 +14,15 @@ The BMI270 is an ultra-low-power IMU optimized for wearable applications. It inc
 a 16-bit 3-axis accelerometer and a 16-bit 3-axis gyroscope, plus an on-chip temperature
 sensor. It requires an internal configuration blob to be uploaded at each power-on
 (handled automatically by this component).
+
+ESPHome implements the following BMI270 advanced features:
+
+| Advanced Features                               | Platform      | Config mode |
+| ----------------------------------------------- | ------------- | ----------- |
+| `any_motion`, `no_motion`, `significant_motion` | Binary sensor | Any         |
+| `single_tap`, `double_tap`, `triple_tap`        | Binary sensor | Legacy only |
+
+ESPHome has not implemented these advanced features yet: `step_counter`, `step_activity`, `wrist_wear`, `wrist_gesture`, `high_low_g`, `flat`, and `orientation`.
 
 The BMI270 also exposes an auxiliary (secondary I²C master) interface that can optionally drive a
 [Bosch BMM150](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmm150-ds001.pdf)
@@ -26,6 +35,9 @@ types.
 # Example configuration entry
 motion:
   - platform: bmi270
+    power_save_enabled: false
+    fifo_self_wakeup: true
+    use_legacy_config: false
     accelerometer_range: 4G
     gyroscope_range: 2000DPS
 
@@ -45,10 +57,13 @@ sensor:
 
 - **address** (*Optional*, int): Manually specify the I²C address of the sensor. Defaults to `0x68`.
   The BMI270 supports `0x68` (SDO to GND) and `0x69` (SDO to VDDIO).
+- **power_save_enabled** (*Optional*, boolean): Enables the advanced power-save mode, which reduces current draw between sensor reads. Defaults to `False`.
+- **fifo_self_wakeup** (*Optional*, boolean): Enables the FIFO self-wakeup feature, which wakes the sensor from advanced power-save mode when its data FIFO fills. Defaults to `True`.
+- **use_legacy_config** (*Optional*, boolean): Selects the legacy configuration blob and feature set. Some advanced features (e.g. `single_tap`) require it to be `True`. Defaults to `False`.
 - **accelerometer_range** (*Optional*, string): The full-scale range of the accelerometer. One of
   `2G`, `4G`, `8G`, `16G`. Defaults to `4G`.
 - **accelerometer_odr** (*Optional*, string): The output data rate of the accelerometer. One of
-  `12_5HZ`, `25HZ`, `50HZ`, `100HZ`, `200HZ`, `400HZ`, `800HZ`, `1600HZ`. Defaults to `100HZ`.
+-  `12_5HZ`, `25HZ`, `50HZ`, `100HZ`, `200HZ`, `400HZ`, `800HZ`, `1600HZ`. Defaults to `100HZ`.
 - **gyroscope_range** (*Optional*, string): The full-scale range of the gyroscope. One of
   `125DPS`, `250DPS`, `500DPS`, `1000DPS`, `2000DPS`. Defaults to `2000DPS`.
 - **gyroscope_odr** (*Optional*, string): The output data rate of the gyroscope. One of
@@ -56,7 +71,54 @@ sensor:
 - **aux_device** (*Optional*, string): What, if anything, is wired to the BMI270's auxiliary interface.
   One of `NONE`, `BMM150`. Defaults to `NONE`.
 - **aux_address** (*Optional*, int): The I²C address of the device on the auxiliary interface. Only relevant
-  when `aux_device` is not `NONE`. The BMM150 can be set to `0x10`–`0x13` through its address pins. Defaults to `0x10`.
+  when `aux_device` is not `NONE`. The BMM150 can be set to `0x10`-`0x13` through its address pins. Defaults to `0x10`.
+
+### (Any config) Advanced Features
+- **any_motion_threshold** (*Optional*, int): The minimum acceleration value that counts as movement. Values below this threshold indicate stillness.
+  Defaults to: `83`.
+  The unit is milligravity.
+  Range: 0-1000.
+- **any_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long acceleration must exceed **any_motion_threshold** before the any_motion binary sensor turns on. Prevents brief bumps or taps from triggering it.
+  Defaults to: `100ms`.
+  Must be a multiple of `20ms`.
+  Range: 0-163820ms.
+- **no_motion_threshold** (*Optional*, int): The maximum acceleration value that the chip still considers stillness. Values above this threshold indicate movement.
+  Defaults to: `70`.
+  The unit is milligravity.
+  Range: 0-1000.
+- **no_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long acceleration must stay below **no_motion_threshold** before the no_motion binary sensor turns on. Prevents brief bumps or taps from triggering it.
+  Defaults to: `100ms`.
+  Must be a multiple of `20ms`.
+  Range: 0-163820ms.
+- **significant_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long sustained movement must last before the significant_motion binary sensor turns on. This feature uses a fixed, non-configurable, threshold value.
+  Defaults to: `5000ms`.
+  Must be a multiple of `20ms`.
+  Range: 0-163820ms.
+
+- **interrupts** (*Optional*, dict): Configures interrupt pins for advanced features.
+  Even if no interrupt pin is physically wired to the device, you need to enable at least one pin for each feature you want to use.
+  Options are:
+  - **any_motion** (*Optional*, list):         Valid values: `pin1` | `pin2`. Default: `pin1`.
+  - **no_motion** (*Optional*, list):          Valid values: `pin1` | `pin2`. Default: `pin1`.
+  - **significant_motion** (*Optional*, list): Valid values: `pin1` | `pin2`. Default: `pin1`.
+  - **tap** (*Optional*, list):                Valid values: `pin1` | `pin2`. Default: `pin1`.
+  > [!NOTE]: `tap` is only available with BMI270's legacy config (`use_legacy_config: true`).
+
+### (Legacy config only) Advanced Features
+- **tap_threshold** (*Optional*, int): The minimum force that counts as a tap gesture.
+  Defaults to: `9`.
+  Each unit equals 78.125 milligravity.
+  Recommended range per the datasheet: 0-15.
+  Range: 0-65535.
+- **max_delay_between_taps** (*Optional*, [Time](/guides/configuration-types#time)): Maximum time after the first tap within which subsequent taps must occur for a double-tap or triple-tap event.
+  Defaults to: `650ms`.
+- **min_delay_between_taps** (*Optional*, [Time](/guides/configuration-types#time)): Minimum quiet time between separate tap gestures.
+  Defaults to: `400ms`.
+- **multi_tap_debounce** (*Optional*, boolean): When enabled, waits for `max_delay_between_taps` before reporting a tap gesture. When disabled, reports the tap immediately but may report multiple gestures within `max_delay_between_taps`.
+  Defaults to: `False`.
+- **tap_axis** (*Optional*, string): The axis to monitor for tap events.
+  One of `X`, `Y`, `Z`.
+  Defaults to: `Z`.
 
 - All other options from [Motion](/components/motion).
 
@@ -69,4 +131,5 @@ and the shake [event](/components/motion/#event).
 
 - [Motion Component](/components/motion/)
 - [BMI270 Temperature and Magnetic Field Sensor](/components/sensor/bmi270/)
+- [BMI270 Advanced Features Binary Sensors](/components/binary_sensor/bmi270/)
 - <APIRef text="bmi270.h" path="bmi270/bmi270.h" />

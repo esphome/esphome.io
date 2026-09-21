@@ -1,0 +1,37 @@
+---
+description: "Instructions for setting up BMI270 advanced features binary sensors."
+title: "BMI270 Advanced Features Binary Sensors"
+---
+
+The `bmi270` binary sensor platform provides access to the various on-chip advanced features binary sensors in a BMI270 Accelerometer/Gyroscope
+([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf), [legacy datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/application_notes_1/bst-bmi270-an002-01.pdf)) with ESPHome.
+with ESPHome. This platform requires a [`motion`](/components/motion/) component to be configured with the `bmi270`
+platform, which handles the accelerometer and gyroscope data processing and configures the device. See that component
+for more information.
+
+```yaml
+# Example configuration entry
+motion:
+  - platform: bmi270
+    use_legacy_config: false
+
+binary_sensor:
+  - platform: bmi270
+    type: any_motion
+    name: "BMI270 Any Motion"
+  - platform: bmi270
+    type: single_tap
+    name: "BMI270 Single Tap"
+```
+
+## Configuration variables
+
+- **type** (*Required*, string): The type of binary sensor. One of `any_motion`, `no_motion`, `significant_motion`, `single_tap`, `double_tap`, `triple_tap`.
+  > [!NOTE]: `single_tap`, `double_tap`, and `triple_tap` are only available with BMI270's legacy config (`use_legacy_config: true`).
+- All other options from [Binary Sensor](/components/binary_sensor).
+
+## See Also
+
+- [Binary Sensor Filters](/components/binary_sensor#binary-sensor-filters)
+- [BMI270 Accelerometer/Gyroscope/Magnetometer platform](/components/motion/bmi270/)
+- [BMI270 Temperature Sensor](/components/sensor/bmi270/)
