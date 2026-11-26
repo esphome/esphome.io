@@ -40,7 +40,8 @@ When the output that writes is full, new bytes wait in the receive buffer of the
 nothing. Once that buffer is half full, the output drops what does not fit, a warning is logged, and the other
 outputs keep receiving. After the output has been read empty, bytes wait for it again. A larger `rx_buffer_size`
 on the UART bus gives a slow output more time. A receive-only output drops bytes when it is full and never makes
-bytes wait.
+bytes wait. A UART bus that reports no buffer size, such as a `usb_uart` channel, never makes bytes wait for a full
+output: that output drops them at once.
 
 ## Configuration Variables
 
