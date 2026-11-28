@@ -69,17 +69,20 @@ tcp_uart:
 
 With `max_connections` above `1`, several clients can connect to the same port. They take turns: only the bytes of
 the client that has the turn are read, and everything written goes to that client. The bytes of the other clients
-wait in the network stack and are not lost.
+wait in the network stack while their connection stays open; if it is closed or replaced first, they are lost.
 
 The turn passes to the next client that has sent data when the client that has it closes, or when it has been quiet in
 both directions for `turn_timeout` and the bytes already read from it have been consumed. Bytes written after the turn
 has ended still go to the last client until another client gets the turn. If the last client has closed, they are
-dropped. A client that sends without a pause keeps the turn, so this suits clients that send a request and wait for the
-answer. A client may have to wait until each of the other clients has had its turn. A component whose reply takes longer
-than `turn_timeout`, for example a bridge to a slow serial device, needs a longer `turn_timeout`.
+dropped and a warning is logged, as while the connection is down. A client that sends without a pause keeps the turn,
+so this suits clients that send a request and wait for the answer. A client may have to wait until each of the other
+clients has had its turn. A component whose reply takes longer than `turn_timeout`, for example a bridge to a slow
+serial device, needs a longer `turn_timeout`.
 
 When all connections are in use, a new client takes the place of the one that has been quiet the longest, and that
-client is closed. The client that has the turn is never closed this way.
+client is closed, which the log notes. A client whose bytes wait for their turn is closed only when all the
+others wait too. The client that has the turn is never closed this way, nor is the last
+client while its reply is still being sent. If no client can be closed, the new client is closed instead.
 
 With `timeout`, every connection is timed on its own: a client with no byte in either direction for that long is
 closed, and the other clients stay connected. Bytes that wait for their turn count as traffic, and so does a turn
@@ -97,8 +100,9 @@ that a component holds until its reply, so a client whose request waits for its 
   the TCP port to listen on.
 - **max_connections** (*Optional* when `role` is `server`, int): How many clients can be connected at the same time,
   from `1` to `8`. With `1`, a second client waits until the current connection is closed. Each connection above the
-  first uses about 64 bytes of RAM, plus the socket's own memory while a client is connected. This option cannot be used
-  when `role` is `client`. Defaults to `1`.
+  first uses about 52 bytes of RAM (60 on BK72xx chips) for its connection state, plus the socket's own memory while
+  a client is connected. The receive and send buffers are shared by all connections. This option cannot be used when
+  `role` is `client`. Defaults to `1`.
 - **turn_timeout** (*Optional* when `max_connections` is above `1`, [Time](/guides/configuration-types/#time)): How
   long the client that has the turn may be quiet before the next client's bytes are read. Defaults to `100ms`.
 - **allowed_ips** (*Optional* when `role` is `server`, list): IPv4 addresses that may connect. A plain
@@ -115,8 +119,9 @@ that a component holds until its reply, so a client whose request waits for its 
   Defaults to `1`.
 - **reconnect_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The time to wait before connecting
   again after a failed or closed connection. An unanswered connection attempt is given up after
-  `reconnect_interval` or 10 seconds, whichever is longer. For a server, this is the wait after a failed listen or
-  accept, except when it runs out of sockets or memory; a new client is accepted without this wait. Defaults to `5s`.
+  `reconnect_interval` or 10 seconds, whichever is longer. For a server, this is the wait before listening again
+  after a failed listen or accept. An accept that fails because the device is out of sockets or memory does not wait:
+  it is tried again on the next loop. A new client is accepted without this wait. Defaults to `5s`.
 
 ## Binary Sensor
 
