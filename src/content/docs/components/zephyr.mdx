@@ -1,0 +1,36 @@
+---
+description: "Options shared by every platform that builds with the Zephyr framework."
+title: "Zephyr"
+---
+
+> [!NOTE]
+> Support for Zephyr is still experimental. Configurations are validated, but firmware cannot be built yet.
+
+[Zephyr](https://zephyrproject.org/) is a Linux Foundation real-time operating system with support
+across chip vendors. ESPHome builds Zephyr as the framework of these platforms:
+
+- [STM32](/components/stm32/)
+
+Each platform page lists its variants and default boards, with an example configuration. This page covers
+the options every one of these platforms shares. [nRF52](/components/nrf52/) also builds with Zephyr, but does
+not use this framework.
+
+## Configuration variables
+
+These go directly under the platform key (`stm32:`):
+
+- **variant** (**Required**, string): The chip to build for. See the platform's own page for its variants.
+- **board** (*Optional*, string): The Zephyr board to build for, e.g. `nucleo_c5a3zg`. Defaults to the
+  variant's default board.
+- **framework** (*Optional*, mapping): Which SDK to build against. See [`framework`](#framework).
+- **toolchain** (*Optional*, string): `zephyr`, the only one.
+
+## `framework`
+
+- **type** (*Optional*, string): The SDK. `zephyr` (mainline Zephyr), the only one.
+- **version** (*Optional*, string): The SDK version, in that SDK's own numbering. Defaults to `recommended`,
+  the SDK's recommended version, currently `4.5.0` for mainline Zephyr, which is also the oldest accepted.
+
+## See Also
+
+- [STM32](/components/stm32/)

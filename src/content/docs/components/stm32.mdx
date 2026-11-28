@@ -1,0 +1,35 @@
+---
+description: "Configuration for the STM32 platform for ESPHome."
+title: "STM32 Platform"
+---
+
+> [!NOTE]
+> Support for this platform is still experimental. Configurations are validated, but firmware cannot be built yet.
+
+This component contains platform-specific options for STMicroelectronics STM32 chips, built with
+[Zephyr](/components/zephyr/).
+
+```yaml
+# Example configuration entry
+stm32:
+  variant: STM32C5
+```
+
+## Configuration variables
+
+- **variant** (**Required**, string): The chip to build for: `STM32C5`. See [Variants](#variants).
+- **board** (*Optional*, string): The Zephyr board to build for. Defaults to the variant's default board.
+  See [`board`](/components/zephyr/#configuration-variables).
+- **framework** (*Optional*, mapping): **type** is `zephyr` (mainline Zephyr). See
+  [`framework`](/components/zephyr/#framework).
+- **toolchain** (*Optional*, string): `zephyr`, the only one.
+
+## Variants
+
+| Variant | Chip | Default board | Default framework |
+| --- | --- | --- | --- |
+| `STM32C5` | STM32C5 (Cortex-M33) | [`nucleo_c5a3zg`](https://docs.zephyrproject.org/latest/boards/st/nucleo_c5a3zg/doc/index.html) | mainline Zephyr |
+
+## See Also
+
+- [Zephyr](/components/zephyr/)
