@@ -76,8 +76,10 @@ Paths are absolute, start with `/`, and use `/` between names. A method that can
 
 A `filesystem::File` has `read(buf, len)`, `write(buf, len)`, `seek(offset)`, `tell()`, `size()`, `sync()`,
 `truncate()` and `close()`. `read`, `write` and `seek` return a byte count or position, or a negative
-`FsError`. Call `sync()` to make sure written data is stored on the media without closing the file. Open files
-are closed when the device restarts. A file can hold at most 2 GiB - 1 bytes.
+`FsError`. Call `sync()` to make sure written data is stored on the media without closing the file. After
+writing, call `close()` and check its result: the last data is written then, and a file closed by going out of
+scope only logs a failure. Open files are closed when the device restarts. A file can hold at most 2 GiB - 1
+bytes.
 
 ```yaml
 interval:
