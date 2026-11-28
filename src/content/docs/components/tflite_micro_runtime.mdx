@@ -570,12 +570,25 @@ decodes the same output into the attached decoder, and exposes it through `get_l
 `valid` is false when the output has no classification mapping. `run_inference_on_buffer()` skips output
 processing and returns `true` on success.
 
+#### One model at a time
+
+Only one model run through this component invokes at a time, across all instances, because the optimized
+kernels share working buffers. A call that invokes a model waits while another task is invoking one. On the
+main loop, that wait stalls the loop until the other inference ends.
+
+An automation that a log message triggers during an inference runs while its task is still invoking. It
+cannot invoke another model, and a call that needs a busy model gives up instead of waiting.
+
+The lock does not cover `micro_wake_word`, which has its own interpreter, or the parameter sweep of
+`tflite_model_debug`.
+
 #### Raw inference session
 
 `input_tensor()`, `invoke()` and `output_tensor()` take the lifecycle lock one call at a time, so another task
 can unload the model between them. A consumer that fills the input itself holds the lock across the whole block
 with `InferenceSession`. `valid()` is false when a result is waiting for its `on_result` callback, so the
-tensors that result describes are not overwritten:
+tensors that result describes are not overwritten. It is also false when a log callback cannot take the
+lock:
 
 ```cpp
 InferenceSession session(&tflite);
