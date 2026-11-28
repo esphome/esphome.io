@@ -62,7 +62,7 @@ The examples below assume `id: cec`.
   - **opcode** (*Optional*, int): Only messages with this opcode.
   - **data** (*Optional*, list of int): Only messages whose payload starts with these bytes, the opcode
     first.
-- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of an
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of a
   [UART Component](/components/uart/). Can be used to offload the slow sending of messages from the core.
 
 Inside the automation, `source` and `destination` are the logical addresses of the message as `uint8_t`,
@@ -107,9 +107,8 @@ the log once it is sent or when it was not acknowledged.
 
 ## Example: Answer the TV
 
-A TV also asks a new device for its power status (`0x8F`) and vendor ID (`0x8C`), which the built-in replies
-do not answer, and may mark it absent when nothing comes back. Answer the ones your TV needs with `on_message`
-automations, as below.
+A TV also asks a new device for its power status (`0x8F`), which the built-in replies do not answer, and may
+mark it absent when nothing comes back. Answer it with an `on_message` automation, as below.
 
 ```yaml
 hdmi_cec:
