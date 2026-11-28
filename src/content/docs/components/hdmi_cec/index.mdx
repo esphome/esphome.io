@@ -70,14 +70,15 @@ and `data` is the payload starting with the opcode as a `std::span<const uint8_t
 valid while the automation runs; copy it if a later action needs it.
 
 In the CEC protocol, some messages are expected to be answered. This component will by default answer a
-few common messages, namely the opcodes `0x46` (*Give OSD name*), `0x83` (*Give Physical Address*),
+few common messages, namely the opcodes `0x46` (*Give OSD Name*), `0x83` (*Give Physical Address*),
 `0x9F` (*Get CEC Version*).
 With an explicit `on_message` configuration, you can override the built-in reply for these: an `on_message` with
 `data` (or `opcode`) takes over its opcode from every sender.
-If a message is received which is not matched by any `on_message` configuration or built-in,
-the component will automatically reply to the sender with `0x00` (*Feature Abort*).
-Answers to requests the device sent itself, such as *Report Power Status* (`0x90`), never get a *Feature Abort*.
-An `on_message` without `data` or `opcode` turns *Feature Abort* off entirely.
+If a directed message for this device is not matched by any `on_message` configuration or built-in reply,
+the component will automatically reply to the sender with `0x00` (*Feature Abort*). Broadcasts never get one, and
+neither do answers to requests the device sent itself, such as *Report Power Status* (`0x90`).
+An `on_message` without `data` or `opcode` that can match messages for this device (no `destination`, or this
+device's address) turns *Feature Abort* off.
 
 ## `hdmi_cec.send` Action
 
@@ -192,9 +193,8 @@ connector 2 on the TV.
 The *physical address* of this component can be simply configured in its YAML setup. Unfortunately,
 that means that plugging it in some other port would require re-flashing the device.
 
-Additionally, the *physical address* can be set at run time. The example below uses a local template number
-with `restore_value`, which keeps the value across reboots and works without Home Assistant. This can be
-accomplished for example with this configuration:
+Additionally, the *physical address* can be set at run time, for example from a template number with
+`restore_value`, which keeps the value across reboots and works without Home Assistant:
 
 ```yaml
 number:
@@ -219,10 +219,8 @@ number:
             id(cec).set_physical_address(((port & 0x7) << 12));  // we connect directly to the TV, no device in between
 ```
 
-In practice, real HDMI devices auto-configure their physical address by asking that
-from the device in which they are plugged-in. This is implemented through the
-*ddc* wire-pair in the HDMI connector, which is a 5V I²C bus.
-This component does not support finding the physical address through DDC/EDID.
+Real HDMI devices learn their physical address from the device they are plugged into, by reading its EDID
+over the DDC wire pair in the HDMI connector (a 5V I²C bus). This component does not support that.
 
 ## Extended Installation
 
