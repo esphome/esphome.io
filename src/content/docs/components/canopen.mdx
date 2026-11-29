@@ -61,6 +61,17 @@ canopen:
   `node_id`). Set it to `true` when only lambdas use it (see [SDO Client](#sdo-client)), or to `false` to make sure
   it isn't compiled in (an error if something uses it). It's a build option of the stack: the same for all `canopen`
   components of the device.
+- **sdo_block_size** (*Optional*, int): Enables SDO block transfer in the SDO server, for large uploads and downloads
+  such as firmware images. From `1` to `127`: the number of frames per block the node accepts in a block download (in a
+  block upload the client chooses it). Not set by default: expedited and segmented transfers only.
+  - The client sends a whole block back to back, so it must fit the CAN receive queue of the node. On an
+    [ESP32](/components/canbus/esp32_can/) bus, set `rx_queue_len` to at least the block size: the default queue holds
+    5 frames, and a larger block then loses frames every time and is slower than segmented transfer. With an
+    [MCP2515](/components/canbus/mcp2515/) use `2`: it has two receive buffers, which ESPHome reads from the main loop.
+  - Block transfer uses about 900 bytes more RAM for each `canopen` component.
+  - It's a build option of the stack: if several `canopen` components set it, they must use the same value.
+  - When the last frame of a block is lost, the node waits 700 ms before it asks for the rest, so the client's SDO
+    response timeout must be longer. python-canopen's default of 300 ms isn't: set `RESPONSE_TIMEOUT` to `1.0` or more.
 - **nmt_master** (*Optional*, boolean): Set it to `true` to compile in the NMT master when only lambdas send NMT
   commands (see [NMT Master](#nmt-master)). Without it the NMT master is compiled in when the configuration uses a
   [`canopen.nmt`](#canopen-nmt-action) action. Like `sdo_client`, it's the same for all `canopen` components of the
@@ -117,8 +128,9 @@ interval:
 Available without `node_id`: `canbus_id`, `response_timeout`, `sdo_client` (not `false`), `on_heartbeat`, `on_emcy`,
 the [`canopen.sdo_read`](#canopen-sdo_read-action) and [`canopen.sdo_write`](#canopen-sdo_write-action) actions, the
 [SDO Client](#sdo-client) and [Raw Frames](#raw-frames) lambdas. The options of a node (`heartbeat_interval`,
-`heartbeat_clients`, `nmt_master`, `nmt_startup`, `identity`, `device_name`, `hardware_version`, `software_version`,
-`on_nmt_state_change`, `on_node_event`) and the [`canopen.nmt`](#canopen-nmt-action) action are rejected.
+`heartbeat_clients`, `nmt_master`, `sdo_block_size`, `nmt_startup`, `identity`, `device_name`, `hardware_version`,
+`software_version`, `on_nmt_state_change`, `on_node_event`) and the [`canopen.nmt`](#canopen-nmt-action) action are
+rejected.
 
 ## Several Nodes
 
@@ -229,7 +241,8 @@ id(my_canopen).get_node_state(0x01) == canopen::NMTState::NMT_STATE_OPERATIONAL;
 ## Object Dictionary
 
 Other nodes and tools read and write the node's objects with SDO. The node has one SDO server, on the default
-COB-IDs `0x600` + node id (requests) and `0x580` + node id (responses), with expedited and segmented transfers.
+COB-IDs `0x600` + node id (requests) and `0x580` + node id (responses), with expedited and segmented transfers,
+and block transfers with `sdo_block_size`.
 
 | Index | Object | Access | Notes |
 |---|---|---|---|
