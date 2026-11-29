@@ -1,0 +1,238 @@
+---
+description: "Instructions for setting up the TI BQ25896 single-cell battery charger"
+title: "BQ25896"
+---
+
+The TI BQ25896 is a charger for one lithium-ion or lithium-polymer cell, with a USB input and a power path
+that supplies the system from the input or the battery. It charges at up to 3A from an input of 3.9V to
+14V, and it has an ADC that measures the battery, system and input voltages and the charge current. The
+chip is configured and monitored over [I²C](/components/i2c/) at address `0x6B`. It is used on boards such
+as the LilyGo T5 E-Paper S3 Pro.
+
+ESPHome exposes the chip's:
+
+- Voltage and current measurements as [sensors](/components/sensor/),
+- Charge, power and fault state as [binary sensors](/components/binary_sensor/),
+- Charge and input source status as [text sensors](/components/text_sensor/).
+
+In order to communicate with the BQ25896, you need to have an [I²C](/components/i2c/) component (and its
+requisite GPIO pins) defined in your configuration.
+
+```yaml
+# Example configuration entry
+bq25896:
+  charge_current: 1024mA
+```
+
+## BQ25896 Component
+
+The `bq25896` component writes the charge configuration on startup and polls the chip. Options that are
+left out are written with the chip's power-on value, except `input_current_limit` and `ilim_pin_enabled`,
+which keep whatever the chip has. If the chip resets, for example after its watchdog expires, the next
+poll writes the configuration again. Multiple instances may be defined if the device has more than one
+BQ25896.
+
+### Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+  Necessary if you want to define multiple instances of this component; the platforms below then pick one
+  with `bq25896_id`.
+
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [I²C](/components/i2c/) bus if you want to use multiple I²C buses.
+
+- **address** (*Optional*, int): The I²C address of the chip. Defaults to `0x6B`.
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval between
+  polls of the chip. Defaults to `60s`. With the `watchdog` enabled, it must be shorter than the watchdog
+  period. It cannot be `never`, since the poll writes the configuration again after a charger reset.
+
+- **input_current_limit** (*Optional*, Current): The input current limit, `100mA` to `3.25A` in steps of
+  50mA. When not set, the chip keeps the limit it chose after it detected the input source. The actual
+  limit is the lower of this setting and the one set by the resistor on the ILIM pin, unless
+  `ilim_pin_enabled` is `false`.
+
+- **ilim_pin_enabled** (*Optional*, Boolean): Whether the resistor on the ILIM pin also limits the input
+  current. When not set, the chip keeps its setting (enabled at power-on).
+
+- **charge_current** (*Optional*, Current): The fast charge current, `0mA` to `3008mA` in steps of 64mA.
+  `0mA` stops charging. Defaults to `2048mA`.
+
+- **precharge_current** (*Optional*, Current): The current while the battery is below the precharge
+  threshold, `64mA` to `1024mA` in steps of 64mA. Defaults to `128mA`.
+
+- **termination_current** (*Optional*, Current): Charging ends when the current falls below this,
+  `64mA` to `1024mA` in steps of 64mA. Defaults to `256mA`.
+
+- **charge_voltage** (*Optional*, Voltage): The battery charge voltage, `3.84V` to `4.608V` in steps of
+  16mV. Defaults to `4.208V`.
+
+- **minimum_system_voltage** (*Optional*, Voltage): The lowest system voltage the charger keeps while the
+  battery is low, `3.0V` to `3.7V` in steps of 0.1V. Defaults to `3.5V`.
+
+- **charge_enabled** (*Optional*, Boolean): Enable charging. Defaults to `true`.
+
+- **watchdog** (*Optional*, Enum): The period of the chip's I²C watchdog, one of `disabled`, `40s`, `80s`
+  or `160s`. The component feeds the watchdog on every poll. If the microcontroller stops polling, the chip
+  goes back to its power-on charge settings when the watchdog expires. Defaults to `disabled`.
+
+## Sensor
+
+The chip's ADC measurements are exposed as sensors. Each poll starts one conversion and reads the results
+one second later.
+
+```yaml
+sensor:
+  - platform: bq25896
+    battery_voltage:
+      name: "Battery Voltage"
+    charge_current:
+      name: "Charge Current"
+```
+
+### Configuration Variables
+
+At least one sensor must be set.
+
+- **bq25896_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `bq25896`
+  component defined above. Required only when there is more than one.
+
+- **battery_voltage** (*Optional*): The battery voltage in V, in steps of 20mV. All options from
+  [Sensor](/components/sensor/).
+
+- **system_voltage** (*Optional*): The system voltage in V, in steps of 20mV. All options from
+  [Sensor](/components/sensor/).
+
+- **bus_voltage** (*Optional*): The input (VBUS) voltage in V, in steps of 100mV. It reads `0` when no
+  input is attached. All options from [Sensor](/components/sensor/).
+
+- **charge_current** (*Optional*): The charge current in A, in steps of 50mA. All options from
+  [Sensor](/components/sensor/).
+
+## Binary Sensor
+
+The charge, power and fault state of the chip is exposed as binary sensors. The fault sensors show faults
+that happened since the previous poll, even if they have already cleared, except `ntc_fault`, which shows
+the present state.
+
+```yaml
+binary_sensor:
+  - platform: bq25896
+    charging:
+      name: "Charging"
+    power_good:
+      name: "Power Good"
+```
+
+### Configuration Variables
+
+At least one binary sensor must be set.
+
+- **bq25896_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `bq25896`
+  component defined above. Required only when there is more than one.
+
+- **charging** (*Optional*): Active while the battery is in pre-charge or fast charge. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **charged** (*Optional*): Active when charging has finished. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **power_good** (*Optional*): Active while the input power is good. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **boost_fault** (*Optional*): Active on a boost (OTG) mode fault. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **input_fault** (*Optional*): Active when the input voltage is too high or too low. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **thermal_shutdown** (*Optional*): Active when the chip has shut down from overheating. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **charge_safety_timer** (*Optional*): Active when the charge safety timer has expired. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **battery_overvoltage** (*Optional*): Active on a battery overvoltage fault. All options from
+  [Binary Sensor](/components/binary_sensor/).
+
+- **ntc_fault** (*Optional*): Active when the battery thermistor on the TS pin is outside its normal
+  range. All options from [Binary Sensor](/components/binary_sensor/).
+
+## Text Sensor
+
+Status strings for the charge cycle and the input source.
+
+```yaml
+text_sensor:
+  - platform: bq25896
+    charge_status:
+      name: "Charge Status"
+```
+
+### Configuration Variables
+
+At least one text sensor must be set.
+
+- **bq25896_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `bq25896`
+  component defined above. Required only when there is more than one.
+
+- **charge_status** (*Optional*): The charge cycle state: `Not Charging`, `Pre-charge`, `Fast Charging` or
+  `Charge Done`. All options from [Text Sensor](/components/text_sensor/).
+
+- **bus_status** (*Optional*): The input source: `No Input`, `USB Host`, `Adapter` or `OTG`, and
+  `Unknown` for a reserved code. All options from [Text Sensor](/components/text_sensor/).
+
+## Full Example
+
+```yaml
+bq25896:
+  id: bq25896_charger
+  update_interval: 30s
+  input_current_limit: 3A
+  ilim_pin_enabled: false
+  charge_current: 1024mA
+  precharge_current: 64mA
+  termination_current: 128mA
+  charge_voltage: 4.208V
+  minimum_system_voltage: 3.3V
+  charge_enabled: true
+  watchdog: 160s
+
+sensor:
+  - platform: bq25896
+    battery_voltage:
+      name: "Battery Voltage"
+    system_voltage:
+      name: "System Voltage"
+    bus_voltage:
+      name: "USB Voltage"
+    charge_current:
+      name: "Charge Current"
+
+binary_sensor:
+  - platform: bq25896
+    charging:
+      name: "Charging"
+    charged:
+      name: "Charged"
+    power_good:
+      name: "Power Good"
+    input_fault:
+      name: "Input Fault"
+    ntc_fault:
+      name: "NTC Fault"
+
+text_sensor:
+  - platform: bq25896
+    charge_status:
+      name: "Charge Status"
+    bus_status:
+      name: "Input Source"
+```
+
+## See Also
+
+- [I²C](/components/i2c/)
+- [Sensor](/components/sensor/)
+- [Binary Sensor](/components/binary_sensor/)
+- [Text Sensor](/components/text_sensor/)
