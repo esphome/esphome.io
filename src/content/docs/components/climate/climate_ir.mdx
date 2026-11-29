@@ -293,15 +293,14 @@ button:
 
 The `fujitsu_general` climate platform has one option of its own:
 
-- **model** (*Optional*): The remote model, one of `arrah2e` or `arrew4e`. `arrah2e`, the default, sends the
-  protocol byte `0x30` and encodes the temperature in whole degrees Celsius. `arrew4e` sends `0x31` and encodes
-  it in half degrees Celsius, so the climate works in 0.5 °C steps. Units paired with an AR-REW4E remote ignore
-  every state frame that carries `0x30`: the unit beeps and does nothing while Home Assistant keeps reporting
-  the mode that was requested. Switching the unit off is unaffected, because that is a separate frame that does
-  not carry the byte. Received frames are decoded by the protocol byte they carry, so a remote of either model is
-  read correctly whichever model is set. Remotes that
-  IRremoteESP8266 calls ARREW4E include the AR-REW4E and the AR-REW1E, as used by the ASTG09K, ASTG18K and
-  ASYG09KETA-B units.
+- **model** (*Optional*, string): The remote model, one of `arrah2e` or `arrew4e`. Defaults to `arrah2e`. `arrah2e`
+  sends the protocol byte `0x30` and encodes the temperature in whole degrees Celsius. `arrew4e` sends `0x31` and
+  encodes it in half degrees Celsius, so the climate works in 0.5 °C steps. Units paired with an AR-REW4E remote ignore
+  every state frame that carries `0x30`: the unit beeps and does nothing while Home Assistant keeps reporting the mode
+  that was requested. Switching the unit off is unaffected, because that is a separate frame that does not carry the
+  byte. Received frames are decoded by the protocol byte they carry, so a remote of either model is read correctly
+  whichever model is set. Remotes that IRremoteESP8266 calls ARREW4E include the AR-REW4E and the AR-REW1E, as used by
+  the ASTG09K, ASTG18K and ASYG09KETA-B units.
 
 ```yaml
 # The same climate entry, for a unit whose remote is an AR-REW4E
