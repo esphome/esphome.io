@@ -64,7 +64,9 @@ canopen:
 - **sdo_block_size** (*Optional*, int): Enables SDO block transfer in the SDO server, for large uploads and downloads
   such as firmware images. From `1` to `127`: the number of frames per block the node accepts in a block download (in a
   block upload the client chooses it). Not set by default: expedited and segmented transfers only.
-  - The client sends a whole block back to back, so it must fit the CAN receive queue of the node. With an
+  - The client sends a whole block back to back, so it must fit the CAN receive queue of the node. On an
+    [ESP32](/components/canbus/esp32_can/) bus, set `rx_queue_len` to at least the block size: the default queue holds
+    5 frames, and a larger block then loses frames every time and is slower than segmented transfer. With an
     [MCP2515](/components/canbus/mcp2515/) use `2`: it has two receive buffers, which ESPHome reads from the main loop.
   - Block transfer uses about 900 bytes more RAM for each `canopen` component.
   - It's a build option of the stack: if several `canopen` components set it, they must use the same value.
