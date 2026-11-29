@@ -98,7 +98,8 @@ These three options are also enabled when another component in the configuration
 
 `id(my_gps).get_data()` returns the values from the most recent sentences. Position and the other measurements are
 stored as integers scaled by a power of ten, which keeps the full precision of the receiver; the methods in the table
-convert them to `float` values.
+convert them to `float` values. A `float` keeps about 7 significant digits, so `latitude()` and `longitude()` are only
+accurate to about 1 m; use the `_e7` fields for finer positions.
 
 ```yaml
 gps:
@@ -136,8 +137,8 @@ mean sea level is below the WGS84 ellipsoid.
 `gps::GPS_FIELD_HDOP`, `gps::GPS_FIELD_TIME`, `gps::GPS_FIELD_DATE` and `gps::GPS_FIELD_GEOID_SEPARATION`.
 
 With `field_age: true`, `id(my_gps).get_age(field)` gives the milliseconds since a sentence last set that field, or
-`UINT32_MAX` if none has. An age stops growing at 2^31 ms, about 24.8 days. A position is current only while its age
-is small:
+`UINT32_MAX` if none has, such as the location before the first fix. Without `field_age`, `get_age()` does not exist.
+An age stops growing at 2^31 ms, about 24.8 days. A position is current only while its age is small:
 
 ```yaml
 gps:
