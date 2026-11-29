@@ -77,8 +77,8 @@ has ended still go to the last client until another client gets the turn. If the
 dropped and a warning is logged, as while the connection is down. A client that sends without a pause keeps the turn,
 so this suits clients that send a request and wait for the answer. A client may have to wait until each of the other
 clients has had its turn. A component whose reply takes longer than `turn_timeout`, for example a bridge to a slow
-serial device, needs a longer `turn_timeout`, or keeps the turn with `hold_turn()` until its reply is sent and then
-calls `release_turn()`.
+serial device, needs a longer `turn_timeout`. A component written in C++ can instead call the TCP UART's
+`hold_turn()` method to keep the turn until its reply is sent, then `release_turn()`.
 
 When all connections are in use, a new client takes the place of the one that has been quiet the longest, and that
 client is closed, which the log notes. A client whose bytes wait for their turn is closed only when all the
@@ -117,7 +117,8 @@ that a component holds until its reply, so a client whose request waits for its 
   interval ([`loop_interval`](/components/esphome/#configuration-variables), `16ms` by default). Defaults to `0s`.
   A full receive buffer also counts as traffic, so the connection stays up while bytes are waiting here even if the
   peer has stopped. On a client, the next connection waits for `reconnect_interval`. On a server, the next client
-  is accepted as soon as this connection is closed.
+  is accepted as soon as this connection is closed; with several connections, see
+  [Several Connections](#several-connections).
 - **baud_rate** (*Optional*, int): The baud rate reported to consuming components. The socket itself has no clock;
   components such as `modbus` read this value for their frame timing. Defaults to `9600`.
 - **data_bits** (*Optional*, int): The number of data bits reported to consuming components. Defaults to `8`.
