@@ -103,34 +103,24 @@ is a configuration error. Use `frame_width` and `frame_height` for a source fram
 
 ### Audio Model
 
-A streaming audio model is configured the same way. The official models ship as JSON manifests that name the
-`.tflite` file, and the tuning values are not part of the model, so they are set here:
+A streaming wake word model is configured through [`tflite_audio`](/components/tflite_audio/), which also takes the
+microphone and the detection settings:
 
 ```yaml
+# microphone: needs a 16 kHz microphone
 tflite_audio:
   - id: wake_word
-    model: "https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/okay_nabu.json"
-    probability_cutoff: 0.5    # optional: 0.0-1.0, defaults to 0.5
-    sliding_window_size: 5     # optional: frames in the sliding window, defaults to 10
-    features_step_size: 10     # optional: milliseconds between feature slices, defaults to 20
-    feature_count: 40          # optional: defaults to the model's feature dimension
+    model: "models/okay_nabu.tflite"
+    microphone: mic
+    probability_cutoff: 90%    # optional: defaults to 90%
+    sliding_window_size: 5     # optional: model outputs averaged, defaults to 5
+    features_step_size: 10     # optional: milliseconds between feature slices, defaults to 10
     tensor_arena_size: 26KB    # optional: defaults to 100KB for audio
 ```
 
-| Option | Default | Meaning |
-|---|---|---|
-| `probability_cutoff` | `0.5` | Detection threshold, `0.0`–`1.0`. Only detections above it are reported. |
-| `sliding_window_size` | `10` | Number of frames the consumer averages over. |
-| `features_step_size` | `20` | Milliseconds between two feature slices, `0`–`30`. |
-| `feature_count` | the model's feature dimension | MFCC features per frame, `10`–`80`; must match the model. |
-| `output_processing` | `argmax` | How the output tensor becomes a class and a confidence. |
-| `scale_factor` | `1.0` | Divides the reported class index, `0.1`–`100.0`. |
-| `tensor_arena_size` | `100KB` | Arena size in bytes, or a suffixed size such as `26KB`. |
-
-A streaming model's input tensor is `[1, frames, features]`; `feature_count` defaults to that feature
-dimension. The other three settings describe what the consumer does with the model. The arena is not
-estimated for audio: the streaming state and resource tensors are not part of the model, so the kind uses
-`100KB` unless `tensor_arena_size` is set.
+The model needs an `int8` `[1, slices, 40]` input and a `uint8` `[1, 1]` output. The arena is not estimated for audio:
+the streaming state and resource tensors are not part of the model, so the kind uses `100KB` unless
+`tensor_arena_size` is set. Listening starts with the `tflite_audio.start` action.
 
 ### Multiple Models
 
@@ -145,8 +135,8 @@ tflite_image:
 
 tflite_audio:
   - id: wake_word
-    model: "https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/okay_nabu.json"
-    probability_cutoff: 0.5
+    model: "models/okay_nabu.tflite"
+    microphone: mic
 ```
 
 ## Model Kinds
@@ -162,7 +152,7 @@ component and its own YAML key, and it auto-loads this component:
 | [`tflite_pose`](/components/tflite_pose/) | the image input options | keypoints and their scores |
 | [`tflite_tabular`](/components/tflite_tabular/) | none | a regression value, or a class and a confidence |
 | [`tflite_text`](/components/tflite_text/) | `position_output` | logits, or start and end positions |
-| [`tflite_audio`](/components/tflite_audio/) | the audio tuning options | windowed probabilities |
+| [`tflite_audio`](/components/tflite_audio/) | the microphone and detection options | a detection, through `on_detection` |
 | [`tflite_camera`](/components/tflite_camera/) | image options and camera settings | a class per frame |
 
 A configuration names the kind, and `model_type` is not part of it:
@@ -208,7 +198,8 @@ list, described under [Selective Operator Builds](#selective-operator-builds).
   starts only after they return. A kind's decoder holds the result; a raw model without a decoder exposes it
   through `get_last_result()`. An action that keeps running after that point (`delay`, `script.execute`,
   `defer`) runs outside the hold, and the next inference reuses the tensors and the decoder: copy the values
-  it needs, or read the entities the callback published.
+  it needs, or read the entities the callback published. `tflite_audio` has `on_detection` instead of this
+  automation.
 - **debug** (*Optional*, boolean): Enable debug logging for this instance. Defaults to `false`. See
   [Debug Features](#debug-features).
 
@@ -240,25 +231,6 @@ kind page lists the same options with its own examples.
 - **normalize** (*Optional*, boolean): Normalize input pixels to `[0.0, 1.0]`. Defaults to `false`.
 - **invert** (*Optional*, boolean): Invert input pixel values. Defaults to `false`.
 
-### Audio Model Configuration Variables
-
-The `tflite_audio` component adds the following variables for streaming audio classification. The official
-audio models ship as JSON manifests that only name the `.tflite` file (see
-[Model Source Resolution](#model-source-resolution)); the streaming settings the model does not carry must be
-set here explicitly:
-
-- **probability_cutoff** (*Optional*, percentage): Probability threshold `0.0`–`1.0` for audio classification.
-  Only detections above this threshold are reported. Defaults to `0.5`.
-- **sliding_window_size** (*Optional*, integer): Size of the sliding window in frames. Defaults to `10`.
-- **features_step_size** (*Optional*, integer): Step size for feature extraction in milliseconds. Range `0`–`30`.
-  Defaults to `20`.
-- **feature_count** (*Optional*, integer): Number of MFCC features. Defaults to the feature dimension of the
-  model's input tensor. Range `10`–`80`. A value that differs from the model's is rejected.
-- **output_processing** (*Optional*, string): How the output tensor is turned into a class and a confidence.
-  One of `"argmax"`, `"softmax"`, `"qat_quantized"` or `"auto_detect"`. Defaults to `"argmax"`.
-- **scale_factor** (*Optional*, float): Divides the reported class index for multi-class models. Range
-  `0.1`–`100.0`. Defaults to `1.0`.
-
 ## Model Source Resolution
 
 The component resolves the model file from the `model` configuration using one of three strategies:
@@ -279,8 +251,7 @@ A git shorthand source always reads a model file directly from the repository, s
 JSON manifests are resolved only for `http://` and `https://` sources, by joining the manifest's `model` key with
 the manifest URL. Unlike `micro_wake_word`, the `github://` shorthand does not read a JSON manifest. Only the
 manifest's `model` key is used here; the `micro` tuning values in the official manifests are not applied, so set
-`probability_cutoff`, `sliding_window_size` and `features_step_size` explicitly. `feature_count` defaults to
-the model's feature dimension.
+them on the [`tflite_audio`](/components/tflite_audio/#tuning-values-from-a-manifest) entry.
 
 Instead of a string, `model` also takes a dictionary, which gives access to the options of a source:
 
@@ -624,12 +595,6 @@ The image geometry, channel order, normalization and inversion live in the `tfli
 options; a consumer that fills the input tensor itself sets only the model, the arena and the output
 processing.
 
-#### Audio Configuration
-
-The streaming audio tuning values live on `tflite_audio`'s `TFLiteAudio` class, which extends this helper.
-They are described on the [`tflite_audio`](/components/tflite_audio/) page, so the shared runtime carries no
-audio-only state.
-
 #### Arena Accessors
 
 | Method                              | Description                                |
@@ -677,22 +642,11 @@ ESP_LOGI("my_component", "Arena: %zu used / %zu total (%.1f%%)",
          stats.used_bytes, stats.total_size, stats.efficiency);
 ```
 
-### Example Usage in a Consumer Component (Audio Model)
+### Streaming Models
 
-```cpp
-#include "esphome/components/tflite_audio/tflite_audio.h"
-
-using esphome::tflite_audio::TFLiteAudio;
-
-// The tflite_audio entry creates the instance and applies the YAML tuning values.
-// A consumer holds that pointer and reads the values when it loads the model:
-const esphome::tflite_audio::AudioModelConfig &config = model_->get_audio_config();
-// config.probability_cutoff is 0-255, encoded from the YAML percentage.
-```
-
-A streaming model is not loaded by `load_model()`: the kind sets `set_defer_load(true)`, so the consumer
-owns the interpreter, the feature extractor and the sliding window, and loads the model into the arena it
-holds. The tuning values live on `tflite_audio`'s `TFLiteAudio` class, not on this shared runtime.
+A streaming model keeps state in resource variables that its consumer owns, so `setup()` must not load it. The
+consumer calls `set_defer_load(true)`, passes the variables to `set_resource_variables()`, loads the model with
+`load_model()` and runs it through an `InferenceSession`. [`tflite_audio`](/components/tflite_audio/) does this.
 
 ## Debug Features
 
