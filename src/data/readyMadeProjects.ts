@@ -278,7 +278,6 @@ export const PROJECT_TYPES: ProjectType[] = [
     description:
       'Create a multi-speaker music listening experience powered by <a href="https://www.sendspin-audio.com" target="_blank" rel="noopener noreferrer">Sendspin</a>.',
     devicePrompt: "Pick the device you want to turn into a media player:",
-    manifestRoot: "https://firmware.esphome.io/media-player",
     advanced: { githubUrl: "https://github.com/esphome/media-players" },
     devices: [
       {
