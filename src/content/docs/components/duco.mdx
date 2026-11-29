@@ -60,8 +60,8 @@ are listed with the configuration in the logs, so open the logs again once disco
 [C][duco]:   Node 67: type 9 (UC) network: RF
 ```
 
-Discovery also reports each node's network type: `Wired`, `RF`, `Virtual`, or `-` when the node reports none (or a
-code discovery does not know).
+Discovery also reports each node's network type: `Wired`, `RF`, `Virtual`, or `-` when the node reports no network
+type or a code that discovery does not recognize.
 
 The known node types are:
 
@@ -285,7 +285,8 @@ text_sensor:
   - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the node type is read.
     Defaults to `300s`.
 - **node_network_type** (*Optional*): A list of node network-type text sensors. Each reports `Wired`, `RF`,
-  `Virtual`, `-` (no network type) or `unknown`, and accepts:
+  `Virtual`, `-` (network type 0) or `unknown` (a code the firmware does not recognize). A node that answers without a
+  network type publishes nothing, so the sensor keeps its last value. Each entry accepts:
   - **address** (*Optional*, int): Node address from `1` to `68`. Defaults to `1`.
   - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the network type is read.
     Defaults to `300s`.
