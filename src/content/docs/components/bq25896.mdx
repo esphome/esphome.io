@@ -21,7 +21,6 @@ requisite GPIO pins) defined in your configuration.
 ```yaml
 # Example configuration entry
 bq25896:
-  charge_current: 1024mA
 ```
 
 ## BQ25896 Component
@@ -44,7 +43,7 @@ BQ25896.
 - **address** (*Optional*, int): The I²C address of the chip. Defaults to `0x6B`.
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval between
-  polls of the chip. Defaults to `60s`. With the `watchdog` enabled, it must be shorter than the watchdog
+  polls of the chip, at least `2s`. Defaults to `60s`. With the `watchdog` enabled, it must be shorter than the watchdog
   period. It cannot be `never`, since the poll writes the configuration again after a charger reset.
 
 - **input_current_limit** (*Optional*, Current): The input current limit, `100mA` to `3.25A` in steps of
