@@ -35,11 +35,12 @@ usb_host:
 - **enable_hubs** (*Optional*, boolean): Whether to include support for hubs. Defaults to `false`.
 - **max_transfer_requests** (*Optional*, int): Maximum number of concurrent USB transfer requests. Range: 1-32. Defaults to `16`. Increase this value for high-throughput devices (e.g., USB UART at 115200+ baud) if you see "All X transfer slots in use" errors.
 - **max_packet_size** (*Optional*, int): Maximum USB packet size in bytes. Defaults to `64` (USB Full Speed). Valid option values are 64, 128, 256, 512 and 1024. Intended for use with USB-HS capable devices like the ESP32-P4.
-- **full_speed_only** (*Optional*, boolean): ESP32-P4 only. Run the high-speed USB port as a full-speed and low-speed
-  host. Set this when full-speed or low-speed devices (keyboards, mice, Bluetooth dongles) are connected through a
-  hub, including a hub built into the development board: the ESP-IDF USB host does not support the split transactions
-  these devices need behind a high-speed hub, and fails with "TT not supported". With this option the hub runs at full
-  speed too, so high-speed devices are limited to 12 Mbit/s. Defaults to `false`.
+- **full_speed_only** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.3.3 or later. Run the high-speed USB port as a
+  full-speed and low-speed host. Set this when full-speed or low-speed devices (keyboards, mice, Bluetooth dongles) are
+  connected through a hub, including a hub built into the development board: the ESP-IDF USB host does not support
+  the split transactions these devices need behind a high-speed hub, and logs "Connected device is FS, transaction
+  translator (TT) is not supported". With this option the hub runs at full speed too, so high-speed devices are
+  limited to 12 Mbit/s. Defaults to `false`.
 - **devices** (*Optional*, list): A list of devices to configure.
 
 ## Device configuration options
