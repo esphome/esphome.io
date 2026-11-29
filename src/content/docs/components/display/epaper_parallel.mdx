@@ -1,0 +1,153 @@
+---
+description: "Instructions for setting up parallel e-paper panels without a controller chip in ESPHome."
+title: "Parallel E-Paper"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `epaper_parallel` display platform drives e-paper panels that have no controller chip: the ESP32-S3 sends each
+row of pixel commands to the panel's source drivers over a parallel bus and steps its gate drivers itself, in the way
+the [epdiy](https://github.com/vroland/epdiy) project does. The panels show 16 gray levels.
+
+The platform needs:
+
+- an ESP32-S3, as it uses the S3's LCD peripheral,
+- [PSRAM](/components/psram/), which holds the image and the frames sent to the panel,
+- a [TPS65185](/components/tps65185/) component, which powers the panel during each update.
+
+The platform sets the ESP32-S3 data cache to 64 KB with 64-byte lines; with the default cache size the panel data
+cannot be copied out of PSRAM fast enough.
+
+```yaml
+display:
+  - platform: epaper_parallel
+    model: lilygo-t5-s3-pro
+    lambda: |-
+      it.print(it.get_width() / 2, it.get_height() / 2, id(my_font), Color::BLACK, TextAlign::CENTER, "Hello");
+```
+
+## Supported Models
+
+| Model              | Board                       | Panel    | Size    |
+| ------------------ | --------------------------- | -------- | ------- |
+| `lilygo-t5-s3-pro` | LilyGo T5 E-Paper S3 Pro    | ED047TC1 | 960x540 |
+
+A model sets the size and all LCD pins, which can each be changed in the configuration.
+
+## Updates
+
+An update takes about half a second. A full update first drives the whole panel dark and then light to clear any
+ghost of the earlier image, so the panel flashes. The other updates change only the pixels whose gray level changes,
+with no flash. Every `full_update_every` updates, a full update is done; the first update after boot is always full.
+
+Black, white and grays are taken from the brightness of the drawing color: `Color::BLACK` is black, `Color::WHITE`
+is white, and gray colors give the 14 gray levels between them. The display is cleared to white.
+
+## Configuration Variables
+
+- **model** (**Required**): The model of the panel. See the table above.
+- **tps65185_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [TPS65185](/components/tps65185/) that powers the panel.
+- **oe_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin that enables the panel's
+  driver outputs. It is high during an update.
+- **mode_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The panel's MODE pin. It is high
+  during an update.
+- **full_update_every** (*Optional*, int): The number of updates from one full update to the next. Defaults to `10`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to redraw the screen.
+  Defaults to `1s`; an update that falls due while the previous one is still running is skipped.
+- **lambda** (*Optional*, [lambda](/automations/templates/#config-lambda)): The lambda to use for rendering the
+  content on the display. See [Display Rendering Engine](/components/display/#display-engine) for more information.
+- **pages** (*Optional*, list): Show pages instead of a single lambda. See
+  [Display Pages](/components/display/#display-pages).
+- **rotation** (*Optional*): Rotate the display presentation in software. Choose one of `0°`, `90°`, `180°`, or
+  `270°`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+  The full refresh example below uses `my_display`.
+
+Advanced options, set by the model:
+
+- **width** and **height** (*Optional*, int): The size of the panel in pixels.
+- **data_pins** (*Optional*, list of 8 pins): The panel's D0 to D7 data lines.
+- **pclk_pin** (*Optional*, internal pin): The source driver clock (CKH, XCL).
+- **le_pin** (*Optional*, internal pin): The source driver latch (LE, XLE).
+- **sph_pin** (*Optional*, internal pin): The source driver start pulse (SPH, XSTL).
+- **ckv_pin** (*Optional*, internal pin): The gate driver clock (CKV).
+- **stv_pin** (*Optional*, internal pin): The gate driver start pulse (STV, SPV).
+- **pclk_frequency** (*Optional*, frequency): The pixel clock. Defaults to `20MHz`.
+- **ckv_high_clocks** (*Optional*, int): How long, in pixel clocks, each row is driven in each frame. A larger value
+  makes gray levels darker. A multiple of 4; defaults to `60`.
+- **clear_frames** (*Optional*, int): The number of frames that drive the panel dark, and then light, at the start of
+  a full update. Changed pixels are also lightened for this number of frames in the other updates. Defaults to `8`.
+
+## LilyGo T5 E-Paper S3 Pro
+
+The panel's output enable, mode and power control pins are on the board's PCA9535 I/O expander, and the front light
+is on GPIO11. Turn the front light off to judge contrast; it makes black look gray.
+
+```yaml
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  sda: GPIO39
+  scl: GPIO40
+
+pca9554:
+  - id: io_expander
+    device: PCA9535
+    interrupt_pin: GPIO38
+
+tps65185:
+  wakeup_pin:
+    pca9554: io_expander
+    number: 13
+  pwrup_pin:
+    pca9554: io_expander
+    number: 11
+  vcom_ctrl_pin:
+    pca9554: io_expander
+    number: 12
+  power_good_pin:
+    pca9554: io_expander
+    number: 14
+  vcom: -1.56V
+
+font:
+  - file: "gfonts://Roboto"
+    id: my_font
+    size: 48
+
+display:
+  - platform: epaper_parallel
+    model: lilygo-t5-s3-pro
+    oe_pin:
+      pca9554: io_expander
+      number: 8
+    mode_pin:
+      pca9554: io_expander
+      number: 9
+    update_interval: 60s
+    lambda: |-
+      it.print(it.get_width() / 2, it.get_height() / 2, id(my_font), Color::BLACK, TextAlign::CENTER, "Hello");
+```
+
+## Actions
+
+There are no specific actions. To make the next update a full one from a lambda, call `request_full_update()`:
+
+```yaml
+button:
+  - platform: template
+    name: "Full refresh"
+    on_press:
+      - lambda: id(my_display).request_full_update();
+      - component.update: my_display
+```
+
+## See Also
+
+- [TPS65185](/components/tps65185/)
+- [ESPHome Display Rendering Engine](/components/display/#display-engine)
+- [epdiy](https://github.com/vroland/epdiy)
+- <APIRef text="epaper_parallel.h" path="epaper_parallel/epaper_parallel.h" />
