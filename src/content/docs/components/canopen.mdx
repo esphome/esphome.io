@@ -64,7 +64,8 @@ canopen:
 - **sdo_block_size** (*Optional*, int): Enables SDO block transfer in the SDO server, for large uploads and downloads
   such as firmware images. From `1` to `127`: the number of frames per block the node accepts in a block download
   (in a block upload the client chooses it). The client sends a whole block back to back, so it must fit the CAN
-  receive queue of the node. Block transfer uses about 900 bytes more RAM. Not set by default: expedited and
+  receive queue of the node: with an [MCP2515](/components/canbus/mcp2515/) use `2`, its two receive buffers, which
+  ESPHome reads from the main loop. Block transfer uses about 900 bytes more RAM. Not set by default: expedited and
   segmented transfers only. It's a build option of the stack: if several `canopen` components set it, they must use
   the same value. When the last frame of a block is lost, the node waits 700 ms before it asks for the rest, so the
   client's SDO response timeout must be longer (python-canopen's default of 300 ms isn't: set `RESPONSE_TIMEOUT` to
