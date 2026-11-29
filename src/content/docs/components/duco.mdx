@@ -189,18 +189,20 @@ number:
         address: 3
     rh_setpoint:
       - name: "Humidity Setpoint"
-        address: 2
+        address: 5
 ```
 
 - **duco_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Duco component to use. Only needed with more
   than one.
-- **co2_setpoint** (*Optional*): A list of CO2 setpoints, from 0 to 2000 ppm in steps of 10 ppm.
-- **rh_setpoint** (*Optional*): A list of relative humidity setpoints, from 0% to 90% in steps of 5%.
+- **co2_setpoint** (*Optional*): A list of CO2 setpoints of `UCCO2` and `BSCO2` nodes, from 0 to 2000 ppm in steps of
+  10 ppm.
+- **rh_setpoint** (*Optional*): A list of relative humidity setpoints of `UCRH` and `BSRH` nodes, from 0% to 90% in
+  steps of 5%.
 
   Each entry accepts:
 
-  - **address** (**Required**, int): Node address from `2` to `68`. The box's built-in sensor can be addressed by its
-    virtual node address.
+  - **address** (**Required**, int): Node address from `2` to `68`. For the box's built-in sensor, use the address
+    discovery lists for its `BSCO2` or `BSRH` node.
   - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the setpoint is read.
     Defaults to `60s`.
   - All other options from [Number](/components/number/).
