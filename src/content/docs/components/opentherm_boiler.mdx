@@ -7,10 +7,14 @@ params:
     image: opentherm.png
 ---
 
+import { Image } from 'astro:assets';
+
 The `opentherm_boiler` component emulates the boiler side of the [OpenTherm](/components/opentherm/) protocol, so
 that a thermostat or gateway talking OpenTherm sees a working boiler. This is useful for testing an OpenTherm
 thermostat or gateway, or for building a device that stands in for a boiler without the real hardware. The component
 is only supported on ESP32.
+
+<Image src="/images/opentherm.png" width={200} height={105} layout="constrained" alt="" />
 
 > [!NOTE]
 > This component acts only as an OpenTherm boiler and not as a thermostat or gateway. It answers the *Status*, *CH
@@ -87,7 +91,8 @@ sensor:
 Numbers let you configure values reported by the emulated boiler, or simulate a thermostat writing the CH setpoint
 without an OpenTherm bus connected:
 
-- `relative_modulation_level`: Simulates the boiler's relative modulation level (%).
+- `relative_modulation_level`: Sets the relative modulation level (%) the emulated boiler reports when the
+  thermostat reads it.
 - `ch_setpoint`: Simulates a thermostat writing the CH setpoint (°C), so the `ch_setpoint` sensor above can be
   exercised without a real OpenTherm thermostat.
 
