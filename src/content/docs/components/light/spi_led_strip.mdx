@@ -39,10 +39,46 @@ perceived intensity of different colors will generally vary. This can be done by
 
 - **num_leds** (*Optional*, int): The number of LEDs attached. The default is 1.
 - **data_rate** (*Optional*): Set the data rate of the SPI interface to the display. One of `80MHz`, `40MHz`, `20MHz`, `10MHz`, `5MHz`, `2MHz`, `1MHz` (default), `200kHz`, `75kHz` or `1kHz`.
+- **use_global_brightness** (*Optional*, boolean): Use each LED's 5-bit global brightness field for finer dimming at
+  low brightness. See [Global Brightness](#global-brightness). Defaults to `false`.
 - All other options from [Light](/components/light/#config-light).
 
 You may also need to configure an `output` GPIO pin to control power to the LEDs, depending on your hardware. The
 APA102 and friends do not have a `CS` input, and are write-only so the SPI `miso` pin should not be specified.
+
+## Global Brightness
+
+Each APA102-type LED takes a 5-bit global brightness (0-31) as well as 8 bits per colour. By default the global
+brightness is always 31, and all dimming is done in the 8-bit colour levels. After gamma correction these leave few
+distinct steps at low brightness, so slow fades near the bottom of the range move in visible jumps and dim colours
+lose their hue.
+
+With `use_global_brightness: true`, each LED's level is worked out at 16 bits, and split between the smallest global
+brightness that can show it and the 8-bit colour levels. This gives up to 31 times finer steps at the lowest levels.
+Where an LED's strongest channel is near full level the output is the same as without the option.
+
+```yaml
+light:
+  - platform: spi_led_strip
+    num_leds: 60
+    name: "SK9822 Strip"
+    use_global_brightness: true
+```
+
+How smooth the result is depends on the LED:
+
+- **SK9822**: The global brightness sets the LED's drive current, so dimming with it adds no flicker. This is
+  the LED the option suits best.
+- **APA102**: The global brightness is applied as a second, slower PWM (about 580 Hz) on top of the fast colour
+  PWM. Low levels can flicker on camera, and may flicker to the eye. Other APA102-type LEDs, such as the HD107S,
+  vary, so check their datasheet.
+- **P9813**: Not supported. The P9813 uses this byte as a flag and checksum, not a brightness.
+
+> [!NOTE]
+> `use_global_brightness` cannot be combined with `max_current_ma` in
+> [power estimation](/components/light/#addressable-light-power-estimation), as the current limit would undo the
+> finer steps. Power estimation without a limit still works. A [partition](/components/light/partition/) drawn on the
+> strip writes its LEDs at full global brightness, so it gets the default 8-bit steps.
 
 ## See Also
 
