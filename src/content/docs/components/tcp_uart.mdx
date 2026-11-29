@@ -23,7 +23,8 @@ To copy a hardware UART to a TCP socket instead, see [UART TCP](/components/uart
 
 > [!NOTE]
 > While the connection is down, or while its 1024-byte send buffer is full, written bytes are dropped and a warning
-> is logged. With several connections they share that one buffer, and bytes go to the client that has the turn.
+> is logged. With several connections they share that one buffer, and bytes go to the client that has the turn, or
+> the last one that had it.
 
 ## Client
 
@@ -105,7 +106,8 @@ that a component holds until its reply, so a client whose request waits for its 
   a client is connected. The receive and send buffers are shared by all connections. This option cannot be used when
   `role` is `client`. Defaults to `1`.
 - **turn_timeout** (*Optional* when `max_connections` is above `1`, [Time](/guides/configuration-types/#time)): How
-  long the client that has the turn may be quiet before the next client's bytes are read. Defaults to `100ms`.
+  long the client that has the turn may be quiet before the next client's bytes are read. Above `0ms`, up to
+  `65535ms`. Defaults to `100ms`.
 - **allowed_ips** (*Optional* when `role` is `server`, list): IPv4 addresses that may connect. A plain
   address is one host. A network is written in CIDR form, for example `192.0.2.0/24`. At most 255 entries. If
   the option is omitted, every address may connect. A rejected client is closed immediately and logged as a
