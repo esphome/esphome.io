@@ -101,26 +101,16 @@ Releases all media keys.
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the keyboard.
 
-## See Also
+## Lock Binary Sensors
 
-- [TinyUSB](/components/tinyusb/)
-- [USB CDC-ACM](/components/usb_cdc_acm/)
-
-## Keyboard Lock Binary Sensors
-
-The keyboard reports the state of the host keyboard locks — Num Lock, Caps Lock and Scroll Lock — back to ESPHome as
-binary sensors. The state is refreshed whenever the host sends an HID Set_Report with the LED state.
+The `tinyusb_keyboard` binary sensor platform reports the host's Caps Lock, Num Lock and Scroll Lock state. The host
+sends it when it attaches the keyboard and whenever a lock changes; until then the sensors have no state. While no host
+is attached they keep their last state.
 
 ```yaml
 # Example configuration entry
-tinyusb:
-
-tinyusb_keyboard:
-  id: kb
-
 binary_sensor:
   - platform: tinyusb_keyboard
-    tinyusb_keyboard_id: kb
     capslock:
       name: "Caps Lock"
     numlock:
@@ -129,28 +119,15 @@ binary_sensor:
       name: "Scroll Lock"
 ```
 
-### Configuration variables
+- **tinyusb_keyboard_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the keyboard.
+- **capslock** (*Optional*): A binary sensor that is on while Caps Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+- **numlock** (*Optional*): A binary sensor that is on while Num Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+- **scrolllock** (*Optional*): A binary sensor that is on while Scroll Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
 
-- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `tinyusb_keyboard` component. Only needed if
-  you have given it an ID yourself.
-- **tinyusb_id** (*Required*, [ID](/guides/configuration-types/#id)): The ID of the `tinyusb` component this keyboard is
-  built on.
+## See Also
 
-### Binary Sensor options
-
-- **capslock** (*Optional*): The binary sensor that reports the Caps Lock state.
-- **numlock** (*Optional*): The binary sensor that reports the Num Lock state.
-- **scrolllock** (*Optional*): The binary sensor that reports the Scroll Lock state.
-
-Each binary sensor accepts the usual binary sensor options, such as a `name`.
-
-## Keyboard State Bits
-
-The host reports the lock state in a single LED byte. The bits are:
-
-- **Bit 0** — Num Lock (`0x01`)
-- **Bit 1** — Caps Lock (`0x02`)
-- **Bit 2** — Scroll Lock (`0x04`)
-
-A binary sensor is published when its state changes, so the component keeps the last known state and emits updates as
-the host toggles the lock keys.
+- [TinyUSB](/components/tinyusb/)
+- [USB CDC-ACM](/components/usb_cdc_acm/)
