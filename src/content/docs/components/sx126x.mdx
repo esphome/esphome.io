@@ -123,8 +123,10 @@ sx126x:
 ### Triggers
 
 - **on_packet** (*Optional*, [Automation](/automations)): An automation to perform when a packet has
-  been decoded. Variable `x` of type `std::vector<uint8_t>` and `rssi` of type `float` are passed to the
+  been decoded. Variable `x` of type `ByteView` and `rssi` of type `float` are passed to the
   automation for use in lambdas. In LoRa mode the variable `snr` is also available.
+  `x` can be read like a `std::vector<uint8_t>` and converts to one, but it only refers to the radio's
+  receive buffer: copy it (`std::vector<uint8_t> data = x;`) to change it or to keep it after a `delay`.
 
 ```yaml
 sx126x:
