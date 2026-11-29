@@ -57,7 +57,9 @@ canopen:
   (in a block upload the client chooses it). The client sends a whole block back to back, so it must fit the CAN
   receive queue of the node. Block transfer uses about 900 bytes more RAM. Not set by default: expedited and
   segmented transfers only. It's a build option of the stack: if several `canopen` components set it, they must use
-  the same value.
+  the same value. When the last frame of a block is lost, the node waits 700 ms before it asks for the rest, so the
+  client's SDO response timeout must be longer (python-canopen's default of 300 ms isn't: set `RESPONSE_TIMEOUT` to
+  `1.0` or more).
 - **nmt_startup** (*Optional*, enum): The NMT state after boot. One of `operational` or `pre_operational`. Defaults to
   `operational`. A node that starts `pre_operational` stays there until an NMT master starts it, or until it starts
   itself (see [NMT State of This Node](#nmt-state-of-this-node)).
