@@ -194,8 +194,7 @@ interrupt hangs the chip during flash writes such as an OTA update. Code that ru
 interrupted by flash writes, so neither interrupt has to keep running. Configuration validation rejects a
 camera with a MIPI-DSI display unless `execute_from_psram` is set.
 
-Running from PSRAM copies the firmware's code and constant data into PSRAM at boot, so it uses as much PSRAM
-as the firmware's size.
+Running from PSRAM loads the firmware's `.text` (code) and `.rodata` (read-only data) sections into PSRAM at boot. The PSRAM cost is therefore the size of those sections, rather than the size of the complete firmware image.
 
 ## Troubleshooting
 
