@@ -23,7 +23,7 @@ display:
   - platform: epaper_parallel
     model: lilygo-t5-s3-pro
     lambda: |-
-      it.print(it.get_width() / 2, it.get_height() / 2, id(my_font), Color::BLACK, TextAlign::CENTER, "Hello");
+      it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
 ```
 
 ## Supported Models
@@ -62,7 +62,6 @@ is white, and gray colors give the 14 gray levels between them. The display is c
 - **rotation** (*Optional*): Rotate the display presentation in software. Choose one of `0°`, `90°`, `180°`, or
   `270°`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
-  The full refresh example below uses `my_display`.
 
 Advanced options, set by the model:
 
@@ -81,45 +80,22 @@ Advanced options, set by the model:
 
 ## LilyGo T5 E-Paper S3 Pro
 
-The panel's output enable, mode and power control pins are on the board's PCA9535 I/O expander, and the front light
-is on GPIO11. Turn the front light off to judge contrast; it makes black look gray.
+The board needs these other components:
+
+- [PSRAM](/components/psram/) with `mode: octal`.
+- An [I²C bus](/components/i2c/) on SDA `GPIO39` and SCL `GPIO40`.
+- The PCA9535 I/O expander, set up with the [PCA9554](/components/pca9554/) component and `device: PCA9535`,
+  interrupt on `GPIO38`. The examples here give it the ID `io_expander`.
+- A [TPS65185](/components/tps65185/) with WAKEUP, PWRUP, VCOM_CTRL and PWR_GOOD on expander pins 13, 11, 12 and
+  14; its page has the configuration for this board.
+
+The panel's output enable and mode pins are expander pins 8 and 9. The front light is on `GPIO11`; turn it off to
+judge contrast, as it makes black look gray.
 
 ```yaml
-psram:
-  mode: octal
-  speed: 80MHz
-
-i2c:
-  sda: GPIO39
-  scl: GPIO40
-
-pca9554:
-  - id: io_expander
-    device: PCA9535
-    interrupt_pin: GPIO38
-
-tps65185:
-  wakeup_pin:
-    pca9554: io_expander
-    number: 13
-  pwrup_pin:
-    pca9554: io_expander
-    number: 11
-  vcom_ctrl_pin:
-    pca9554: io_expander
-    number: 12
-  power_good_pin:
-    pca9554: io_expander
-    number: 14
-  vcom: -1.56V
-
-font:
-  - file: "gfonts://Roboto"
-    id: my_font
-    size: 48
-
 display:
   - platform: epaper_parallel
+    id: my_display
     model: lilygo-t5-s3-pro
     oe_pin:
       pca9554: io_expander
@@ -129,7 +105,7 @@ display:
       number: 9
     update_interval: 60s
     lambda: |-
-      it.print(it.get_width() / 2, it.get_height() / 2, id(my_font), Color::BLACK, TextAlign::CENTER, "Hello");
+      it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
 ```
 
 ## Actions
