@@ -1,5 +1,5 @@
 ---
-description: "Set up guide for configuring IR and RF devices in ESPHome."
+description: "Guide to capturing and sending IR and RF remote codes in ESPHome."
 title: "Setting up IR and RF Devices"
 ---
 
@@ -9,10 +9,11 @@ what it hears. [remote_transmitter](/components/remote_transmitter/) plays codes
 transmitter module.
 
 On most ESP32 variants both components use the RMT (Remote Control Transceiver) peripheral, which times the pulses in
-hardware. The ESP32 options on the remote_receiver and remote_transmitter pages are named after it. The ESP8266, RP2040, LibreTiny chips, ESP32-C2 and ESP32-C61
-have no RMT peripheral and time the pulses in software with the same configuration.
+hardware. The ESP32 RMT options on the `remote_receiver` and `remote_transmitter` pages configure it. The ESP8266,
+RP2040, LibreTiny chips, ESP32-C2 and ESP32-C61 have no RMT peripheral. They time the pulses in software and use the
+same configuration.
 
-## Choose an approach
+## Choose an Approach
 
 This guide compiles each captured code into the firmware as a button. Other components cover the cases where that
 isn't the best fit:
@@ -21,21 +22,22 @@ isn't the best fit:
   [IR/RF Proxy](/components/ir_rf_proxy/).
 - For an air conditioner or heat pump, use a [climate_ir](/components/climate/climate_ir/) platform. These remotes send
   the whole state (mode, temperature, fan) in every code, so the climate platform builds the code for you.
-- For RF on another frequency, or a device that uses FSK instead of on/off keying, use a tunable radio such as the
-  [CC1101](/components/cc1101/), [SX127x](/components/sx127x/) or [SX126x](/components/sx126x/).
+- For a remote on another frequency, such as 315 MHz or 868 MHz, use a tunable radio such as the
+  [CC1101](/components/cc1101/) or [SX127x](/components/sx127x/). Both can pass on/off keyed signals to
+  `remote_receiver` and `remote_transmitter`.
 
 ## Hardware
 
 ### Infrared
 
 An IR receiver module, such as the Vishay TSOP38238, removes the carrier and outputs the decoded pulses. Its carrier
-frequency has to match the remote. Most remotes use 38 kHz, CanalSat remotes use 56 kHz and Dish remotes use 57.6 kHz.
-The TSOP38238 runs from 2.0 V to 5.5 V, so power it from 3.3 V. Its output is active low: it idles high and goes low
+frequency has to match the remote. Most remotes use 38 kHz, and CanalSat and Dish remotes use 56 to 58 kHz. The
+TSOP38238 runs from 2.0 V to 5.5 V, so power it from 3.3 V. Its output is active low: it idles high and goes low
 while it receives a burst. ESPHome counts a high level as a mark, so set `inverted: true` on the receiver pin.
 
-An IR LED, such as the Vishay TSAL6100, sends the codes. An ESP32 GPIO sources about 40 mA, while the TSAL6100 is rated
-for 100 mA continuous and 200 mA in pulses. For more range, drive the LED through a transistor instead of straight from
-the pin.
+An IR LED, such as the Vishay TSAL6100, sends the codes. ESPHome sets ESP32 pins to a 20 mA drive strength by default,
+40 mA at most, while the TSAL6100 is rated for 100 mA continuous and 200 mA in pulses. For more range, drive the LED
+through a transistor instead of straight from the pin.
 
 ### RF
 
@@ -43,10 +45,10 @@ The common 433.92 MHz receiver and transmitter modules use on/off keying, which 
 `remote_transmitter` decode and send. Check the remote's frequency before you buy modules: the FCC ID printed on the
 remote leads to a filing that lists it. A 433 MHz receiver won't hear a 315 MHz remote.
 
-The ESP32 datasheet rates GPIO inputs up to 0.3 V above the 3.3 V supply. If a receiver module runs from 5 V, make sure its data
-output stays within that.
+The ESP32 datasheet rates GPIO inputs up to 0.3 V above the 3.3 V supply. If a receiver module runs from 5 V, make
+sure its data output stays within that.
 
-### RMT channels
+### RMT Channels
 
 Each `remote_receiver` uses an RMT RX channel. Each `remote_transmitter` and each
 [esp32_rmt_led_strip](/components/light/esp32_rmt_led_strip/) uses an RMT TX channel. The number of channels depends on
@@ -56,7 +58,7 @@ each variant.
 
 <span id="remote-setting-up-infrared"></span>
 
-## Capture an IR code
+## Capture an IR Code
 
 Connect the IR receiver module's output to a GPIO pin and add a `remote_receiver`:
 
@@ -69,20 +71,19 @@ remote_receiver:
 ```
 
 Install the firmware, open the logs, and press one button on the remote at a time. Then go to
-[Read the log](#read-the-log).
+[Read the Log](#read-the-log).
 
 <span id="remote-setting-up-rf"></span>
 
-## Capture an RF code
+## Capture an RF Code
 
-Connect the RF receiver module's data output to a GPIO pin and add a `remote_receiver` with these settings, which
-work better for RF than the defaults:
+Connect the RF receiver module's data output to a GPIO pin and add a `remote_receiver`. RF signals need a longer
+`filter` and a shorter `idle` than the defaults:
 
 ```yaml
 remote_receiver:
   pin: GPIOXX
   dump: all
-  tolerance: 25%
   filter: 250us
   idle: 4ms
 ```
@@ -96,29 +97,29 @@ A noisy receiver that cuts off long codes may need `buffer_size` raised above it
 
 Install the firmware, open the logs, and press one button on the remote at a time.
 
-## Read the log
+## Read the Log
 
-If ESPHome knows the protocol, the log shows the decoded value. If it doesn't, the log shows the raw timings, which you
-can send just as well:
+If ESPHome knows the protocol, the log shows the decoded value. If no decoder recognizes the signal, the log shows its
+raw timings instead, which you can send just as well:
 
 ```text
 # Decoded, IR remote
-[D][remote.panasonic] Received Panasonic: address=0x4004 command=0x8140DFA2
+[I][remote.panasonic]: Received Panasonic: nbits=48, address=0x4004, address_2=0x00, command=0x8140DFA2
 
 # Decoded, RF remote
-[D][remote.rc_switch] Received RCSwitch: protocol=2 data='100010000000000010111110'
+[I][remote.rc_switch]: Received RCSwitch Raw: protocol=2 data='100010000000000010111110'
 
 # Raw. Each number is a duration in microseconds, positive while the signal is on.
 # The values change a little between presses. That's normal.
-[D][remote.raw] Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
-[D][remote.raw]   -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
-[D][remote.raw]   1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
+[I][remote.raw]: Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
+[I][remote.raw]:   -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
+[I][remote.raw]:   1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
 ```
 
-Once you know which protocol the remote uses, set `dump` to just that protocol, for example `dump: [rc_switch]`.
-This stops the raw lines that `dump: all` also prints from flooding the log.
+Noise also shows up as raw lines, since no decoder recognizes it. Once you know which protocol the remote uses, set
+`dump` to just that protocol, for example `dump: [rc_switch]`, to keep the log readable.
 
-## Send the code
+## Send the Code
 
 Connect the IR LED or RF transmitter module to another GPIO pin and add a `remote_transmitter`. IR LEDs need a carrier
 signal, so set `carrier_duty_percent` to `50%`. RF transmitters don't use one, so set it to `100%`.
@@ -189,11 +190,11 @@ Install the firmware again. Each button shows up in Home Assistant, and pressing
   Compare how often the original remote repeats in the receiver log, and match it with `repeat:` `times` and
   `wait_time`.
 - If the configuration fails to validate with an RMT error, count the RMT channels in use. See
-  [RMT channels](#rmt-channels).
+  [RMT Channels](#rmt-channels).
 
 <span id="remote-setting-up-rolling-codes"></span>
 
-## Rolling codes
+## Rolling Codes
 
 Some remotes send one of several codes for each button, in turn. Some receivers only check that each code differs from
 the one before it. For those, capture every code a button sends by pressing it several times, then cycle through them
