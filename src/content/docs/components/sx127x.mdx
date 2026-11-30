@@ -95,7 +95,7 @@ sx127x:
   (`ByteView`). Return a negative value to discard the current packet, return `0` while the
   length is still unknown, or return the full packet length in bytes (at most `1024`).
 
-  Lengths above 64 bytes and a lambda require `packet_mode: true` and `dio1_pin` (`dio0_pin` is not needed),
+  A length above 64 bytes, or a lambda, requires `packet_mode: true` and `dio1_pin` (`dio0_pin` is not needed),
   and are not available with `crc_enable`. They are supported for receive only, using the chip's unlimited
   length packet function: the packet is read from the chip in pieces while it is still being received.
 
@@ -138,7 +138,9 @@ sx127x:
 
 - **on_packet** (*Optional*, [Automation](/automations)): An automation to perform in packet mode
   when a packet has been decoded. A variable `x` of type `ByteView` is passed to the automation
-  for use in lambdas. The variables `rssi` and `snr` are also available. In FSK and OOK modes `snr` is `NAN`.
+  for use in lambdas. The variables `rssi` and `snr` are also available. In FSK and OOK modes `snr` is `NAN`,
+  and without long packets `rssi` is read after the packet ends, so a very short packet may report the noise
+  floor.
 
 ```yaml
 sx127x:
