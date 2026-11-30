@@ -43,6 +43,21 @@ with no flash. Every `full_update_every` updates, a full update is done; the fir
 Black, white and grays are taken from the brightness of the drawing color: `Color::BLACK` is black, `Color::WHITE`
 is white, and gray colors give the 14 gray levels between them. The display is cleared to white.
 
+Draw only from the display's `lambda` or `pages`, which run before an update starts. Anything drawn while an update
+runs changes the image half way through it, and those pixels are not redrawn by the following partial updates. With
+[LVGL](/components/lvgl/), set `update_when_display_idle: true` on the `lvgl` component and `update_interval: never`
+on the display, so LVGL draws only between updates:
+
+```yaml
+display:
+  - platform: epaper_parallel
+    model: lilygo-t5-s3-pro
+    update_interval: never
+
+lvgl:
+  update_when_display_idle: true
+```
+
 ## Configuration Variables
 
 - **model** (**Required**): The model of the panel. See the table above.
@@ -69,7 +84,7 @@ is white, and gray colors give the 14 gray levels between them. The display is c
 
 Advanced options, set by the model:
 
-- **width** and **height** (*Optional*, int): The size of the panel in pixels.
+- **width** and **height** (*Optional*, int): The size of the panel in pixels. The width must be a multiple of 16.
 - **data_pins** (*Optional*, list of 8 pins): The panel's D0 to D7 data lines.
 - **pclk_pin** (*Optional*, internal pin): The source driver clock (CKH, XCL).
 - **le_pin** (*Optional*, internal pin): The source driver latch (LE, XLE).
@@ -78,7 +93,7 @@ Advanced options, set by the model:
 - **stv_pin** (*Optional*, internal pin): The gate driver start pulse (STV, SPV).
 - **pclk_frequency** (*Optional*, frequency): The pixel clock. Defaults to `20MHz`.
 - **ckv_high_clocks** (*Optional*, int): How long, in pixel clocks, each row is driven in each frame. A larger value
-  makes gray levels darker. A multiple of 4; defaults to `60`.
+  makes gray levels darker. A multiple of 4, at most a quarter of the width; defaults to `60`.
 - **clear_frames** (*Optional*, int): The number of frames that drive the panel dark, and then light, at the start of
   a full update. Changed pixels are also lightened for this number of frames in the other updates. Defaults to `8`.
 
