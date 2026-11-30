@@ -1,11 +1,11 @@
 ---
 title: DMX
-description: DMX512 input and output support for ESP32 devices.
+description: DMX512 input, output and RDM responder support for ESP32 devices.
 ---
 
 # DMX
 
-The DMX component provides DMX512 input and output support for ESP32 devices. 
+The DMX component provides DMX512 input and output support for ESP32 devices. In RX mode, it can also act as an RDM responder.
 
 ## Features
 
@@ -15,6 +15,8 @@ The DMX component provides DMX512 input and output support for ESP32 devices.
 - Multiple independent RX sensors
 - DMX dimmer, RGB and RGBW light outputs
 - DMX output Number entities
+- RDM responder support in RX mode
+- Custom RDM parameters for registered RX sensors
 
 ## Hardware requirements
 
@@ -36,8 +38,9 @@ The component is configured using the `dmx:` platform.
 | `tx_pin` | UART transmit pin |
 | `rx_pin` | UART receive pin |
 | `tx_interval` | Interval between transmitted DMX frames |
+| `rdm` | Enable or disable the RDM responder in RX mode |
 
-The default mode is `rx`. 
+The default mode is `rx`. The RDM responder is enabled by default in RX mode. Set `rdm: false` to disable it.
 
 ## RX sensors
 
@@ -49,6 +52,25 @@ Two channel selection methods are supported:
 - `channel_id`: monitors the DMX channel selected by an ESPHome Number entity.
 
 Multiple sensors can use different Number entities, allowing independent channel selection.
+
+### Sensor timeout
+
+The `timeout` option specifies how long the component waits for new DMX data before considering the input signal lost.
+
+When no new DMX data is received within the configured timeout, the sensor publishes `-1`.
+
+The sensor remains available in Home Assistant. The value `-1` can be used in filters, templates or automations to detect a loss of DMX input.
+
+For example:
+
+```yaml
+sensor:
+  - platform: dmx
+    dmx_id: dmx_bus
+    channel: 1
+    name: "DMX Channel 1"
+    timeout: 5s
+```
 
 ### DMX receiver example
 
@@ -154,34 +176,11 @@ sensor:
 
 Replace `GPIOXX` with the UART pins connected to your RS485 transceiver.
 
-### Sensor timeout
-
-The `timeout` option specifies how long the component waits for new DMX data before considering the input signal lost.
-
-When no new DMX data is received within the configured timeout, the sensor publishes `-1`.
-
-For example:
-
-```yaml
-sensor:
-  - platform: dmx
-    dmx_id: dmx_bus
-    channel: 1
-    name: "DMX Channel 1"
-    timeout: 5s
-```
-
-In this example, the sensor publishes `-1` when no new DMX data has been received for 5 seconds.
-
-The sensor remains available in Home Assistant. The value `-1` can be used in filters, templates or automations to detect a loss of DMX input.
-
 ## TX output
 
 In TX mode, the component automatically starts transmitting DMX frames at the configured `tx_interval`, even when no Light or Number entities are configured.
 
-Output channel values can be controlled using DMX Number entities, Light entities, or the component's C++ API.
-
-Unconfigured channels are transmitted with a value of `0`.
+Output channel values can be controlled using DMX Number entities and Light entities.
 
 ### DMX transmitter example
 
@@ -258,14 +257,38 @@ The following light types are supported:
 
 `first_channel` specifies the first DMX channel used by the light. RGB and RGBW lights use consecutive channels starting at that address.
 
-## Operating modes
+## RDM responder
 
-The DMX component supports two mutually exclusive operating modes:
+When the component is in RX mode, it can act as an RDM responder. The responder is enabled by default and can be disabled with:
 
-- **RX mode:** Receives DMX512 data and makes channel values available through ESPHome sensors.
-- **TX mode:** Transmits DMX512 frames at the configured interval. Output values can be controlled using ESPHome Number and Light entities.
+```yaml
+dmx:
+  id: dmx_bus
+  mode: rx
+  rdm: false
+```
 
-Only one mode can be active at a time.
+The RDM responder supports standard RDM discovery and standard parameters provided by the underlying `esp_dmx` library.
+
+In addition, the component exposes custom manufacturer-specific RDM parameters for registered RX sensors.
+
+### Custom sensor parameters
+
+Each registered RX sensor receives its own custom RDM parameter. The parameter index follows the sensor registration order.
+
+The parameter value represents the sensor's DMX channel address as a two-byte unsigned big-endian value.
+
+- Fixed-channel sensors support RDM GET requests.
+- Dynamically selectable sensors support RDM GET and SET requests.
+- A successful SET updates the associated ESPHome Number entity through the normal ESPHome control path.
+- The Number entity remains the source of truth for the selected channel.
+- Channel addresses must be in the range 1–512. Out-of-range SET requests are rejected.
+
+The standard RDM `DMX_START_ADDRESS` parameter is separate from these sensor parameters. Changing it does not change the channel selection of the first dynamic sensor.
+
+TX output entities, including DMX Numbers and Lights, are not exposed as custom RDM parameters.
+
+This component operates as an RDM responder, not as an RDM controller.
 
 ## Wiring
 
@@ -287,4 +310,8 @@ Use proper DMX cabling and termination at the end of the DMX bus.
 - **No DMX data received:** Check the DMX wiring, signal polarity, UART pins and baud rate configuration.
 - **Incorrect channel values:** Verify that the configured channel address is between 1 and 512.
 - **Dynamic channel does not change:** Check that the sensor references the correct Number entity through `channel_id`.
-- **No DMX output:** Verify that the component is configured with `mode: tx` and that the RS485 transceiver is correctly connected.
+- **No DMX output:** Verify that the component is configured with `mode: tx`, that `tx_interval` is configured correctly, and that the RS485 transceiver is correctly connected.
+- **RDM discovery does not work:** Verify that the component is in RX mode, that RDM is enabled, and that the RS485 hardware supports bidirectional communication required for RDM.
+- **RDM SET does not change a fixed sensor:** Fixed-channel sensor parameters are read-only. Use a dynamic sensor with a `channel_id` Number entity if the channel must be changed through RDM.
+
+Physical RDM testing requires an RDM-capable controller and compatible bidirectional RS485 hardware.
