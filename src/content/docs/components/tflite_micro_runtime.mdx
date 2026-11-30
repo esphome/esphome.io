@@ -34,7 +34,8 @@ ESP32-C3 is available on the `next` branch of
 > expose sensors or entities directly. It currently supports **ESP32** targets with the **ESP-IDF** framework
 > only.
 
-The core itself takes `model`, `tensor_arena_size`, `debug` and `on_result`. A model kind is its own YAML key:
+The core itself takes `model`, `tensor_arena_size`, `compressed`, `debug` and `on_result`. A model kind is its own
+YAML key:
 `tflite_image`, `tflite_audio` and the other kind components take the model and their own options,
 auto-load this component and call its `declare_model()` while the configuration is generated. Without
 a kind, this component accepts a raw input buffer and leaves the output tensors to the consumer.
@@ -152,7 +153,7 @@ component and its own YAML key, and it auto-loads this component:
 | [`tflite_pose`](/components/tflite_pose/) | the image input options | keypoints and their scores |
 | [`tflite_tabular`](/components/tflite_tabular/) | none | a regression value, or a class and a confidence |
 | [`tflite_text`](/components/tflite_text/) | `position_output` and `tokenizer` | logits, or start and end positions |
-| [`tflite_audio`](/components/tflite_audio/) | the microphone and detection options | a detection, through `on_detection` |
+| [`tflite_audio`](/components/tflite_audio/) | the microphone and detection options | `on_detection` |
 | [`tflite_ctc`](/components/tflite_ctc/) | `blank_index` and `labels` | a sequence of class ids or text |
 | [`tflite_waveform`](/components/tflite_waveform/) | none | a frame of PCM samples |
 | [`tflite_camera`](/components/tflite_camera/) | image options and camera settings | a class per frame |
@@ -168,7 +169,7 @@ tflite_image:
 `tflite_camera` is the camera-fed variant of `tflite_image`: it classifies one frame with one model and
 does not crop or run several models, so a multi-dial meter still needs a multi-crop consumer.
 
-The options the kinds share (`id`, `model`, `tensor_arena_size`, `debug`) are described under
+The options the kinds share (`id`, `model`, `tensor_arena_size`, `compressed`, `debug`) are described under
 [Configuration Variables](#configuration-variables); the image options apply to every kind that consumes a
 frame.
 
@@ -188,13 +189,15 @@ list, described under [Selective Operator Builds](#selective-operator-builds).
   - A `github://`, `gitlab://` or `codeberg://` shorthand
     (e.g. `github://user/repo/path/to/model.tflite`).
   - An `http://` or `https://` URL pointing to a `.tflite` file, or to a JSON manifest that names it.
-- **tensor_arena_size** (*Optional*, bytes): The tensor arena size in bytes. Supports suffixed strings such
-  as `"110KB"`, `"1MB"`, or raw bytes, from `8KB` to `2000KB`. If omitted, the size is estimated from the
-  model's tensors while the configuration is generated. Either way it is only where the arena probe starts: the model is loaded with
-  the smallest arena it fits in, so the boot log reports this size, the size the load asked the allocator for
-  after probing, and the bytes the tensors actually occupy. A probe result above or below this size is logged
-  as a warning. For a streaming model the estimate covers the model's tensors only, so set this option when
-  the consumer keeps state outside them.
+- **tensor_arena_size** (*Optional*, bytes): The tensor arena size in bytes. Supports suffixed strings such as
+  `"110KB"`, `"1MB"`, or raw bytes, from `8KB` to `2000KB`. If omitted, the size is estimated from the model's
+  tensors while the configuration is generated. Either way it is only where the arena probe starts: the model is
+  loaded with the smallest arena it fits in, so the boot log reports this size, the size the load asked the
+  allocator for after probing, and the bytes the tensors actually occupy. A probe result above or below this
+  size is logged as a warning. For a streaming model the estimate covers the model's tensors only, so set this
+  option when the consumer keeps state outside them.
+- **compressed** (*Optional*, boolean): Store the model compressed in flash and inflate it into RAM to load
+  it. Defaults to `false`. See [Compressed Models](#compressed-models).
 - **on_result** (*Optional*, [Automation](/automations/)): Actions to run after a successful inference. They
   are dispatched from the main loop once the result is decoded, while the result is held: a new inference
   starts only after they return. A kind's decoder holds the result; a raw model without a decoder exposes it
@@ -205,7 +208,7 @@ list, described under [Selective Operator Builds](#selective-operator-builds).
 - **debug** (*Optional*, boolean): Enable debug logging for this instance. Defaults to `false`. See
   [Debug Features](#debug-features).
 
-### Options added by the image kinds
+### Options Added by the Image Kinds
 
 These options are set on the kind entry (`tflite_image`, `tflite_camera`, ...), not on a
 `tflite_micro_runtime:` entry. They describe the model's expected input format and its output. The input
@@ -240,11 +243,11 @@ The component resolves the model file from the `model` configuration using one o
 | Type | Syntax | Description |
 |---|---|---|
 | Local file | `"path/to/model.tflite"` | Path relative to the configuration directory. |
-| Git shorthand | `"github://user/repo/path/model.tflite"` | Clones the repository and reads the model file. `gitlab://` and `codeberg://` work the same way. |
+| Git shorthand | `"github://user/repo/path/model.tflite"` | Reads the file from a clone. |
 | HTTP(S) URL | `"https://example.com/manifest.json"` | Downloads the file, or a JSON manifest naming it. |
 
-A git shorthand source always reads a model file directly from the repository, so the shorthand must point at the
-`.tflite` file:
+`gitlab://` and `codeberg://` work like `github://`. A git shorthand source always reads a model file directly from
+the repository, so the shorthand must point at the `.tflite` file:
 
 - `github://esphome/micro-wake-word-models/models/v2/okay_nabu.tflite` (model file, read as-is).
 - `https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/okay_nabu.json` (manifest, which names
@@ -254,6 +257,24 @@ JSON manifests are resolved only for `http://` and `https://` sources, by joinin
 the manifest URL. Unlike `micro_wake_word`, the `github://` shorthand does not read a JSON manifest. Only the
 manifest's `model` key is used here; the `micro` tuning values in the official manifests are not applied, so set
 them on the [`tflite_audio`](/components/tflite_audio/#tuning-values-from-a-manifest) entry.
+
+Instead of a string, `model` also takes a dictionary, which gives access to the options of a source:
+
+- `type: local` with **path** (**Required**).
+- `type: git` with **url** (**Required**), **file** (**Required**, the `.tflite` file in the repository), **ref**
+  (*Optional*), **refresh** (*Optional*, Time, defaults to `1d`: how often the repository is updated),
+  **username** and **password** (*Optional*).
+- `type: http` with **url** (**Required**).
+
+```yaml
+tflite_image:
+  - model:
+      type: git
+      url: https://github.com/user/repo
+      file: models/model.tflite
+      ref: main
+      refresh: 7d
+```
 
 > [!IMPORTANT]
 > Models using hybrid quantization (float32 I/O + int8 weights) are **not** supported by TFLite Micro on ESP32.
@@ -438,6 +459,32 @@ traps on Xtensa instead of returning an error. The code generation side is descr
 `cg.progmem_array()` in the
 [developer documentation](https://developers.esphome.io/architecture/components/#code-generation).
 
+### Compressed Models
+
+With `compressed: true` the firmware holds the model as a zlib stream, which takes less flash:
+
+```yaml
+tflite_image:
+  - id: digit_reader
+    model: "models/digit_recognizer.tflite"
+    compressed: true
+```
+
+Loading the model inflates it into RAM with the decoder built into the ESP32 ROM. The copy goes to PSRAM when
+the board has it and to internal RAM otherwise; `arena_location` does not apply to it. It stays there for as
+long as the model is loaded, and unloading the model frees it.
+
+A consumer that sets the model itself uses `set_compressed_model()`, with the size and CRC32 of the inflated model.
+
+This trades RAM for flash:
+
+- The loaded model needs RAM for its whole uncompressed size, in addition to the tensor arena.
+- Inflating needs about 11 KB more while it runs, and makes each load take longer.
+- The saving depends on the model. The build log reports both sizes. Small quantized digit classifiers shrink by
+  about 20% to 30%.
+
+Leave the option off unless the firmware is short of flash and the device has RAM to spare.
+
 ### Arena Size Configuration
 
 `tensor_arena_size` takes a number of bytes or a suffixed value such as `110KB` or `1MB`, from `8KB` to
@@ -461,7 +508,7 @@ The `TFLiteMicroHelper` class is the main entry point for consumer components. I
 
 ### Structs
 
-#### ModelSpec struct
+#### ModelSpec Struct
 
 ```cpp
 struct ModelSpec {
@@ -472,7 +519,7 @@ struct ModelSpec {
 };
 ```
 
-#### ModelConfig struct
+#### ModelConfig Struct
 
 ```cpp
 struct ModelConfig {
@@ -482,7 +529,7 @@ struct ModelConfig {
 };
 ```
 
-#### ArenaStats struct
+#### ArenaStats Struct
 
 ```cpp
 struct ArenaStats {
@@ -493,7 +540,7 @@ struct ArenaStats {
 };
 ```
 
-#### ProcessedOutput struct
+#### ProcessedOutput Struct
 
 ```cpp
 struct ProcessedOutput {
@@ -508,6 +555,7 @@ struct ProcessedOutput {
 | Method | Description |
 |---|---|
 | `set_model(data, size, crc)` | Set the model data, its size and its expected CRC32 (`0` skips the check). |
+| `set_compressed_model(data, stored, size, crc)` | `set_model()` for a zlib stream, only with `compressed`. |
 | `set_tensor_arena_size(size)` | Request an arena size in bytes; the next load probes again. |
 | `set_output_processing(strategy)` | Set the output post-processing strategy. |
 | `set_scale_factor(factor)` | Set the output scale factor. |
@@ -541,7 +589,7 @@ decodes the same output into the attached decoder, and exposes it through `get_l
 `valid` is false when the output has no classification mapping. `run_inference_on_buffer()` skips output
 processing and returns `true` on success.
 
-#### One model at a time
+#### One Model at a Time
 
 Only one model run through this component invokes at a time, across all instances, because the optimized
 kernels share working buffers. A call that invokes a model waits while another task is invoking one. On the
@@ -550,10 +598,10 @@ main loop, that wait stalls the loop until the other inference ends.
 An automation that a log message triggers during an inference runs while its task is still invoking. It
 cannot invoke another model, and a call that needs a busy model gives up instead of waiting.
 
-The lock does not cover `micro_wake_word`, which has its own interpreter, or the parameter sweep of
-`tflite_model_debug`.
+The parameter sweep of `tflite_model_debug` holds the lock until it ends. The lock does not cover
+`micro_wake_word`, which has its own interpreter.
 
-#### Raw inference session
+#### Raw Inference Session
 
 `input_tensor()`, `invoke()` and `output_tensor()` take the lifecycle lock one call at a time, so another task
 can unload the model between them. A consumer that fills the input itself holds the lock across the whole block
