@@ -35,9 +35,9 @@ frequency has to match the remote. Most remotes use 38 kHz, and CanalSat and Dis
 TSOP38238 runs from 2.0 V to 5.5 V, so power it from 3.3 V. Its output is active low: it idles high and goes low
 while it receives a burst. ESPHome counts a high level as a mark, so set `inverted: true` on the receiver pin.
 
-An IR LED, such as the Vishay TSAL6100, sends the codes. ESPHome sets ESP32 pins to a 20 mA drive strength by default,
-40 mA at most, while the TSAL6100 is rated for 100 mA continuous and 200 mA in pulses. For more range, drive the LED
-through a transistor instead of straight from the pin.
+An IR LED, such as the Vishay TSAL6100, sends the codes. An ESP32 GPIO drives about 20 mA, while the TSAL6100 is rated
+for 100 mA continuous and 200 mA in pulses. For more range, drive the LED through a transistor instead of straight from
+the pin.
 
 ### RF
 
@@ -53,8 +53,8 @@ sure its data output stays within that.
 Each `remote_receiver` uses an RMT RX channel. Each `remote_transmitter` and each
 [esp32_rmt_led_strip](/components/light/esp32_rmt_led_strip/) uses an RMT TX channel. The number of channels depends on
 the variant: an ESP32-C3 has 2 TX and 2 RX channels, so a receiver, a transmitter and two LED strips don't fit. The
-[remote_receiver](/components/remote_receiver/#esp32-rmt-configuration-variables) page lists the memory and channels for
-each variant.
+[remote_receiver](/components/remote_receiver/#esp32-rmt-configuration-variables) page lists each variant's RMT memory
+and how to work out its channel count.
 
 <span id="remote-setting-up-infrared"></span>
 
@@ -104,16 +104,16 @@ raw timings instead, which you can send just as well:
 
 ```text
 # Decoded, IR remote
-[I][remote.panasonic]: Received Panasonic: nbits=48, address=0x4004, address_2=0x00, command=0x8140DFA2
+[I][remote.panasonic:078]: Received Panasonic: nbits=48, address=0x4004, address_2=0x00, command=0x8140DFA2
 
 # Decoded, RF remote
-[I][remote.rc_switch]: Received RCSwitch Raw: protocol=2 data='100010000000000010111110'
+[I][remote.rc_switch:256]: Received RCSwitch Raw: protocol=2 data='100010000000000010111110'
 
 # Raw. Each number is a duration in microseconds, positive while the signal is on.
 # The values change a little between presses. That's normal.
-[I][remote.raw]: Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
-[I][remote.raw]:   -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
-[I][remote.raw]:   1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
+[I][remote.raw:035]: Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
+  -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
+  1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
 ```
 
 Noise also shows up as raw lines, since no decoder recognizes it. Once you know which protocol the remote uses, set
