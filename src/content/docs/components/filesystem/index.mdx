@@ -41,8 +41,8 @@ These options are common to all filesystem platforms:
 
   > [!WARNING]
   > Formatting erases everything on the media, and on a large card blocks the device for several seconds.
-  > With this option set, a card that holds a different filesystem, or one that is damaged, is erased when it
-  > is inserted.
+  > With this option set, a card that holds no filesystem of this type, such as one formatted with a different
+  > filesystem, is erased when it is inserted.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
@@ -70,9 +70,10 @@ Paths are absolute, start with `/`, and use `/` between names. A method that can
   several seconds on a large SD card.
 - `format()`: erase the media and create a new, empty filesystem. On a large SD card this takes several
   seconds.
-- `is_mounted()`, `mount()`, `unmount()`: check, or change, whether the filesystem is mounted. Calls mount it
-  when needed, so `mount()` is only needed to try again after a failed mount; `unmount()` closes all open
-  files, for example before the media is removed, and returns the first error from closing them.
+- `is_mounted()`: whether the filesystem is mounted; it does not mount it.
+- `mount()`, `unmount()`: change whether the filesystem is mounted. Calls such as `open()`, `stat()` and `space()`
+  mount it when needed, so `mount()` is only needed to try again after a failed mount; `unmount()` closes all
+  open files, for example before the media is removed, and returns the first error from closing them.
 
 A `filesystem::File` has `read(buf, len)`, `write(buf, len)`, `seek(offset)`, `tell()`, `size()`, `sync()`,
 `truncate()` and `close()`. `read`, `write` and `seek` return a byte count or position, or a negative
@@ -95,7 +96,8 @@ interval:
           }
           char line[32];
           int len = snprintf(line, sizeof(line), "%.1f\n", id(temperature).state);
-          file.write(line, len);
+          if (file.write(line, len) != len || file.close() != filesystem::FsError::FS_ERROR_NONE)
+            ESP_LOGW("log", "Write failed");
 ```
 
 The filesystem is not safe to use from more than one task at a time; use it from the main loop, as lambdas
