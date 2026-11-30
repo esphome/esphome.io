@@ -34,7 +34,7 @@ ESP32-C3 is available on the `next` branch of
 > expose sensors or entities directly. It currently supports **ESP32** targets with the **ESP-IDF** framework
 > only.
 
-The core itself takes `model`, `tensor_arena_size`, `debug` and `on_result`. A model kind is its own YAML key:
+The core itself takes `model`, `tensor_arena_size`, `compressed`, `debug` and `on_result`. A model kind is its own YAML key:
 `tflite_image`, `tflite_audio` and the other kind components take the model and their own options,
 auto-load this component and call its `declare_model()` while the configuration is generated. Without
 a kind, this component accepts a raw input buffer and leaves the output tensors to the consumer.
@@ -166,7 +166,7 @@ tflite_image:
 `tflite_camera` is the camera-fed variant of `tflite_image`: it classifies one frame with one model and
 does not crop or run several models, so a multi-dial meter still needs a multi-crop consumer.
 
-The options the kinds share (`id`, `model`, `tensor_arena_size`, `debug`) are described under
+The options the kinds share (`id`, `model`, `tensor_arena_size`, `compressed`, `debug`) are described under
 [Configuration Variables](#configuration-variables); the image options apply to every kind that consumes a
 frame.
 
@@ -193,6 +193,8 @@ list, described under [Selective Operator Builds](#selective-operator-builds).
   after probing, and the bytes the tensors actually occupy. A probe result above or below this size is logged
   as a warning. For a streaming model the estimate covers the model's tensors only, so set this option when
   the consumer keeps state outside them.
+- **compressed** (*Optional*, boolean): Store the model compressed in flash and inflate it into RAM to load
+  it. Defaults to `false`. See [Compressed Models](#compressed-models).
 - **on_result** (*Optional*, [Automation](/automations/)): Actions to run after a successful inference. They
   are dispatched from the main loop once the result is decoded, while the result is held: a new inference
   starts only after they return. A kind's decoder holds the result; a raw model without a decoder exposes it
@@ -454,6 +456,30 @@ traps on Xtensa instead of returning an error. The code generation side is descr
 `cg.progmem_array()` in the
 [developer documentation](https://developers.esphome.io/architecture/components/#code-generation).
 
+### Compressed Models
+
+With `compressed: true` the firmware holds the model as a zlib stream, which takes less flash:
+
+```yaml
+tflite_image:
+  - id: digit_reader
+    model: "models/digit_recognizer.tflite"
+    compressed: true
+```
+
+Loading the model inflates it into RAM with the decoder built into the ESP32 ROM. The copy goes to PSRAM when
+the board has it and to internal RAM otherwise; `arena_location` does not apply to it. It stays there for as
+long as the model is loaded, and unloading the model frees it.
+
+This trades RAM for flash:
+
+- The loaded model needs RAM for its whole uncompressed size, in addition to the tensor arena.
+- Inflating needs about 11 KB more while it runs, and makes each load take longer.
+- The saving depends on the model. The build log reports both sizes. Small quantized digit classifiers shrink by
+  about 20% to 30%.
+
+Leave the option off unless the firmware is short of flash and the device has RAM to spare.
+
 ### Arena Size Configuration
 
 `tensor_arena_size` takes a number of bytes or a suffixed value such as `110KB` or `1MB`, from `8KB` to
@@ -524,6 +550,7 @@ struct ProcessedOutput {
 | Method | Description |
 |---|---|
 | `set_model(data, size, crc)` | Set the model data, its size and its expected CRC32 (`0` skips the check). |
+| `set_compressed_model(data, stored_size, size, crc)` | `set_model()` for a zlib stream; the size and CRC32 are those of the inflated model. Built only when a model uses `compressed`. |
 | `set_tensor_arena_size(size)` | Request an arena size in bytes; the next load probes again. |
 | `set_output_processing(strategy)` | Set the output post-processing strategy. |
 | `set_scale_factor(factor)` | Set the output scale factor. |
