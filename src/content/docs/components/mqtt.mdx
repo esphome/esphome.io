@@ -120,6 +120,8 @@ mqtt:
 - **shutdown_message** (*Optional*, [MQTTMessage](#mqtt-message)): The message to send when
   the node shuts down and the connection is closed cleanly. See [Last Will And Birth Messages](#mqtt-last_will_birth) for more information.
 
+- **ssl_fingerprints** (*Optional*, list): Only on ESP8266. The SHA1 fingerprint of the broker's TLS certificate,
+  which turns on TLS for the connection. Exactly one fingerprint. See [TLS (ESP8266)](#tls-esp8266).
 - **tls** (*Optional*, bool): Only on ESP32. Use TLS for the connection. Defaults to `false`; it is switched on when
   `verify_ssl`, `certificate_authority`, `client_certificate` or `skip_cert_cn_check` is set, and cannot be `false`
   together with them. See [TLS (ESP32)](#mqtt-tls-idf).
@@ -127,8 +129,6 @@ mqtt:
   `certificate_authority` the broker is checked against that CA, otherwise against ESP-IDF's certificate bundle (the
   Mozilla root store), which is then included in the build. Set it to `false` for a broker whose certificate cannot
   be checked at all; this cannot be combined with `certificate_authority` or `skip_cert_cn_check`.
-- **ssl_fingerprints** (*Optional*, list): Only on ESP8266. The SHA1 fingerprint of the broker's TLS certificate,
-  which turns on TLS for the connection. Exactly one fingerprint. See [TLS (ESP8266)](#tls-esp8266).
 - **certificate_authority** (*Optional*, string): Only on ESP32. CA certificate in PEM format, used instead of the
   certificate bundle. See [TLS (ESP32)](#mqtt-tls-idf).
 - **client_certificate** (*Optional*, string): Only on `esp32`. Client certificate in PEM format.
