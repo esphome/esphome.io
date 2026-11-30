@@ -1,75 +1,173 @@
 ---
 description: "Set up guide for configuring IR and RF devices in ESPHome."
-title: "Setting up RMT Devices"
+title: "Setting up IR and RF Devices"
 ---
 
-## Setting up IR Devices
+ESPHome can learn the codes an infrared (IR) remote or a 433 MHz radio frequency (RF) remote sends, then send them
+itself. Two components do the work. [remote_receiver](/components/remote_receiver/) listens on a GPIO pin and decodes
+what it hears. [remote_transmitter](/components/remote_transmitter/) plays codes back through an IR LED or an RF
+transmitter module.
+
+On most ESP32 variants both components use the RMT (Remote Control Transceiver) peripheral, which times the pulses in
+hardware. The ESP32 options on the remote_receiver and remote_transmitter pages are named after it. The ESP8266, RP2040, LibreTiny chips, ESP32-C2 and ESP32-C61
+have no RMT peripheral and time the pulses in software with the same configuration.
+
+## Choose an approach
+
+This guide compiles each captured code into the firmware as a button. Other components cover the cases where that
+isn't the best fit:
+
+- To learn and send codes from Home Assistant without reinstalling the firmware for every new button, use the
+  [IR/RF Proxy](/components/ir_rf_proxy/).
+- For an air conditioner or heat pump, use a [climate_ir](/components/climate/climate_ir/) platform. These remotes send
+  the whole state (mode, temperature, fan) in every code, so the climate platform builds the code for you.
+- For RF on another frequency, or a device that uses FSK instead of on/off keying, use a tunable radio such as the
+  [CC1101](/components/cc1101/), [SX127x](/components/sx127x/) or [SX126x](/components/sx126x/).
+
+## Hardware
+
+### Infrared
+
+An IR receiver module, such as the Vishay TSOP38238, removes the carrier and outputs the decoded pulses. Its carrier
+frequency has to match the remote. Most remotes use 38 kHz, CanalSat remotes use 56 kHz and Dish remotes use 57.6 kHz.
+The TSOP38238 runs from 2.0 V to 5.5 V, so power it from 3.3 V. Its output is active low: it idles high and goes low
+while it receives a burst. ESPHome counts a high level as a mark, so set `inverted: true` on the receiver pin.
+
+An IR LED, such as the Vishay TSAL6100, sends the codes. An ESP32 GPIO sources about 40 mA, while the TSAL6100 is rated
+for 100 mA continuous and 200 mA in pulses. For more range, drive the LED through a transistor instead of straight from
+the pin.
+
+### RF
+
+The common 433.92 MHz receiver and transmitter modules use on/off keying, which is what `remote_receiver` and
+`remote_transmitter` decode and send. Check the remote's frequency before you buy modules: the FCC ID printed on the
+remote leads to a filing that lists it. A 433 MHz receiver won't hear a 315 MHz remote.
+
+The ESP32 datasheet rates GPIO inputs up to 0.3 V above the 3.3 V supply. If a receiver module runs from 5 V, make sure its data
+output stays within that.
+
+### RMT channels
+
+Each `remote_receiver` uses an RMT RX channel. Each `remote_transmitter` and each
+[esp32_rmt_led_strip](/components/light/esp32_rmt_led_strip/) uses an RMT TX channel. The number of channels depends on
+the variant: an ESP32-C3 has 2 TX and 2 RX channels, so a receiver, a transmitter and two LED strips don't fit. The
+[remote_receiver](/components/remote_receiver/#esp32-rmt-configuration-variables) page lists the memory and channels for
+each variant.
 
 <span id="remote-setting-up-infrared"></span>
 
-In this guide an infrared device will be set up with ESPHome. First, the remote code
-will be captured with an IR receiver module (like [this one](https://www.sparkfun.com/products/10266)).
-We will use ESPHome's dumping ability to output the decoded remote code directly.
+## Capture an IR code
 
-Then we will set up a new remote transmitter with an infrared LED (like
-[this one](https://learn.sparkfun.com/tutorials/ir-communication/all)) to transmit the
-code when a button is pressed.
+Connect the IR receiver module's output to a GPIO pin and add a `remote_receiver`:
 
-First, connect the infrared receiver module to a pin on your board and set up a
-remote_receiver instance:
+```yaml
+remote_receiver:
+  pin:
+    number: GPIOXX
+    inverted: true
+  dump: all
+```
+
+Install the firmware, open the logs, and press one button on the remote at a time. Then go to
+[Read the log](#read-the-log).
+
+<span id="remote-setting-up-rf"></span>
+
+## Capture an RF code
+
+Connect the RF receiver module's data output to a GPIO pin and add a `remote_receiver` with these settings, which
+work better for RF than the defaults:
 
 ```yaml
 remote_receiver:
   pin: GPIOXX
   dump: all
+  tolerance: 25%
+  filter: 250us
+  idle: 4ms
 ```
 
-Compile and upload the code. While viewing the log output from the ESP,
-press a button on an infrared remote you want to capture (one at a time).
+The `tolerance` setting defaults to `25%`. If a known protocol fails to decode, raise it in small steps. Avoid values
+close to `50%`: the windows for neighboring timing slots in a protocol start to overlap, and the decoder can match the
+wrong symbol and output garbage data.
 
-You should see log output like below:
+A noisy receiver that cuts off long codes may need `buffer_size` raised above its default. See the
+[remote_receiver](/components/remote_receiver/) options.
+
+Install the firmware, open the logs, and press one button on the remote at a time.
+
+## Read the log
+
+If ESPHome knows the protocol, the log shows the decoded value. If it doesn't, the log shows the raw timings, which you
+can send just as well:
 
 ```text
-# If the codec is known:
+# Decoded, IR remote
 [D][remote.panasonic] Received Panasonic: address=0x4004 command=0x8140DFA2
 
-# Or raw output if it's not known yet
-# The values may fluctuate a bit, but as long as they're similar it's ok
+# Decoded, RF remote
+[D][remote.rc_switch] Received RCSwitch: protocol=2 data='100010000000000010111110'
+
+# Raw. Each number is a duration in microseconds, positive while the signal is on.
+# The values change a little between presses. That's normal.
 [D][remote.raw] Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
 [D][remote.raw]   -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
 [D][remote.raw]   1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
 ```
 
-If the codec is already implemented in ESPHome, you will see the decoded value directly -
-otherwise you will see the raw data dump (which you can use just as well). You have
-just successfully captured your first infrared code.
+Once you know which protocol the remote uses, set `dump` to just that protocol, for example `dump: [rc_switch]`.
+This stops the raw lines that `dump: all` also prints from flooding the log.
 
-Now let's use this information to emulate a button press from the ESP. First, wire up the
-IR diode to a new pin on the ESP and configure a global `remote_transmitter` instance:
+## Send the code
+
+Connect the IR LED or RF transmitter module to another GPIO pin and add a `remote_transmitter`. IR LEDs need a carrier
+signal, so set `carrier_duty_percent` to `50%`. RF transmitters don't use one, so set it to `100%`.
 
 ```yaml
+# IR LED
 remote_transmitter:
   pin: GPIOXX
-  # Infrared remotes use a 50% carrier signal
   carrier_duty_percent: 50%
 ```
 
-This will allow us to send any data we want via the IR LED. To replicate the codes we decoded
-earlier, create a new template button that sends the infrared code when triggered:
+```yaml
+# RF transmitter
+remote_transmitter:
+  pin: GPIOXX
+  carrier_duty_percent: 100%
+```
+
+Then add a [template button](/components/button/template/) for each code. Use the transmit action for the protocol
+the log showed:
 
 ```yaml
 button:
+  # Decoded IR code
   - platform: template
-    name: Panasonic Power Button
+    name: TV Power
     on_press:
       - remote_transmitter.transmit_panasonic:
           address: 0x4004
           command: 0x8140DFA2
 
-# Or for raw code
+  # Decoded RF code
+  - platform: template
+    name: Outlet On
+    on_press:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: '100010000000000010111110'
+          protocol: 2
+          repeat:
+            times: 10
+            wait_time: 0s
+```
+
+For a raw code, use `transmit_raw`. For IR, set `carrier_frequency` to the remote's carrier. Leave it out for RF.
+
+```yaml
 button:
   - platform: template
-    name: Raw Code Power Button
+    name: Raw IR Power
     on_press:
       - remote_transmitter.transmit_raw:
           carrier_frequency: 38kHz
@@ -78,175 +176,90 @@ button:
                  1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022]
 ```
 
-Recompile again, when you power up the device the next time you will see a new button
-in the frontend. Click on it and you should see the remote signal being transmitted. Done!
+Install the firmware again. Each button shows up in Home Assistant, and pressing it sends the code.
 
-<span id="remote-setting-up-rf"></span>
+## Troubleshooting
 
-## Setting up RF Devices
-
-The `remote_transmitter` and `remote_receiver` components can also be used to send
-and receive 433MHz Radio Frequency (RF) signals. This guide will discuss setting up a 433MHz
-receiver to capture a device's remote codes. After that we will set up a 433MHz transmitter
-to replicate the remote code with the press of a button in the frontend.
-
-First, connect the RF module to a pin on the ESP and set up a remote_receiver instance:
-
-```yaml
-remote_receiver:
-  pin: GPIOXX
-  dump: all
-  # Settings to optimize recognition of RF devices
-  tolerance: 25%
-  filter: 250us
-  idle: 4ms
-```
-
-A noisy receiver that truncates long codes may need `buffer_size` raised above its default; see the
-[remote_receiver](/components/remote_receiver/) options.
-
-The `tolerance` setting defaults to `25%`. If a known protocol fails to decode, raise
-it in small steps. Avoid values close to `50%` — wide windows for adjacent timing slots
-within a protocol start to overlap, and the decoder can match the wrong symbol and emit
-garbage data.
-
-Compile and upload the code. While viewing the log output from the ESP,
-press a button on an RF remote you want to capture (one at a time).
-
-You should see log output like below:
-
-```text
-# If the codec is known:
-[D][remote.rc_switch] Received RCSwitch: protocol=2 data='100010000000000010111110'
-
-# Or raw output if it's not known yet
-# The values may fluctuate a bit, but as long as they're similar it's ok
-[D][remote.raw] Received Raw: 4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
-[D][remote.raw]   -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
-[D][remote.raw]   1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022
-```
-
-> [!NOTE]
-> If the log output is flooded with "Received Raw" messages, you can also disable raw
-> remote code reporting and rely on rc_switch to decode the values.
->
-> ```yaml
-> remote_receiver:
->   pin: GPIOXX
->   dump:
->     - rc_switch
->   ...
-> ```
-
-If the codec is already implemented in ESPHome, you will see the decoded value directly -
-otherwise you will see the raw data dump (which you can use just as well). You have
-just successfully captured your first RF code.
-
-Now let's use this information to emulate a button press from the ESP. First, wire up the
-RF transmitter to a new pin on the ESP and configure a global `remote_transmitter` instance:
-
-```yaml
-remote_transmitter:
-  pin: GPIOXX
-  # RF uses a 100% carrier signal
-  carrier_duty_percent: 100%
-```
-
-This will allow us to send any data we want via the RF transmitter. To replicate the codes we decoded
-earlier, create a new template button that sends the RF code when triggered:
-
-```yaml
-button:
-  - platform: template
-    name: RF Power Button
-    optimistic: true
-    on_press:
-      - remote_transmitter.transmit_rc_switch_raw:
-          code: '100010000000000010111110'
-          protocol: 2
-          repeat:
-            times: 10
-            wait_time: 0s
-
-# Or for raw code
-button:
-  - platform: template
-    name: Raw Code Power Button
-    on_press:
-      - remote_transmitter.transmit_raw:
-          code: [4088, -1542, 1019, -510, 513, -1019, 510, -509, 511, -510, 1020,
-                 -1020, 1022, -1019, 510, -509, 511, -510, 511, -509, 511, -510,
-                 1020, -1019, 510, -511, 1020, -510, 512, -508, 510, -1020, 1022]
-```
-
-Recompile again, when you power up the device the next time you will see a new button
-in the frontend. Click on it and you should see the remote signal being transmitted. Done!
-
-> [!NOTE]
-> Some devices require that the transmitted code be repeated for the signal to be picked up
-> as valid. Also the interval between repetitions can be important. Check that the pace of
-> repetition logs are consistent between the remote controller and the transmitter node.
-> You can adjust the `repeat:` settings accordingly.
-
-## Rolling Codes
+- If the log shows nothing when you press an IR remote's button, check that the receiver module's carrier frequency
+  matches the remote, and point the remote straight at the module.
+- If an IR remote only ever shows raw codes, even for a brand ESPHome supports, check that the receiver pin has
+  `inverted: true`.
+- If the log shows nothing for an RF remote, check the remote's frequency against the receiver module's.
+- If the device ignores a code you send, repeat it. Some devices only accept a code they hear several times in a row.
+  Compare how often the original remote repeats in the receiver log, and match it with `repeat:` `times` and
+  `wait_time`.
+- If the configuration fails to validate with an RMT error, count the RMT channels in use. See
+  [RMT channels](#rmt-channels).
 
 <span id="remote-setting-up-rolling-codes"></span>
 
-Some devices are using rolling codes, i.e. instead of **one unique** code, the buttons
-generate **n different** codes in a random manner. Good-natured receivers have a simple
-logic: the current code must differ from the previous one. In such a case, the n codes
-can be recorded by pressing each button several times and stored in a vector. The
-brennenstuhl remote for example uses four rolling codes for each button. The YAML below
-shows the transmitter for the three buttons **A_ON**, **A_OFF** and **B_ON**. Additional
-buttons are simply added in the same way:
+## Rolling codes
+
+Some remotes send one of several codes for each button, in turn. Some receivers only check that each code differs from
+the one before it. For those, capture every code a button sends by pressing it several times, then cycle through them
+when you transmit.
+
+The brennenstuhl remote is one of these, with four codes per button. This configuration sends the right code for
+buttons A_ON, A_OFF and B_ON. Add more buttons the same way.
 
 ```yaml
-
 globals:
-  # the code vectors of three buttons A_ON, A_OFF and B_ON
-- id: a_on
-  type: std::vector<uint32_t>
-  initial_value: '{ 0xbfcf6c, 0xbe821c, 0xb1d75c, 0xb593ac }'
-- id: a_off
-  type: std::vector<uint32_t>
-  initial_value: '{ 0xbd2e2c, 0xb4ed8c, 0xb2b6bc, 0xb3017c }'
-- id: b_on
-  type: std::vector<uint32_t>
-  initial_value: '{ 0xbb3535, 0xb87af5, 0xbca0e5, 0xba5c05 }'
+  # The four codes each button sends
+  - id: a_on
+    type: std::vector<uint32_t>
+    initial_value: '{ 0xbfcf6c, 0xbe821c, 0xb1d75c, 0xb593ac }'
+  - id: a_off
+    type: std::vector<uint32_t>
+    initial_value: '{ 0xbd2e2c, 0xb4ed8c, 0xb2b6bc, 0xb3017c }'
+  - id: b_on
+    type: std::vector<uint32_t>
+    initial_value: '{ 0xbb3535, 0xb87af5, 0xbca0e5, 0xba5c05 }'
 
 script:
-    # - select vector with bs_button
-    # - lookup code from vector with idx
-    # - call remote_transmitter
-    # - update idx
   - id: bs_transmitter
     mode: single
-    parameters: 
+    parameters:
       bs_button: int
     then:
       - remote_transmitter.transmit_brennenstuhl:
           code: !lambda |-
+            static int32_t idx = 0;  // which of the four codes to send next
             uint32_t code = 0;
-            static int32_t idx = 0; // rolling index
-            switch(bs_button) {
-              case 10: { // A_ON
-                code=id(a_on)[idx];
-                break;
-              }
-              case 11: { // A_OFF
-                code=id(a_off)[idx];
-                break;
-              }
-              case 20: {  // B_ON
-                code=id(b_on)[idx];
-                break;
-              }
+            switch (bs_button) {
+              case 10: code = id(a_on)[idx]; break;
+              case 11: code = id(a_off)[idx]; break;
+              case 20: code = id(b_on)[idx]; break;
             }
             idx = (idx + 1) & 3;
             return code;
+
+button:
+  - platform: template
+    name: A On
+    on_press:
+      - script.execute:
+          id: bs_transmitter
+          bs_button: 10
+  - platform: template
+    name: A Off
+    on_press:
+      - script.execute:
+          id: bs_transmitter
+          bs_button: 11
+  - platform: template
+    name: B On
+    on_press:
+      - script.execute:
+          id: bs_transmitter
+          bs_button: 20
 ```
+
+This doesn't work for receivers that check an encrypted counter, such as many garage door openers. They reject any
+code they have already received.
 
 ## See Also
 
 - [Remote Receiver](/components/remote_receiver/)
 - [Remote Transmitter](/components/remote_transmitter/)
+- [IR/RF Proxy](/components/ir_rf_proxy/)
+- [Climate IR](/components/climate/climate_ir/)
