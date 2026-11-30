@@ -112,8 +112,9 @@ The component then waits for a fresh grant and sends the stored request on that 
 
 ### Transaction Configuration
 
-- **response_timeout** (*Optional*, Time): Maximum wait per reply or verification-send phase. Defaults to `100ms`;
-  accepts `20ms` to `1000ms`. The remaining lease can limit how long an exchange takes.
+- **response_timeout** (*Optional*, Time): Maximum wait per reply or verification-send phase. Accepts `40ms` to
+  `1000ms` and defaults to `100ms`. At 9600 baud, a request and its reply take about 33 ms on the wire.
+  The remaining lease can limit how long an exchange takes.
 - **on_result** (*Optional*, [Automation](/automations/)): Runs on completion of an accepted operation, except at
   shutdown. It provides the request `command` and `value_id` (both `uint16_t`), returned `value` (`uint32_t`),
   `status` (`vbus::TransactionStatus`), and the numeric lease identifier `grant_id` (`uint32_t`, zero before
