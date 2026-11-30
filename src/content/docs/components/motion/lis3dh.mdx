@@ -83,9 +83,9 @@ sensor:
   - **time_limit** (*Optional*, [Time](/guides/configuration-types/#time)): The longest the acceleration may
     stay over the threshold and still count as a tap. Defaults to `25ms`. At most 127 samples (for example
     `317ms` at `400HZ`).
-  - **latency** (*Optional*, [Time](/guides/configuration-types/#time)): Double taps only. How long after the
-    first tap the detector ignores further movement. Defaults to `50ms`. At most 255 samples (for example
-    `637ms` at `400HZ`).
+  - **latency** (*Optional*, [Time](/guides/configuration-types/#time)): How long after a tap the detector ignores
+    further movement; it also sets how long a single tap stays signalled. Defaults to `50ms`. At most 255 samples
+    (for example `637ms` at `400HZ`).
   - **window** (*Optional*, [Time](/guides/configuration-types/#time)): Double taps only. How long after
     `latency` the second tap may start. Defaults to `250ms`. At most 255 samples.
   - **axes** (*Optional*, list): Which axes may detect a tap, any of `x`, `y`, `z`. Defaults to all three.
@@ -165,10 +165,9 @@ Both triggers get two variables:
   `axis_map`, so it matches the acceleration sensors.
 - **negative** (`bool`): `true` if the tap was towards the negative end of that axis.
 
-When only `on_tap` or only `on_double_tap` is configured, the chip detects only that kind of tap and the
-trigger fires as soon as it is read. When both are configured, `on_tap` is held back for `time_limit` +
-`latency` + `window` (about 325 ms with the defaults), in case a second tap follows. If one does, only `on_double_tap`
-fires.
+When only `on_tap` or only `on_double_tap` is configured, the chip detects only that kind of tap and the trigger fires
+as soon as it is read. When both are configured, `on_tap` is held back for `time_limit` + `latency` + `window` plus the
+10 ms poll (about 335 ms with the defaults), in case a second tap follows. If one does, only `on_double_tap` fires.
 
 ## See Also
 
