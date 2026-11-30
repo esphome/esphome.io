@@ -136,11 +136,15 @@ sx127x:
 
 ### Triggers
 
-- **on_packet** (*Optional*, [Automation](/automations)): An automation to perform in packet mode
+- **on_packet** (*Optional*, [Automation](/automations/)): An automation to perform in packet mode
   when a packet has been decoded. A variable `x` of type `ByteView` is passed to the automation
   for use in lambdas. The variables `rssi` and `snr` are also available. In FSK and OOK modes `snr` is `NAN`,
   and without long packets `rssi` is read after the packet ends, so a very short packet may report the noise
   floor.
+  `x` can be read like a `std::vector<uint8_t>` and converts to one, but it only refers to the radio's
+  receive buffer, which the next packet overwrites. Copy it (`std::vector<uint8_t> data = x;`) to change it. To
+  use it after any action that waits (`delay`, `wait_until`, `script.wait`), copy it before that action into
+  something that outlives the lambda, such as a [global variable](/components/globals/).
 
 ```yaml
 sx127x:

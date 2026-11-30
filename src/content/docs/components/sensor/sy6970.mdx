@@ -9,7 +9,12 @@ The SY6970 is a highly integrated battery charger and system power path manageme
 lithium-ion and lithium-polymer batteries. It features a wide input voltage range, programmable charge
 current and voltage, and comprehensive safety features.
 
-This component is found in the LilyGo T-Display S3 Pro.
+The TI BQ25896 uses the same register layout and works with this component. Its I²C address is `0x6B`, so set
+`address: 0x6B` for it. The BQ25896 reports some input sources with different codes, so the `bus_status`
+text sensor can name the wrong source on it.
+
+This component is found in the LilyGo T-Display S3 Pro and T4-S3 (SY6970), and the LilyGo T5 E-Paper S3 Pro
+(BQ25896).
 
 The [I²C Bus](/components/i2c) is required in your configuration for this sensor to work.
 
@@ -115,7 +120,8 @@ sensor:
 ## Sensor Configuration variables
 
 - **sy6970_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
-- **vbus_voltage** (*Optional*): The voltage on the VBUS (USB) input in volts.
+- **vbus_voltage** (*Optional*): The voltage on the VBUS (USB) input in volts. It reads `0` when no input is
+  attached.
   - All options from [Sensor](/components/sensor).
 - **battery_voltage** (*Optional*): The battery voltage in volts.
   - All options from [Sensor](/components/sensor).
