@@ -69,7 +69,7 @@ lvgl:
   during an update.
 - **full_update_every** (*Optional*, int): The number of updates from one full update to the next. Defaults to `10`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to redraw the screen.
-  Defaults to `1s`; an update that falls due while the previous one is still running is skipped.
+  Defaults to `60s`; an update that falls due while the previous one is still running is skipped.
 - **lambda** (*Optional*, [lambda](/automations/templates/#config-lambda)): The lambda to use for rendering the
   content on the display. See [Display Rendering Engine](/components/display/#display-engine) for more information.
 - **pages** (*Optional*, list): Show pages instead of a single lambda. See
@@ -84,7 +84,8 @@ lvgl:
 
 Advanced options, set by the model:
 
-- **width** and **height** (*Optional*, int): The size of the panel in pixels. The width must be a multiple of 16.
+- **width** and **height** (*Optional*, int): The size of the panel in pixels. The width must be a multiple of 16,
+  and the height at most 1004.
 - **data_pins** (*Optional*, list of 8 pins): The panel's D0 to D7 data lines.
 - **pclk_pin** (*Optional*, internal pin): The source driver clock (CKH, XCL).
 - **le_pin** (*Optional*, internal pin): The source driver latch (LE, XLE).
@@ -93,9 +94,9 @@ Advanced options, set by the model:
 - **stv_pin** (*Optional*, internal pin): The gate driver start pulse (STV, SPV).
 - **pclk_frequency** (*Optional*, frequency): The pixel clock. Defaults to `20MHz`.
 - **ckv_high_clocks** (*Optional*, int): How long, in pixel clocks, each row is driven in each frame. A larger value
-  makes gray levels darker. A multiple of 4, at most a quarter of the width; defaults to `60`.
+  makes gray levels darker. A multiple of 4, at most a quarter of the width minus 4; defaults to `60`.
 - **clear_frames** (*Optional*, int): The number of frames that drive the panel dark, and then light, at the start of
-  a full update. Changed pixels are also lightened for this number of frames in the other updates. Defaults to `8`.
+  a full update. Changed pixels are also lightened for this number of frames in the other updates. At least 1; defaults to `8`.
 
 ## LilyGo T5 E-Paper S3 Pro
 
