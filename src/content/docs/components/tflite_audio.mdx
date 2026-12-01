@@ -57,12 +57,6 @@ again.
 - **task_stack_in_psram** (*Optional*, boolean): Allocate the stack of the inference task in PSRAM. Requires the
   [PSRAM](/components/psram/) component. Defaults to `false`. Entries that
   [share an engine](#several-wake-words) have one task, so setting it on one of them applies to all of them.
-- **task_core** (*Optional*, integer): The processor core of the inference task: `0`, `1`, or `-1` for either one.
-  `1` requires a variant with two cores. Entries that [share an engine](#several-wake-words) cannot set different
-  values. Defaults to `-1`.
-- **ring_buffer_duration** (*Optional*, [Time](/guides/configuration-types/#time)): How much audio is kept while the
-  task is busy, `120ms`–`1s`. Raise it if the log says that the audio buffer is full. Entries that
-  [share an engine](#several-wake-words) cannot set different values. Defaults to `120ms`.
 - **tensor_arena_size** (*Optional*, bytes): Arena size, as bytes or a suffixed value such as `26KB`. Defaults to
   the manifest's value, else `100KB`: the size is not estimated for a streaming model. If the model does not load
   with it, one and a half times and then twice the size are tried.
