@@ -284,7 +284,7 @@ A calibration turns the resistance the sensor shows in clean air into the R0 eve
 
 - It starts `delay` after boot (or after `warmup_time:`, when that is longer) and keeps the sensor in clean air, so
   do not put it in a gas stream until it has finished.
-- Readings that do not produce a valid RS - an AO at 10 mV or less, or one at or above `vcc:` - are skipped. At least
+- Readings that do not produce a valid RS - an AO at 10 mV or less, or one at or above `vcc:` - are skipped. More than
   half of the attempts have to be valid, and at least two, or the run fails.
 - The remaining samples have to agree: a run whose R0 values spread more than 25 % around their mean is rejected, so
   a sensor that is not yet settled in clean air does not become the reference of every later reading.
@@ -375,13 +375,13 @@ Where the table shows no clean-air ratio (`-`), which includes the MQ-137 and MQ
   of it.
 
 > [!TIP]
-> The chain behind every reading (`V_AO`, RS, the ratio, the correction and the ppm value) is logged at `DEBUG`, which
+> The chain behind every reading (`V_AO`, RS, the ratio, the correction and the ppm value) is logged at `VERBOSE`, which
 > is the quickest way to see whether the reading or its R0 is off. `log_sensor:` mirrors those messages, and the
 > calibration progress, to a text sensor.
 
 ```yaml
 logger:
-  level: DEBUG
+  level: VERBOSE
 ```
 
 ## See Also
