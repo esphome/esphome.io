@@ -69,8 +69,9 @@ sendspin:
 
   - **microphone** (**Required**, [Microphone Source Configuration](/components/microphone/#config-microphone-source)):
     The microphone to stream. The source's `bits_per_sample` (default `16`) must be `16`, `24` or `32`, and at most
-    two channels can be selected. The microphone must have a fixed sample rate, which the stream uses as is. Audio is
-    sent as uncompressed PCM.
+    two channels can be selected. The microphone must have a fixed sample rate, which the stream uses as is.
+  - **codec** (*Optional*, string): How the audio is sent. One of `pcm` (uncompressed) or `flac` (compressed
+    without loss). If the server does not accept `flac`, the device sends `pcm`. Defaults to `pcm`.
   - **task_stack_in_psram** (*Optional*, boolean): Place the source task's stack in PSRAM to reduce internal RAM
     usage. Only use this if the device runs out of internal memory. Requires the [PSRAM](/components/psram/)
     component. Defaults to `false`.
@@ -140,8 +141,10 @@ those moments.
 
 Each chunk carries the time its audio was captured, so the server can line it up with other audio.
 
-The audio is sent as uncompressed PCM, which needs a stable network connection: 256 kbit/s for 16 kHz mono 16-bit
-audio, and about 1.5 Mbit/s for 48 kHz stereo 16-bit audio. 24 and 32 bits per sample need 1.5 and 2 times as much.
+By default the audio is sent as uncompressed PCM, which needs a stable network connection: 256 kbit/s for 16 kHz mono
+16-bit audio, and about 1.5 Mbit/s for 48 kHz stereo 16-bit audio. 24 and 32 bits per sample need 1.5 and 2 times as
+much. Set `codec` to `flac` to compress the audio without loss. This lowers the bandwidth, by an amount that depends
+on the audio, and uses some extra CPU time on the device to encode it.
 While sending stalls, the device keeps about half a second of audio in a buffer, placed in [PSRAM](/components/psram/)
 when available. If a stall lasts longer, the delayed audio is dropped and the stream continues from live audio.
 
