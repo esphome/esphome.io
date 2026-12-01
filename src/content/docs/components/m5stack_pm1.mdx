@@ -1,0 +1,135 @@
+---
+title: "M5Stack PM1 Power Management and I/O Expander"
+description: "Configure the M5Stack PM1 I²C power-management controller and its five GPIO pins in ESPHome."
+---
+
+import Figure from '@components/Figure.astro';
+import APIRef from '@components/APIRef.astro';
+
+The M5Stack PM1 ([datasheet](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/M5PM1_Datasheet_EN.pdf)) is an I²C
+power-management controller and GPIO expander used on M5Stack boards such as the
+[M5Stack StickS3](https://docs.m5stack.com/en/core/StickS3),
+[M5Stack Stamp Timer Power2](https://docs.m5stack.com/en/stamp/Stamp_Timer_Power2) and
+[M5Stack ToughC5](https://docs.m5stack.com/en/core/ToughC5). It provides five GPIOs, which this component exposes as
+regular ESPHome pins.
+
+<Figure
+  src="/images/m5stack_pm1-module.webp"
+  alt="M5Stack Stamp Timer Power2"
+  caption="M5Stack Stamp Timer Power2"
+  layout="constrained"
+  width={480}
+  height={480}
+/>
+
+The module uses I²C address `0x6E`. It powers up in its `100 kHz` mode, so a bus running at `100 kHz` works without
+further configuration. To run the PM1 at `400 kHz`, set `fast_mode: true` **and** configure the I²C bus at `400 kHz`;
+any other combination is reported as a configuration error.
+
+## M5Stack PM1 Hub
+
+```yaml
+i2c:
+  sda: GPIOXX
+  scl: GPIOXX
+
+m5stack_pm1:
+  id: pm1
+```
+
+### Hub Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the PM1 component, used to reference the hub
+  from a pin. Defaults to the component name.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The I²C bus to use. Only needed when more than one
+  `i2c:` component is configured.
+- **address** (*Optional*, int): The I²C address of the PM1. Defaults to `0x6E`.
+- **fast_mode** (*Optional*, boolean): Run the PM1 at `400 kHz`. The I²C bus must also run at `400 kHz`. Defaults to
+  `false`, which keeps the PM1 in its `100 kHz` mode.
+- **interrupt_gpio** (*Optional*, int): A PM1 GPIO from `0` to `4` that drives the interrupt output. Must be set
+  together with `interrupt_pin`.
+- **interrupt_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The internal ESP GPIO
+  connected to the PM1 interrupt output. Must be a plain ESP GPIO, not another expander pin; `inverted` and
+  `allow_other_uses` are not supported. Must be set together with `interrupt_gpio`.
+
+Without `interrupt_pin` the component polls the PM1 for input changes. With it, the PM1 drives the active-low interrupt
+output when an input with `interrupt: true` changes, and the component reads and clears the interrupt status before it
+refreshes its pin cache. The GPIO selected by `interrupt_gpio` is reserved for the interrupt output and cannot be used
+as a normal pin.
+
+### Hub Example
+
+```yaml
+i2c:
+  sda: GPIOXX
+  scl: GPIOXX
+  frequency: 400kHz
+
+m5stack_pm1:
+  id: pm1
+  fast_mode: true
+  interrupt_gpio: 4
+  interrupt_pin:
+    number: GPIOXX
+    mode:
+      input: true
+      pullup: true
+```
+
+## GPIO Pins
+
+The five PM1 GPIOs work anywhere an ESPHome GPIO pin is accepted.
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    name: "PM1 Input"
+    pin:
+      m5stack_pm1_id: pm1
+      number: 0
+      mode:
+        input: true
+        pullup: true
+      interrupt: true
+
+switch:
+  - platform: gpio
+    name: "PM1 Output"
+    pin:
+      m5stack_pm1_id: pm1
+      number: 3
+      mode:
+        output: true
+```
+
+### Pin Configuration Variables
+
+- **m5stack_pm1_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the PM1 hub.
+- **number** (**Required**, int): A PM1 GPIO from `0` to `4`.
+- **mode** (**Required**): Set **input** or **output**.
+  - **input** (*Optional*, boolean): Configure the pin as an input.
+  - **output** (*Optional*, boolean): Configure the pin as an output.
+  - **pullup** (*Optional*, boolean): Enable the internal pull-up. Only available in input mode.
+  - **pulldown** (*Optional*, boolean): Enable the internal pull-down. Only available in input mode.
+  - **open_drain** (*Optional*, boolean): Configure the output as open-drain. Only available in output mode.
+- **inverted** (*Optional*, boolean): Invert the logical pin state. Defaults to `false`.
+- **interrupt** (*Optional*, boolean): Add the input to the PM1 interrupt mask, so a change on this pin drives the
+  interrupt output. Requires `interrupt_pin` on the hub and only works in input mode. Defaults to `false`.
+  Inputs without `interrupt` keep reading their own level, so polled and interrupt-driven inputs can be mixed.
+- **wakeup** (*Optional*, boolean): Allow the input to wake the PM1. Only works in input mode, and GPIO1 cannot be a
+  wake source. Defaults to `false`.
+- **wakeup_edge** (*Optional*, enum): The edge that wakes the PM1. One of `FALLING` or `RISING`. Defaults to
+  `FALLING`. Requires `wakeup: true`.
+  When no pull resistor is set, ESPHome enables a pull-up for `FALLING` and a pull-down for `RISING`, so the line idles
+  at the level the configured edge starts from.
+
+GPIO0 and GPIO2 share one wake line, and so do GPIO3 and GPIO4. Only one pin of each pair can be a wake source; using
+both is reported as a configuration error.
+
+## See Also
+
+- [I²C Bus](/components/i2c/)
+- [GPIO Binary Sensor](/components/binary_sensor/gpio/)
+- [GPIO Switch](/components/switch/gpio/)
+- [M5Stack PM1 Arduino/ESP-IDF library](https://github.com/m5stack/M5PM1/)
+- <APIRef text="m5stack_pm1.h" path="m5stack_pm1/m5stack_pm1.h" />
