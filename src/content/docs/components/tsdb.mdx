@@ -70,7 +70,7 @@ tsdb:
   that holds data but does not mount - or whose head happens to be erased - is never reformatted: that
   would throw the history away.
 - **recreate_on_schema_change** (*Optional*, boolean): Delete the database and start an empty one when the
-  file's own header proves it was written with another column count (see [Columns](#columns)). Defaults to
+  file was written with other columns - another count, name or order (see [Columns](#columns)). Defaults to
   `false`. An open failure for any other reason (heap, filesystem, I/O) keeps the file for the next boot -
   only a proven schema change discards the stored records. Enable this where a column change should be
   deliverable by an OTA update alone.
@@ -154,12 +154,11 @@ The engine stores `int16_t` values, so pick a `scale_factor` that keeps the expe
 clamped, not wrapped, and never silently turned into `-32768`.
 
 - At most **16** columns - the base-parameter limit of the V3 file format.
-- The number of columns is part of the stored schema: the engine refuses to open a file that was written
-  with another count, so adding or removing a column needs `recreate_on_schema_change: true`, which deletes
-  the file and starts an empty one - the old records are lost. Without it the component stays failed until
-  the original count is restored. A failed open for any other reason (heap, filesystem, I/O) keeps the file.
-- Only the count is stored, not the column names or their order. Renaming or reordering a column therefore
-  keeps the database open, and the stored values of that column appear under the new name.
+- The column names and their order are part of the stored schema: a file written with other columns is not
+  used, so adding, removing, renaming or reordering a column needs `recreate_on_schema_change: true`, which
+  deletes the file and starts an empty one - the old records are lost. Without it the component stays failed
+  until the original columns are restored. A failed open for any other reason (heap, filesystem, I/O) keeps
+  the file.
 - The per-column aggregates (`average`, `min` and `max`) are configured under
   [Diagnostic sensors](#diagnostic-sensors) and are ordinary `sensor:`s (for example a
   [template sensor](/components/sensor/template/)) that the component publishes to. They report `unknown` -
@@ -193,12 +192,14 @@ tenth.
 Every write keeps the header durable in a small sidecar file next to the database (the engine measures that
 at 46-56 ms), so no record waits for `sync_interval` to reach the flash. What the fold adds is the header
 *inside* the main file: littlefs copies every block from the modified offset to the end of the file, which the
-engine measures at 3.7-5.1 s for a 192-268 KB database. The fold runs on its own task, so it does not stall
-the main loop, but the database is busy meanwhile: a record that falls due during a fold is dropped and
-counted in `errors`, and pending `clear` and `dump` requests wait. If the task cannot be created, the log says
-so and the fold runs on the main loop instead, blocking it for that time. A longer `sync_interval` folds less
-often, at the cost of leaving the in-file header - and with it the file's usefulness to a reader that ignores
-the sidecar - older after an unclean shutdown; the engine picks the newer sidecar header up on the next boot.
+engine measures at 3.7-5.1 s for a 192-268 KB database. Once the ring is full, overwriting an old record
+copies most of the file in the same way. Writes, folds and clears therefore run on their own task, so they do
+not stall the main loop, but the database is busy meanwhile: a record that falls due during such a job is
+dropped and counted in `errors`, and pending `clear` and `dump` requests wait. If the task cannot be created,
+the log says so and these jobs run on the main loop instead, blocking it for that time. A longer
+`sync_interval` folds less often, at the cost of leaving the in-file header - and with it the file's
+usefulness to a reader that ignores the sidecar - older after an unclean shutdown; the engine picks the newer
+sidecar header up on the next boot.
 The component commits once after the first record as well, which is what makes a brand-new database survive
 its first reboot, and a clean restart (an OTA update, `safe_mode:`) commits and closes.
 
@@ -244,12 +245,12 @@ An OTA update writes the application images only, so what a change needs depends
   resizes the data region, so the stored history is lost and the partition is formatted again on the next
   boot. A pure `partition` (label) change keeps the same region and its records, but still needs the cable.
   Plan the partition once: growing it later costs a cable, not an OTA.
-- **In the database file - `max_file_size`, `index_stride` and the column count**: the header stores the
-  capacity, the index stride and the number of columns, and the engine keeps them when it reopens an
+- **In the database file - `max_file_size`, `index_stride` and the columns**: the header stores the
+  capacity, the index stride and the column names, and the engine keeps them when it reopens an
   existing file. `max_file_size` and `index_stride` therefore apply to a new file only; the boot log reports
   the mismatch (`saved capacity is N records, the configured budget asks for M - recreate the history to
-  change it`). A column count change is handled by `recreate_on_schema_change: true`, which deletes the file
-  over OTA. To apply a new budget or stride, recreate the file the same way - change the column count twice,
+  change it`). A column change is handled by `recreate_on_schema_change: true`, which deletes the file
+  over OTA. To apply a new budget or stride, recreate the file the same way - change a column name twice,
   or erase the flash over USB (which also clears the saved Wi-Fi credentials) - and keep the sizing rule
   above in mind: a file that no longer fits the partition cannot be folded.
 - **Read at boot**: everything else (`update_interval`, `sync_interval`, `on_missing`, `require_time`,
