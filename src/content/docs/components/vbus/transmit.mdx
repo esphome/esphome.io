@@ -42,8 +42,33 @@ ESPHome rejects the second request with a warning and keeps the first. Press the
 finishes. The echo of its release can arrive while the next request is waiting.
 Use the [`on_datagram` trigger](/components/vbus/receive/#p2-datagram-automation) to handle controller replies.
 
+To make two requests from one script, use `vbus.can_request` with `wait_until`:
+
+```yaml
+script:
+  - id: read_settings
+    then:
+      - wait_until:
+          vbus.can_request:
+            id: solar_bus
+      - vbus.send_datagram:
+          id: solar_bus
+          command: 0x0300
+          value_id: 1
+      - wait_until:
+          vbus.can_request:
+            id: solar_bus
+      - vbus.send_datagram:
+          id: solar_bus
+          command: 0x0300
+          value_id: 10
+```
+
+The condition is true when the hub can accept a new request, including after a timeout.
+Use `on_datagram` to check the controller’s reply. On a receive-only hub the condition is always false.
+
 Set both `rx_pin` and `tx_pin` on the [serial UART](/components/uart/) used by the VBus hub. Use 9600 baud,
-8 data bits, no parity, and 1 stop bit. TCP and USB serial bridges can buffer traffic long enough for a grant to expire.
+8 data bits, no parity, and 1 stop bit. For UART debugging leave `dummy_receiver` disabled so VBus receives every byte. TCP and USB serial bridges can buffer traffic long enough for a grant to expire.
 On ESP32, VBus defaults the UART’s `rx_full_threshold` to `1` so the first byte of another
 transmission becomes visible promptly. If you set it explicitly, use `1`. The default ESPHome loop interval works
 with VBus. If you customize `esphome.loop_interval`, keep it at or below `50ms` when transmitting.
@@ -68,8 +93,8 @@ The action accepts these fields and evaluates templated values when the automati
 - **expect_reply** (*Optional*, boolean, templatable): Wait for a reply before releasing the bus. Defaults to `true`.
   Standard requests (`0x0200`, `0x0300`, `0x0400`) require `true`. Use `false` for documented one-way commands.
 
-The action returns immediately. The hub waits up to 10 seconds for a fresh grant. It checks for a quiet line and space
-for a full frame before sending. For standard requests it then waits for a valid `0x0100` reply from the controller
+The action returns immediately. The hub waits up to 10 seconds for a fresh grant. Before sending, it checks that
+the line is quiet. On UART drivers that report free TX space, it also checks that a full frame will fit. For standard requests it then waits for a valid `0x0100` reply from the controller
 to its own address with the matching parameter ID. For other commands with `expect_reply` enabled it waits for a
 valid P2 reply from the controller to its own address. A local echo does not qualify. A raw write needs a separate
 readback if you want to verify that the controller applied the value.
