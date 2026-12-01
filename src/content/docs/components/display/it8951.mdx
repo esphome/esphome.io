@@ -123,10 +123,12 @@ dimensions, VCOM) is preset but can be overridden.
 
 - **full_update_every** (_Optional_, int): Number of updates between forced
   full `GC16` refreshes, which clear accumulated ghosting. Defaults to `30`;
-  range `1`–`255`. The first update after boot is always a full refresh. In
-  monochrome mode (`grayscale: false`) the intervening updates use the fast
-  `DU` waveform; in grayscale mode they remain `GC16` (see the note under
-  **update_mode**).
+  range `1`–`255`. The first update after boot is always a full refresh. This
+  applies to every update, including those that name a waveform; a refresh with
+  `clean: true` counts as a full refresh. In monochrome mode
+  (`grayscale: false`) the intervening updates use the fast `DU` waveform,
+  unless they name another one; in grayscale mode they remain `GC16` (see the
+  note under **update_mode**).
 - **auto_clear_enabled** (_Optional_, boolean): When `true` (the default when a
   `lambda` or `pages` is configured), the framebuffer is cleared before every
   render, so each update redraws and refreshes the whole screen. Set to `false`
@@ -161,13 +163,18 @@ dimensions, VCOM) is preset but can be overridden.
   the framebuffer RAM (about 1.25 MiB on a 1872×1404 panel). Defaults to
   `false`. Requirements:
   - LVGL must draw on this display, with `update_when_display_idle: true`.
-  - `lambda`, `pages` and `show_test_card` cannot be used, because they draw
-    pixel by pixel and need a framebuffer.
+  - No other component may draw on it. `lambda`, `pages` and `show_test_card`
+    draw pixel by pixel and need a framebuffer, and [VNC](/components/vnc/)
+    draws at any position, at any time.
   - The panel width must be a multiple of 4 (grayscale) or 16 (monochrome).
     Every model preset meets this.
 
   Rotation is done by the driver while it writes each area, so LVGL needs no
-  rotation buffer. See [Composing a screen before showing it](#composing-a-screen-before-showing-it).
+  rotation buffer. While a waveform runs, image memory cannot be written: an
+  area LVGL draws then, for example with `lv_refr_now()`, is dropped and LVGL
+  draws the whole screen again once the panel is free. LVGL also draws the
+  whole screen again after the controller has been reset. See
+  [Composing a screen before showing it](#composing-a-screen-before-showing-it).
 
 - **reset_duration** (_Optional_, [Time](/guides/configuration-types/#time)):
   Duration of the hardware reset pulse. Defaults to `10ms`. Maximum `500ms`.
@@ -204,15 +211,17 @@ on_...:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The display to update.
 - **mode** (_Optional_, string): The waveform mode for this update. If omitted,
-  uses the configured `update_mode` or defaults to `GC16`. Supports
-  [templating](/automations/templates).
+  uses the configured `update_mode` or defaults to `GC16`. A waveform named here
+  is used as given, except that a full `GC16` is used when `full_update_every`
+  says one is due. Supports [templating](/automations/templates).
 
 ### `it8951.pause` Action
 
-Stop showing new content on the panel. Drawing goes on: new pixels are still
-written into the controller's image memory, but no waveform runs, so the panel
-keeps showing the previous screen. Update requests made while paused are
-remembered and run on `it8951.resume`.
+Stop showing new content on the panel. Drawing goes on, into the controller's
+image memory with `direct_draw: true` and into the framebuffer otherwise, but
+no waveform runs, so the panel keeps showing the previous screen. Update
+requests made while paused, and any that were waiting when it was paused, are
+kept and run on `it8951.resume`.
 
 ```yaml
 on_...:
@@ -225,7 +234,9 @@ on_...:
 ### `it8951.resume` Action
 
 End the pause and show everything that changed while paused, in one waveform.
-Nothing happens on the panel if no update was requested while paused.
+Nothing happens on the panel if no update was requested while paused. A pause
+right after it does not hold back this waveform, so `it8951.resume` followed by
+`it8951.pause` shows the new screen and holds back whatever comes after it.
 
 ```yaml
 on_...:
@@ -237,15 +248,18 @@ on_...:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The display to resume.
 - **mode** (_Optional_, string): The waveform to use, in place of the one the
-  update requests asked for. Any value accepted by `update_mode`. Supports
-  [templating](/automations/templates).
+  update requests asked for. Any value accepted by `update_mode`. As for
+  `it8951.update`, a full `GC16` is used when `full_update_every` says one is
+  due. Supports [templating](/automations/templates).
 
 ### `it8951.refresh` Action
 
-Show the whole screen and end any pause. With `direct_draw: true` nothing is
-drawn or sent to the controller: the panel shows what is already in the
-controller's image memory. Without it, the framebuffer is sent again first.
-If the display is busy, the refresh runs once the current update is done.
+Show the whole screen and end any pause. Nothing is drawn: with
+`direct_draw: true` nothing is sent to the controller either, and the panel
+shows what is already in the controller's image memory. Without it, the
+framebuffer is sent again first. If the display is busy, the refresh runs once
+the current update is done. As with `it8951.resume`, a pause right after it
+does not hold it back.
 
 ```yaml
 on_...:
@@ -253,19 +267,20 @@ on_...:
     - it8951.refresh:
         id: my_display
         mode: DU
+        clean: true
 ```
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The display to refresh.
 - **mode** (_Optional_, string): The waveform to use. Any value accepted by
-  `update_mode`, or `BLANK`. Supports [templating](/automations/templates).
-
-`BLANK` turns the whole panel white and leaves image memory as it is. It does
-not end a pause and does not cancel an update that is waiting. It takes about as
-long as a full `GC16`. A screen that was composed beforehand can then be shown
-with a fast `DU`, with no grey ghost of the old screen. `INIT` is not a
-replacement: what it leaves on the panel depends on image memory, so over a
-composed screen it does not give clean white. `BLANK` can only be used with
-`it8951.refresh`.
+  `update_mode`; defaults to `GC16`. Supports [templating](/automations/templates).
+- **clean** (_Optional_, boolean): First turn the whole panel white (black with
+  `invert_colors: true`) with one full-screen `GC16`, leaving image memory as
+  it is, then show the screen with `mode`. A screen that was composed
+  beforehand can then be shown with a fast `DU`, with no grey ghost of the old
+  screen. This adds about the time of a full `GC16`. `INIT` is not a
+  replacement: what it leaves on the panel depends on image memory, so over a
+  composed screen it does not give a clean white. Defaults to `false`. Supports
+  [templating](/automations/templates).
 
 ## Composing a screen before showing it
 
@@ -279,7 +294,7 @@ Do not show it until the new screen is complete. The large panels have no room
 in controller memory for a second screen.
 
 The example below draws the dashboard while a photo is shown, then shows the
-dashboard when someone approaches. `BLANK` and `DU` together take about 2
+dashboard when someone approaches. The clean pass and the `DU` take about 2
 seconds on a 1872×1404 panel, about 1 second each. A `GC16` straight from the
 photo to the dashboard takes as long but leaves a grey ghost of the photo.
 
@@ -308,10 +323,8 @@ script:
     then:
       - it8951.refresh:
           id: epaper
-          mode: BLANK
-      - it8951.refresh:
-          id: epaper
           mode: DU
+          clean: true
 ```
 
 ## Full configuration examples
