@@ -72,8 +72,11 @@ esp32:
 - **watchdog_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): The timeout applied to the
   ESP-IDF task watchdog. If a subscribed task fails to feed the watchdog within this period, the device
   will reboot. Useful for power-managed devices or long blocking operations that need extended watchdog
-  windows. Defaults to `5s`, valid range is `5s` to `60s`. Note: OTA updates temporarily raise the
-  watchdog to `15s` when the configured timeout is below that threshold.
+  windows. Defaults to `5s`, valid values are `0s` or `5s` to `60s`. Set to `0s` to turn off the task
+  watchdog, so the main loop does not have to wake up to feed it and can sleep for its full loop interval.
+  A hung main loop will then no longer reboot the device.
+  Note: when the watchdog is on, OTA updates temporarily raise it to `15s` when the configured timeout is
+  below that threshold.
 
 - **toolchain** (*Optional*, [Toolchain](#esp32-toolchain)): Toolchain used to build the firmware. The
   `platformio` toolchain is deprecated and will be removed in 2027.2.0.
@@ -676,6 +679,15 @@ The following options disable unused VFS features to save flash memory:
   automatically re-enable them. A value set explicitly under `sdkconfig_options` always takes precedence. Defaults to
   `true` (legacy TLS features removed, saving ~10 KB flash).
 
+- **enable_mbedtls_tls13** (*Optional*, boolean): Offer TLS 1.3 next to TLS 1.2. ESP-IDF offers only TLS 1.2 by default,
+  so a server that accepts only TLS 1.3 closes the connection during the handshake (`-0x7280` in the log). Home
+  Assistant does this with its modern SSL profile. The [Speaker Media Player](/components/media_player/speaker/) and the
+  [HTTP audio media source](/components/media_source/audio_http/) turn it on automatically. TLS 1.3 also keeps the peer
+  certificate (see `disable_mbedtls_peer_cert`) and adds about 19 KB of flash. It only has an effect when a component
+  uses TLS. Prefer this option over setting the ESP-IDF option in `sdkconfig_options`: ESPHome keeps it working when
+  ESP-IDF renames its settings. A value set explicitly under `sdkconfig_options` still takes precedence. Defaults to
+  `false`.
+
 **Built-in IDF Component Inclusion:**
 
 - **include_builtin_idf_components** (*Optional*, list of strings): A list of built-in ESP-IDF component names to
@@ -776,6 +788,7 @@ esp32:
       disable_mbedtls_tls: true  # Removes TLS entirely when nothing uses it
       disable_mbedtls_tls_server: true  # Saves ~7 KB flash
       disable_mbedtls_tls_extras: true  # Saves ~10 KB flash
+      enable_mbedtls_tls13: false  # Set to true for servers that accept only TLS 1.3
 
       # C library options
       enable_full_printf: false  # Saves ~11 KB flash

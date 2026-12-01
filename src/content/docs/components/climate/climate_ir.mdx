@@ -44,6 +44,7 @@ submit a feature request (see FAQ).
 | Electrolux, TCL, Fuego | `tcl112`                           | yes |
 | [Toshiba](#toshiba) | `toshiba`                          | yes |
 | [Hisense, BGH, Tadiran (Argentina)](#whirlpool) | `whirlpool` (`HISENSE_ARG`) | yes |
+| [Hitachi (HCRA31NEWH remote)](#whirlpool) | `whirlpool` (`HITACHI_HCRA31NEWH`) | yes |
 | [Whirlpool](#whirlpool) | `whirlpool`                        | yes |
 | Yashima | `yashima`                          | |
 | [Whynter](#whynter) | `whynter`                          | yes |
@@ -289,6 +290,28 @@ button:
     economy:
       name: "Toggle Economy Mode"
 ```
+
+The `fujitsu_general` climate platform has one option of its own:
+
+- **model** (*Optional*, string): The remote model, one of `arrah2e` or `arrew4e`. Defaults to `arrah2e`. `arrah2e`
+  sends the protocol byte `0x30` and encodes the temperature in whole degrees Celsius. `arrew4e` sends `0x31` and
+  encodes it in half degrees Celsius, so the climate works in 0.5 °C steps. Units paired with an AR-REW4E remote ignore
+  every state frame that carries `0x30`: the unit beeps and does nothing while Home Assistant keeps reporting the mode
+  that was requested. Switching the unit off is unaffected, because that is a separate frame that does not carry the
+  byte. Received frames are decoded by the protocol byte they carry, so a remote of either model is read correctly
+  whichever model is set. Remotes that IRremoteESP8266 calls ARREW4E include the AR-REW4E and the AR-REW1E, as used by
+  the ASTG09K, ASTG18K and ASYG09KETA-B units.
+
+```yaml
+# The same climate entry, for a unit whose remote is an AR-REW4E
+climate:
+  - platform: fujitsu_general
+    id: living_room_ac
+    name: "Living Room AC"
+    model: arrew4e
+```
+
+The `fujitsu_general` button platform has the following options:
 
 - **fujitsu_general_id** (**Required**, [ID](/guides/configuration-types/#id)): The `fujitsu_general` climate
   whose transmitter sends the command.
@@ -657,7 +680,7 @@ two captures, and both work. The short frames that the quiet, powerful and nanoe
 > `idle: 5ms` applies to the whole receiver and cuts any signal with a pause over 5 ms, such as the 9 ms header mark of
 > NEC. Use the first option if the receiver must decode other protocols.
 >
-> This was verified on an ESP32 only. The ESP32-C3, C5, C6 and H2 have 96 symbols of RMT memory (see
+> This was verified on an ESP32 only. The ESP32-C3, C5, C6 and H2 have 96 symbols of RX memory (see
 > [ESP32 RMT Configuration Variables](/components/remote_receiver/#esp32-rmt-configuration-variables)), which is too
 > few for either option. The ESP32-S3 and ESP32-P4 have 192, which is enough for the second section but not for a whole
 > frame, unless `use_dma` is enabled. Then `rmt_symbols` is the size of a DMA buffer and can be set higher. The
@@ -716,6 +739,23 @@ climate:
   - platform: pd_pioneer_ir
     name: "Pioneer AC"
     use_fahrenheit: true
+```
+
+The `pd_pioneer_ir` switch platform turns the display on the front of the indoor unit on or off:
+
+- **pd_pioneer_ir_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `pd_pioneer_ir` climate the switch
+  belongs to. Only needed with more than one.
+- **display** (*Optional*, [Switch](/components/switch/#config-switch)): The display switch.
+  `restore_mode` defaults to `RESTORE_DEFAULT_ON`. The setting is only sent with a command that leaves the unit on:
+  the restored setting is not sent at boot, and a change while the unit is off waits for the next command that turns
+  it on. With a receiver the switch follows the display button of the remote.
+
+```yaml
+# Example configuration entry for the switch
+switch:
+  - platform: pd_pioneer_ir
+    display:
+      name: "AC Display"
 ```
 
 > [!NOTE]
@@ -920,16 +960,22 @@ button:
 
 ### `whirlpool`
 
-- **model** (*Optional*, string): There are three valid models to choose from:
+- **model** (*Optional*, string): There are four valid models to choose from:
 
   - `DG11J1-3A`  : Temperature range is from 18 to 32 (default)
   - `DG11J1-91`  : Temperature range is from 16 to 30
   - `HISENSE_ARG`: Hisense, BGH and Tadiran units sold in Argentina that work with the BGH Smart Control (HPA-4911)
     module. Temperature range is from 16 to 30; the swing setting is sent as a state instead of a toggle.
+  - `HITACHI_HCRA31NEWH`: Hitachi units that use the HCRA31NEWH remote, which are not covered by `hitachi_ac344` or
+    `hitachi_ac424`. Temperature range is from 16 to 30; the unit takes the power state from every frame, and swing
+    is sent as a toggle.
 
-All whirlpool models only have a power toggle, so the climate keeps track of whether it believes the unit is on. If
-the unit is switched with another remote, the next command may toggle the power instead of changing a setting. With
-the `HISENSE_ARG` model the three frames of one transmission are separated by gaps close to the default `idle` of
+All whirlpool models except `HITACHI_HCRA31NEWH` only have a power toggle, so the climate keeps track of whether it
+believes the unit is on. If the unit is switched with another remote, the next command may toggle the power instead of
+changing a setting. All models except `HISENSE_ARG` send swing as a toggle, so it is sent only when the swing mode
+changes.
+
+With the `HISENSE_ARG` model the three frames of one transmission are separated by gaps close to the default `idle` of
 `10ms`, so a [receiver](#ir-receiver_id) needs a longer `idle` to capture them as one signal: `idle: 50ms`, or the
 largest value the platform allows, `32767us`, on ESP32 variants with RMT other than ESP32 and ESP32-S2.
 
