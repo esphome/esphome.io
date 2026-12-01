@@ -585,7 +585,7 @@ struct ProcessedOutput {
 
 | Method | Description |
 |---|---|
-| `set_model(data, size, crc)` | Set the model data, its size and its expected CRC32 (`0` skips the check). |
+| `set_model(data, size, crc)` | Set the model data, its size and its expected CRC32, which is always verified. |
 | `set_compressed_model(data, stored, size, crc)` | `set_model()` for a zlib stream, only with `compressed`. |
 | `set_model_file(path, size, crc)` | `set_model()` for a file the device reads. |
 | `set_tensor_arena_size(size)` | Request an arena size in bytes; the next load probes again. |
@@ -683,7 +683,7 @@ TFLiteMicroHelper tflite;
 
 // Configure model specifics. In YAML the tflite_image kind sets the input pipeline;
 // a raw consumer fills input_tensor() itself.
-tflite.set_model(my_model_data, my_model_size, my_model_crc32);  // 0 skips the check
+tflite.set_model(my_model_data, my_model_size, my_model_crc32);  // verified on load
 tflite.set_tensor_arena_size(200 * 1024);  // 200KB arena
 tflite.set_debug(true);
 
