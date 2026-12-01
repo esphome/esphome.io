@@ -189,9 +189,11 @@ esp32:
 ```
 
 When code runs from flash, the display keeps its interrupt running while the flash is written, so that the
-panel does not miss frames. The camera can then only start if its own interrupt does the same, and in ESP-IDF
-6.1.1 and earlier that interrupt calls code in flash, which hangs the chip during flash writes such as an OTA
-update. Code that runs from PSRAM is not interrupted by flash writes, so neither interrupt has to keep running.
+panel does not miss frames. The camera can then only start if its own interrupt does the same, and because of an
+ESP-IDF bug that interrupt calls a DMA function kept in flash, which hangs the chip during flash writes such as an
+OTA update. The bug is in ESP-IDF 6.1.1 and earlier and is
+[fixed after 6.1.1](https://github.com/espressif/esp-idf/commit/d04febe477f099d527e2a24feb8707bd7bafc181).
+Code that runs from PSRAM is not interrupted by flash writes, so neither interrupt has to keep running.
 Configuration validation rejects a camera with a MIPI-DSI display unless `execute_from_psram` is set, and also
 rejects `CONFIG_LCD_DSI_ISR_CACHE_SAFE: y` in `sdkconfig_options`, which would turn the display's interrupt back on.
 
