@@ -3,8 +3,6 @@ title: "DMX"
 description: "DMX512 input and output support for ESP32 devices."
 ---
 
-# DMX
-
 The DMX component provides DMX512 input and output support for ESP32 devices. 
 
 ## Features
@@ -22,20 +20,25 @@ The DMX component provides DMX512 input and output support for ESP32 devices.
 - RS485 transceiver suitable for DMX512
 - DMX connector and suitable cabling
 
+DMX512 uses a baud rate of 250 kbaud. The DMX component configures
+the UART through the ESP-DMX driver.
+
 Connect the ESP32 UART pins to the RS485 transceiver according to your hardware. Make sure the transceiver supports the direction control required by your configuration.
 
 ## Configuration
 
-The component is configured using the `dmx:` platform.
+The component is configured using the `dmx:` configuration block.
 
-| Option | Description |
-| --- | --- |
-| `id` | ID used to reference the DMX bus |
-| `mode` | `rx` for receiving or `tx` for transmitting |
-| `uart_num` | ESP32 UART peripheral number |
-| `tx_pin` | UART transmit pin |
-| `rx_pin` | UART receive pin |
-| `tx_interval` | Interval between transmitted DMX frames |
+| Option | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | ID | No | Generated | ID used to reference the DMX bus |
+| `mode` | string | No | `rx` | Operating mode: `rx` or `tx` |
+| `uart_num` | integer | No | `1` | ESP32 UART peripheral number |
+| `tx_pin` | pin | Yes | — | UART transmit pin |
+| `rx_pin` | pin | Yes | — | UART receive pin |
+| `rts_pin` | pin | No | — | Direction control pin, if required by the transceiver |
+| `tx_interval` | time period | No | `25ms` | Interval between transmitted DMX frames |
+| `timeout` | time period | No | Disabled | Time without received DMX frames before sensors publish `-1` |
 
 The default mode is `rx`. 
 
@@ -65,18 +68,13 @@ esp32:
 
 logger:
 
-external_components:
-  - source:
-      type: local
-      path: components
-    components: [ dmx ]
-
 dmx:
   id: dmx_bus
   mode: rx
-  uart_num: 2
+  uart_num: 1
   tx_pin: GPIOXX
   rx_pin: GPIOXX
+  timeout: 5s
 
 number:
   - platform: template
@@ -152,36 +150,68 @@ sensor:
     name: "Value Side"
 ```
 
+The `timeout` option is optional. Remove it to disable timeout
+detection and retain the last received sensor values indefinitely.
+
 Replace `GPIOXX` with the UART pins connected to your RS485 transceiver.
+
+### Short DMX frames
+
+DMX frames may contain fewer than 512 channel slots. If a channel is
+missing from a received frame, its sensor retains the last received
+value instead of publishing `NaN`.
+
+This applies to both fixed and dynamically selected channels.
+When a dynamic sensor is switched to a channel that has never been
+received, it publishes `NaN` until that channel is received.
+
+When the next DMX frame is received after switching to a previously
+received channel, the sensor uses the last stored value for that channel.
 
 ### Sensor timeout
 
-The `timeout` option specifies how long the component waits for new DMX data before considering the input signal lost.
+The optional `timeout` option is configured under `dmx:`.
 
-When no new DMX data is received within the configured timeout, the sensor publishes `-1`.
+It specifies how long the component waits for new DMX frames before
+considering the input signal lost.
+
+When no DMX frames are received within the configured timeout,
+all registered RX sensors publish `-1`.
+
+When DMX reception resumes, the sensors publish the newly received
+channel values again.
+
+If `timeout` is not configured, timeout detection is disabled and
+sensors retain their last received values indefinitely.
 
 For example:
 
 ```yaml
-sensor:
-  - platform: dmx
-    dmx_id: dmx_bus
-    channel: 1
-    name: "DMX Channel 1"
-    timeout: 5s
+dmx:
+  id: dmx_bus
+  mode: rx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+  timeout: 5s
 ```
 
-In this example, the sensor publishes `-1` when no new DMX data has been received for 5 seconds.
+In this example, all registered RX sensors publish `-1` when no DMX
+frames have been received for 5 seconds.
 
-The sensor remains available in Home Assistant. The value `-1` can be used in filters, templates or automations to detect a loss of DMX input.
+The sensor remains available in Home Assistant, with a state of `-1`.
+This value can be used in filters, templates or automations to detect
+a loss of DMX input.
 
 ## TX output
 
-In TX mode, the component automatically starts transmitting DMX frames at the configured `tx_interval`, even when no Light or Number entities are configured.
+In TX mode, the component transmits DMX frames at the configured
+`tx_interval`.
 
-Output channel values can be controlled using DMX Number entities, Light entities, or the component's C++ API.
+Configure at least one DMX Number or Light entity to provide output
+channel values.
 
-Unconfigured channels are transmitted with a value of `0`.
+Channels without a configured output entity are transmitted with a
+value of `0`.
 
 ### DMX transmitter example
 
@@ -203,16 +233,10 @@ esp32:
 
 logger:
 
-external_components:
-  - source:
-      type: local
-      path: components
-    components: [ dmx ]
-
 dmx:
   id: dmx_bus
   mode: tx
-  uart_num: 2
+  uart_num: 1
   tx_pin: GPIOXX
   rx_pin: GPIOXX
   tx_interval: 25ms
@@ -288,3 +312,4 @@ Use proper DMX cabling and termination at the end of the DMX bus.
 - **Incorrect channel values:** Verify that the configured channel address is between 1 and 512.
 - **Dynamic channel does not change:** Check that the sensor references the correct Number entity through `channel_id`.
 - **No DMX output:** Verify that the component is configured with `mode: tx` and that the RS485 transceiver is correctly connected.
+- **UART conflict:** Make sure the UART peripheral selected by `uart_num` is not assigned to the ESPHome logger or another UART component. Disable or reconfigure the conflicting component if necessary.
