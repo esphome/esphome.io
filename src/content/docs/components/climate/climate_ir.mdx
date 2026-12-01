@@ -45,6 +45,7 @@ submit a feature request (see FAQ).
 | [Toshiba](#toshiba) | `toshiba`                          | yes |
 | [Hisense, BGH, Tadiran (Argentina)](#whirlpool) | `whirlpool` (`HISENSE_ARG`) | yes |
 | [Hitachi (HCRA31NEWH remote)](#whirlpool) | `whirlpool` (`HITACHI_HCRA31NEWH`) | yes |
+| [Whirlpool (SAI12B33SED0 / WLP)](#whirlpool) | `whirlpool` (`WLP`) | yes |
 | [Whirlpool](#whirlpool) | `whirlpool`                        | yes |
 | Yashima | `yashima`                          | |
 | [Whynter](#whynter) | `whynter`                          | yes |
@@ -960,7 +961,7 @@ button:
 
 ### `whirlpool`
 
-- **model** (*Optional*, string): There are four valid models to choose from:
+- **model** (*Optional*, string): There are five valid models to choose from:
 
   - `DG11J1-3A`  : Temperature range is from 18 to 32 (default)
   - `DG11J1-91`  : Temperature range is from 16 to 30
@@ -969,11 +970,15 @@ button:
   - `HITACHI_HCRA31NEWH`: Hitachi units that use the HCRA31NEWH remote, which are not covered by `hitachi_ac344` or
     `hitachi_ac424`. Temperature range is from 16 to 30; the unit takes the power state from every frame, and swing
     is sent as a toggle.
+  - `WLP`        : Whirlpool inverter split units using the 112-bit (`57 4C 50`) single-frame protocol (such as
+    Whirlpool India models like `SAI12B33SED0`). Temperature range is from 16 to 30; power and vertical swing
+    are sent as full states, and `quiet` fan along with `eco`, `boost`, and `sleep` presets are supported. For
+    cooling-only units, set `supports_heat: false`.
 
-All whirlpool models except `HITACHI_HCRA31NEWH` only have a power toggle, so the climate keeps track of whether it
-believes the unit is on. If the unit is switched with another remote, the next command may toggle the power instead of
-changing a setting. All models except `HISENSE_ARG` send swing as a toggle, so it is sent only when the swing mode
-changes.
+All whirlpool models except `HITACHI_HCRA31NEWH` and `WLP` only have a power toggle, so the climate keeps track of
+whether it believes the unit is on. If the unit is switched with another remote, the next command may toggle the power
+instead of changing a setting. All models except `HISENSE_ARG` and `WLP` send swing as a toggle, so it is sent only
+when the swing mode changes.
 
 With the `HISENSE_ARG` model the three frames of one transmission are separated by gaps close to the default `idle` of
 `10ms`, so a [receiver](#ir-receiver_id) needs a longer `idle` to capture them as one signal: `idle: 50ms`, or the
