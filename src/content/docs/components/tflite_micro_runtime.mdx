@@ -195,7 +195,8 @@ list, described under [Selective Operator Builds](#selective-operator-builds).
   size is logged as a warning. For a streaming model the estimate covers the model's tensors only, so set this
   option when the consumer keeps state outside them.
 - **compressed** (*Optional*, boolean): Store the model compressed in flash and inflate it into RAM to load
-  it. Defaults to `false`. See [Compressed Models](#compressed-models).
+  it. Defaults to `false`. See [Compressed Models](#compressed-models). It does not apply to a model on a
+  [filesystem](#models-on-a-filesystem).
 - **on_result** (*Optional*, [Automation](/automations/)): Actions to run after a successful inference. They
   are dispatched from the main loop once the result is decoded, while the result is held: a new inference
   starts only after they return. A kind's decoder holds the result; a raw model without a decoder exposes it
@@ -236,13 +237,14 @@ kind page lists the same options with its own examples.
 
 ## Model Source Resolution
 
-The component resolves the model file from the `model` configuration using one of three strategies:
+The component resolves the model file from the `model` configuration using one of these strategies:
 
 | Type | Syntax | Description |
 |---|---|---|
 | Local file | `"path/to/model.tflite"` | Path relative to the configuration directory. |
 | Git shorthand | `"github://user/repo/path/model.tflite"` | Reads the file from a clone. |
 | HTTP(S) URL | `"https://example.com/manifest.json"` | Downloads the file, or a JSON manifest naming it. |
+| Filesystem | `type: filesystem` | The device reads the file, which is not stored in flash. |
 
 `gitlab://` and `codeberg://` work like `github://`. A git shorthand source always reads a model file directly from
 the repository, so the shorthand must point at the `.tflite` file:
@@ -263,6 +265,8 @@ Instead of a string, `model` also takes a dictionary, which gives access to the 
   (*Optional*), **refresh** (*Optional*, Time, defaults to `1d`: how often the repository is updated),
   **username** and **password** (*Optional*).
 - `type: http` with **url** (**Required**).
+- `type: filesystem` with **path** and **file** (both **Required**). See
+  [Models on a Filesystem](#models-on-a-filesystem).
 
 ```yaml
 tflite_image:
@@ -277,6 +281,33 @@ tflite_image:
 > [!IMPORTANT]
 > Models using hybrid quantization (float32 I/O + int8 weights) are **not** supported by TFLite Micro on ESP32.
 > Use a full integer quantized model instead.
+
+### Models on a Filesystem
+
+With `type: filesystem` the model is not stored in flash. The device reads it from a mounted filesystem, such as an
+SD card, so another component has to mount it. ESPHome does not include one for SD cards.
+
+```yaml
+tflite_image:
+  - id: digit_reader
+    model:
+      type: filesystem
+      path: /sdcard/models/digit.tflite
+      file: models/digit.tflite
+```
+
+- **path**: The absolute path of the file on the device.
+- **file**: The same model on the build machine, relative to the configuration directory. The build reads its size,
+  checksum, operators and tensor shapes from it.
+
+Loading the model reads the file into RAM, in PSRAM when the board has it, and unloading frees the copy. The file has
+to be exactly the one the firmware was built with: a file of another size or content is not run. To change the model,
+rebuild with the new file and copy it to the device.
+
+The filesystem has to be mounted when the model is loaded. A model that loads at startup does so after the components
+with the default setup priority, so the component that mounts the filesystem must not be set up later than those.
+
+`compressed` cannot be combined with this source.
 
 ## Selective Operator Builds
 
@@ -554,6 +585,7 @@ struct ProcessedOutput {
 |---|---|
 | `set_model(data, size, crc)` | Set the model data, its size and its expected CRC32 (`0` skips the check). |
 | `set_compressed_model(data, stored, size, crc)` | `set_model()` for a zlib stream, only with `compressed`. |
+| `set_model_file(path, size, crc)` | `set_model()` for a file the device reads. |
 | `set_tensor_arena_size(size)` | Request an arena size in bytes; the next load probes again. |
 | `set_output_processing(strategy)` | Set the output post-processing strategy. |
 | `set_scale_factor(factor)` | Set the output scale factor. |
