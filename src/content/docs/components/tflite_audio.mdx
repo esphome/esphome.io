@@ -54,7 +54,8 @@ again.
   step the model was trained with. Defaults to `10`.
 - **stop_after_detection** (*Optional*, boolean): Whether to stop after a detection. Defaults to `true`.
 - **task_stack_in_psram** (*Optional*, boolean): Allocate the stack of the inference task in PSRAM. Requires the
-  [PSRAM](/components/psram/) component. Defaults to `false`.
+  [PSRAM](/components/psram/) component. Defaults to `false`. Entries that
+  [share an engine](#several-wake-words) have one task, so setting it on one of them applies to all of them.
 - **tensor_arena_size** (*Optional*, bytes): Arena size, as bytes or a suffixed value such as `26KB`. Defaults to
   `100KB`: the size is not estimated for a streaming model. Set it to the value the model's manifest names to save
   memory.
@@ -110,11 +111,32 @@ on_...:
         - tflite_audio.start: wake
 ```
 
+## Several Wake Words
+
+Add one entry per model. Entries with the same microphone source settings and the same `features_step_size` share one
+engine: the audio is captured and the features are computed once, and one task runs all of their models. Entries that
+differ in either get an engine of their own. There is nothing to configure.
+
+```yaml
+tflite_audio:
+  - id: okay_nabu
+    model: "models/okay_nabu.tflite"
+    microphone: mic
+  - id: stop_word  # shares the engine of okay_nabu
+    model: "models/stop.tflite"
+    microphone: mic
+```
+
+Each entry is still started and stopped on its own, and `stop_after_detection` stops only the entry that detected its
+wake word. The task and the microphone capture run while at least one entry of the engine is listening. If one model
+cannot be loaded or run, its entry stops and the others keep listening. Loading a model discards the audio buffered
+during the load, also for the entries that are already listening.
+
 ## How a Detection Works
 
-A task of its own reads the microphone, computes the features and runs the model. A detection happens when the average
-of the last `sliding_window_size` outputs exceeds `probability_cutoff`. After starting, and after each detection, the
-component first waits for 100 feature slices during which the model stays below the cutoff.
+The engine's task reads the microphone, computes the features and runs the models. A detection happens when the average
+of the last `sliding_window_size` outputs of a model exceeds its `probability_cutoff`. After starting, and after each
+detection, the entry first waits for 100 feature slices during which the model stays below the cutoff.
 
 The model invokes under the same lock as every other model of the
 [runtime](/components/tflite_micro_runtime/#one-model-at-a-time), so a long inference of another model delays the
@@ -130,9 +152,6 @@ Listening pauses during an OTA update.
 - a voice activity detection model
 - tuning values read from the model manifest, or models downloaded at run time
 - a saved enable state
-
-Each entry has its own task and computes its own features, so several wake words cost more memory and processor time
-than several models in Micro Wake Word.
 
 ## See Also
 
