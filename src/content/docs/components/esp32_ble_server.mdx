@@ -208,6 +208,8 @@ esp32_ble_server:
 - **broadcast** (*Optional*, boolean): If the characteristic should be broadcast. Defaults to `false`.
 - **notify** (*Optional*, boolean): If the characteristic supports notifications. If `true`, a `CCCD` descriptor will be automatically added to the characteristic. Defaults to `false`.
 - **indicate** (*Optional*, boolean): If the characteristic supports indications. If `true`, a `CCCD` descriptor will be automatically added to the characteristic. Defaults to `false`.
+  Indication acknowledgments are not supported yet: values are sent as notifications, even to a client that
+  subscribed to indications.
 - **write_no_response** (*Optional*, boolean): If the characteristic should be writable without a response. Defaults to `false`.
 - **value** (*Optional*, [Value Configuration](#esp32_ble_server-value)): The value of the characteristic.
 - **descriptors** (*Optional*, list of [Descriptor Configuration](#esp32_ble_server-descriptor)): A list of descriptors to expose in this characteristic.
@@ -324,6 +326,10 @@ on_...:
 ## `ble_server.characteristic.notify` Action
 
 This action triggers a notification to the client. The value sent will be the current value of the characteristic, or the value from evaluation of the template, if present.
+
+> [!NOTE]
+> Indications are not fully supported yet. If a client subscribes to indications, the value is still sent as a
+> notification, without requesting an acknowledgment, and a warning is logged.
 
 ```yaml
 on_...:
