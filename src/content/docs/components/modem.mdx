@@ -48,6 +48,9 @@ modem:
   control. Must be set together with `cts_pin`.
 - **cts_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The `CTS` pin for hardware flow
   control. Must be set together with `rts_pin`.
+- **power_key** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) or mapping): The pin that holds
+  the modem's power key (`PWRKEY`), for a modem that starts switched off. See
+  [Powering the Modem](#powering-the-modem).
 - **pin_code** (*Optional*, string): The PIN of the SIM card, 4 to 8 digits. It is sent at most twice, counted
   across reboots, without the SIM reporting that it is unlocked, so a wrong PIN stops the modem instead of locking
   the SIM. A PIN the SIM refuses uses up both sends at once. Once the SIM reports that it is unlocked, the count
@@ -60,7 +63,7 @@ modem:
   the network, each up to 127 characters. Each result is logged, and a failed command is shown in the component's
   status, also while connected, until a later attempt runs it without failure.
 - **enable_on_boot** (*Optional*, boolean): Whether to connect the modem when the device starts. Set this to
-  `false` when the modem has to be powered on first, then use the `modem.enable` action. Defaults to `true`.
+  `false` when something else has to happen first, then use the `modem.enable` action. Defaults to `true`.
 - **reboot_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long the device may stay
   without a connection before it reboots. Set to `0s` to never reboot. Defaults to `10min`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the
@@ -197,31 +200,59 @@ if (!id(my_modem).send_at("AT+CFUN=1")) {
 
 ## Powering the Modem
 
-The component does not drive the modem's power key. When a board needs a pulse on `PWRKEY` before the modem
-answers, drive that pin yourself and enable the modem afterwards. The pulse length and the polarity depend on the
-modem, so check its hardware design guide.
+Most modems start switched off and switch on when their power key (`PWRKEY`) is held for a moment; held longer,
+the same key switches them off. When the board wires the key to a GPIO, set `power_key` and the component presses
+it itself:
 
 ```yaml
 modem:
-  id: my_modem
-  model: SIM7600
+  model: SIM7070
   apn: internet
   rx_pin: GPIOXX
   tx_pin: GPIOXX
-  enable_on_boot: false
+  power_key: GPIOXX
+```
 
-output:
-  - platform: gpio
-    id: modem_power_key
+The component first checks whether the modem answers, so a modem that is already on (the ESP32 restarted while
+the modem kept its power) is never pressed. When it gets no answer, it presses the key for `switch_on_time` and
+sends nothing for `boot_time`, then checks again. Every third press in a row without an answer is preceded by a
+hold of `switch_off_time`, which switches off a modem that is on but has stopped answering, so the next press
+starts it afresh. Later presses wait longer, like the checks do, up to a minute apart. A press is shorter than the
+hold that switches the modem off, so it does not switch off a modem that is only slow to start. `modem.disable`
+does not use the key.
+
+- **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin, active while the key is
+  held. Most boards drive the key through a transistor, so the pin is high while the key is held; set
+  `inverted: true` where the pin drives the key directly.
+- **switch_on_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
+  the modem on, from `10ms` to `5s`. Must be shorter than `switch_off_time`.
+- **switch_off_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
+  the modem off, from `100ms` to `10s`.
+- **boot_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long nothing is sent to the modem after
+  it is switched on, up to `60s`. Some modems that receive data while they start stay silent until they are switched
+  off.
+
+The times default to the model's, from its hardware design guide. For `GENERIC` and `SIM7670` all three are
+required.
+
+| Model | `switch_on_time` | `switch_off_time` | `boot_time` |
+| --- | --- | --- | --- |
+| `BG96` | `500ms` | `1s` | `5s` |
+| `SIM800` | `1200ms` | `2s` | `5s` |
+| `SIM7000`, `SIM7070`, `SIM7080` | `1s` | `2s` | `5s` |
+| `SIM7600` | `500ms` | `3s` | `15s` |
+
+```yaml
+modem:
+  model: GENERIC
+  apn: internet
+  rx_pin: GPIOXX
+  tx_pin: GPIOXX
+  power_key:
     pin: GPIOXX
-
-esphome:
-  on_boot:
-    then:
-      - output.turn_on: modem_power_key
-      - delay: 1s
-      - output.turn_off: modem_power_key
-      - modem.enable:
+    switch_on_time: 500ms
+    switch_off_time: 3s
+    boot_time: 15s
 ```
 
 ## Performance
