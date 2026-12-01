@@ -22,17 +22,14 @@ regular ESPHome pins.
   height={480}
 />
 
-The module uses I²C address `0x6E`. It powers up in its `100 kHz` mode, so a bus running at `100 kHz` works without
-further configuration. To run the PM1 at `400 kHz`, set `fast_mode: true` **and** configure the I²C bus at `400 kHz`;
-any other combination is reported as a configuration error.
+The component communicates over [I²C](/components/i2c/), so an I²C bus must be configured first. The module uses
+I²C address `0x6E`. By default the PM1 runs in `100 kHz` mode, which works with any I²C bus at or below `100 kHz` (the
+I²C default is `50 kHz`). To run the PM1 at `400 kHz`, set `fast_mode: true` **and** configure the I²C bus at exactly
+`400 kHz`.
 
 ## M5Stack PM1 Hub
 
 ```yaml
-i2c:
-  sda: GPIOXX
-  scl: GPIOXX
-
 m5stack_pm1:
   id: pm1
 ```
@@ -44,8 +41,8 @@ m5stack_pm1:
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The I²C bus to use. Only needed when more than one
   `i2c:` component is configured.
 - **address** (*Optional*, int): The I²C address of the PM1. Defaults to `0x6E`.
-- **fast_mode** (*Optional*, boolean): Run the PM1 at `400 kHz`. The I²C bus must also run at `400 kHz`. Defaults to
-  `false`, which keeps the PM1 in its `100 kHz` mode.
+- **fast_mode** (*Optional*, boolean): Run the PM1 at `400 kHz`. The I²C bus must also run at exactly `400 kHz`.
+  Defaults to `false`, which keeps the PM1 in its `100 kHz` mode and accepts any I²C bus at or below `100 kHz`.
 - **interrupt_gpio** (*Optional*, int): A PM1 GPIO from `0` to `4` that drives the interrupt output. Must be set
   together with `interrupt_pin`.
 - **interrupt_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The internal ESP GPIO
@@ -60,11 +57,6 @@ as a normal pin.
 ### Hub Example
 
 ```yaml
-i2c:
-  sda: GPIOXX
-  scl: GPIOXX
-  frequency: 400kHz
-
 m5stack_pm1:
   id: pm1
   fast_mode: true
@@ -75,6 +67,8 @@ m5stack_pm1:
       input: true
       pullup: true
 ```
+
+With `fast_mode: true`, the `i2c:` bus must be configured at exactly `400 kHz`.
 
 ## GPIO Pins
 
