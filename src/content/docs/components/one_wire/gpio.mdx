@@ -20,10 +20,10 @@ The GPIO bus pulls the data wire low or releases it to high impedance; it never 
 pull-up is used where available, but an [external pull-up](/components/one_wire/#hardware) is recommended. If the pin
 has no internal pull-up, ESPHome warns that an external one is required.
 
-Earlier versions could leave the GPIO driving high between transactions. Do not rely on this to power
-parasite-powered devices: a typical 4.7 kΩ pull-up may not supply enough current during conversion. Power the devices
-separately or provide external pull-up hardware sized for their power needs. Do not drive the bus high with a
-push-pull output; another device may pull it low.
+Earlier versions could leave the GPIO driving high between transactions, accidentally supplying a strong pull-up to parasite-powered
+devices. Do not rely on this behavior: a typical 4.7 kΩ pull-up may not supply enough current during conversion. Power the devices
+separately or provide external hardware that supplies a strong pull-up during conversion. Do not use a push-pull output during
+normal communication; another device may pull the bus low.
 
 ## Configuration variables
 
