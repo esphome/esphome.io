@@ -39,6 +39,7 @@ A model sets the size and all LCD pins, which can each be changed in the configu
 An update takes about half a second. A full update first drives the whole panel dark and then light to clear any
 ghost of the earlier image, so the panel flashes. The other updates change only the pixels whose gray level changes,
 with no flash. Every `full_update_every` updates, a full update is done; the first update after boot is always full.
+A partial update is skipped when the image has not changed, and it is not counted toward `full_update_every`.
 
 Black, white and grays are taken from the brightness of the drawing color: `Color::BLACK` is black, `Color::WHITE`
 is white, and gray colors give the 14 gray levels between them. The display is cleared to white.
