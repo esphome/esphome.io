@@ -168,9 +168,9 @@ but can be overridden if needed.
   (`Seeed-reTerminal-Sticky-gray4`). Allows `full_update_every` greater than `1`, with the partial updates in between
   in black and white. Defaults to `false`: every update is a full four-level update. See
   [Four-level grayscale](#four-level-grayscale-reterminal-sticky) for the trade-off this accepts.
-- **border_waveform** (*Optional*, int): Only for SSD1677 models. The border waveform byte (controller command `0x3C`),
-  which sets how the border around the active area is driven. Defaults to `0x01`, or `0x00` for
-  `Seeed-reTerminal-Sticky-gray4`. Rarely needs changing.
+- **border_waveform** (*Optional*, int): Only for SSD1677 models, and the reTerminal Sticky models on a version 1
+  panel. The border waveform byte (controller command `0x3C`), which sets how the border around the active area is
+  driven. Defaults to `0x01`, or `0x00` for `Seeed-reTerminal-Sticky-gray4`. Rarely needs changing.
 - **temperature_sensor** (*Optional*, [ID](/guides/configuration-types/#id)): Only for SSD2677 models and the
   reTerminal Sticky models, which use it on a version 2 panel. A
   [sensor](/components/sensor/) that reports the temperature in °C, used to choose the refresh waveform. See
@@ -315,8 +315,10 @@ build serves either version. At setup the driver resets the panel and reads the 
 low and the SSD2677 holds high once out of reset, then uses the matching driver. The version found is shown in the
 configuration log.
 
-The busy pin is read as configured by the model, not inverted; the driver inverts it on a version 2 panel. Set
-`temperature_sensor` for a version 2 panel used far from 25 °C, as in the example above.
+These models work only on the ESP32-S3. The busy pin must be one of the ESP32's own pins, and any `inverted` setting
+on it is ignored: the driver reads it active high to find the version, then inverts it on a version 2 panel. They take
+no `init_sequence`, since the two versions need different ones. Set `temperature_sensor` for a version 2 panel used
+far from 25 °C, as in the example above.
 
 ### 4-color display example
 
