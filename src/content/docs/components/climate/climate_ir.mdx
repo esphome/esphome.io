@@ -338,10 +338,19 @@ The `fujitsu_general` button platform has the following options:
   - `yag`
   - `yaw1f`: the `yag` byte layout with the frame timing and follow-up message of YAW1F remotes. Try it when a
     unit with a YAW1F remote ignores `yag`.
+  - `yaa1fb8`: units with a YAA1FB8 remote. Each command is sent as the three messages this remote sends, with all
+    five fan speeds. Supports [iFeel](#ifeel).
 
 - **use_fahrenheit** (*Optional*, boolean): Show the setpoint in Fahrenheit on the air conditioner's own display,
   for every whole degree from 61 °F to 86 °F. This does not change the unit Home Assistant shows. Sent for every
   model, but only tested with `yx1ff`. Defaults to `false`.
+
+- **ifeel** (*Optional*, boolean): Send the temperature of `sensor` to the unit, so it regulates on that temperature
+  instead of the one measured by its own sensor. Only for model `yaa1fb8`, and requires `sensor`. See
+  [iFeel](#ifeel). Defaults to `false`.
+
+- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent while
+  the unit is on. From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
 
 ```yaml
 # Example configuration entry for climate only
@@ -353,15 +362,18 @@ climate:
     model: yan
 ```
 
-Models `yx1ff` and `yac1fb9` also offer the `sleep` preset.
+Models `yx1ff`, `yac1fb9` and `yaa1fb8` also offer the `sleep` preset.
+
+The `yaa1fb8` model offers auto and five fan speeds (quiet, low, medium, middle and high), and vertical swing only.
 
 All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
 GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
 the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
 
-The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, and `yaw1f` models use the common GREE state fields while
-allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused fields.
-This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
+The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, and `yaa1fb8` models use the common GREE state fields
+while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused
+fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot. The `yaa1fb8` remote
+sends three messages per command: the receiver reads the fan speed from the second and ignores the fixed third.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
@@ -399,15 +411,15 @@ The following additional features can be controlled with switches. Availability 
 
 | Model | `light` | `turbo` | `health` | `xfan` |
 | --- | --- | --- | --- | --- |
-| `yan`, `yaa`, `yac`, `yac1fb9` | yes | yes | yes | yes |
+| `yan`, `yaa`, `yac`, `yac1fb9`, `yaa1fb8` | yes | yes | yes | yes |
 | `yb1fa` | yes | yes | no | yes |
 | `yx1ff` | yes | no | no | no |
 
 The `generic`, `yag`, and `yaw1f` models have no feature switches; configuring one is a validation error.
 
 For models with supported GREE feature switches, received feature bits update the configured switches and are preserved
-when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, and `yac1fb9`,
-switch states are restored at startup.
+when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`, and
+`yaa1fb8`, switch states are restored at startup.
 
 On `yb1fa` and `yx1ff`, feature switches do not restore a saved state or transmit IR during startup. They initially
 publish the protocol default state and are synchronized by the first valid frame received from the physical remote.
@@ -439,6 +451,31 @@ switch:
     xfan:
       name: "AC X-Fan"
 ```
+
+#### iFeel
+
+With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
+the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
+temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command and every
+`ifeel_interval` while the unit is on.
+
+```yaml
+# Example configuration entry for iFeel
+climate:
+  - platform: gree
+    name: "AC"
+    model: yaa1fb8
+    sensor: room_temperature
+    ifeel: true
+```
+
+- The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
+  cannot be longer than `9min`.
+- No temperature is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
+- When `sensor` has no reading, no temperature is sent and a warning is logged.
+- After a power cut, the unit forgets iFeel until it receives the next command.
+- A command from the original remote sets iFeel according to the remote's own iFeel setting. When the remote's iFeel
+  is off, the unit uses its own sensor until ESPHome sends the next command.
 
 <span id="haier_tundra"></span>
 
