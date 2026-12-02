@@ -22,22 +22,21 @@ The DMX component provides DMX512 input and output support for ESP32 devices.
 DMX512 uses a baud rate of 250 kbaud. The DMX component configures
 the UART through the ESP-DMX driver.
 
-Connect the ESP32 UART pins to the RS485 transceiver according to your hardware. Make sure the transceiver supports the direction control required by your configuration.
+Connect the ESP32 UART pins to the RS485 transceiver according to your hardware. Make sure the transceiver supports 
+the direction control required by your configuration.
 
 ## Configuration
 
 The component is configured using the `dmx:` configuration block.
 
-| Option | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `id` | ID | No | Generated | ID used to reference the DMX bus |
-| `mode` | string | No | `rx` | Operating mode: `rx` or `tx` |
-| `uart_num` | integer | No | `1` | ESP32 UART peripheral number |
-| `tx_pin` | pin | Yes | — | UART transmit pin |
-| `rx_pin` | pin | Yes | — | UART receive pin |
-| `rts_pin` | pin | No | — | Direction control pin, if required by the transceiver |
-| `tx_interval` | time period | No | `25ms` | Interval between transmitted DMX frames |
-| `timeout` | time period | No | Disabled | Time without received DMX frames before sensors publish `-1` |
+- **id** (*Optional*, ID): ID used to reference the DMX bus. Defaults to a generated ID.
+- **mode** (*Optional*, string): Operating mode: `rx` or `tx`. Defaults to `rx`.
+- **uart_num** (*Optional*, integer): ESP32 UART peripheral number. Defaults to `1`.
+- **tx_pin** (*Required*, pin): UART transmit pin.
+- **rx_pin** (*Required*, pin): UART receive pin.
+- **rts_pin** (*Optional*, pin): Direction control pin, if required by the transceiver.
+- **tx_interval** (*Optional*, time period): Interval between transmitted DMX frames. Defaults to `25ms`.
+- **timeout** (*Optional*, time period): Time without received DMX frames before sensors publish `-1`. Disabled by default.
 
 The default mode is `rx`. 
 
