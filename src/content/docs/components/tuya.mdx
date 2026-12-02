@@ -81,6 +81,9 @@ Here is another example output for a Tuya ME-81H thermostat:
 - **datapoint_ack** (*Optional*, boolean): Answers each datapoint of a report of the MCU with an acknowledgement. Some
   MCUs repeat a report until they get one. Defaults to `false`.
 
+- **datapoint_query** (*Optional*, boolean): Asks the MCU for all its datapoints at the end of the initialization.
+  Set to `false` for an MCU that does not answer this query (command `0x08`). Defaults to `true`.
+
 - **mcu_watchdog** (*Optional*, mapping): Acts when the MCU stops answering heartbeats, which ends a stall of the
   serial transmitter of the MCU. Off when not configured. A block that comes from a package is removed with
   [`!remove`](/components/packages/#remove). See [MCU Watchdog](#mcu-watchdog).
@@ -265,6 +268,9 @@ The component follows the serial timing of the original Tuya module firmware:
   `Initialization failed at init_state 3`.
 - A datapoint query without a reply is asked again alone with the next heartbeat reply, or every 3 seconds with
   `heartbeat: false`, three times in all. After that the first datapoint report of the MCU ends the initialization.
+- With `datapoint_query: false` the query is not sent. The initialization ends with the reply to the WiFi status, or
+  with the working mode reply when the MCU reports a status pin. The datapoints are unknown until the MCU reports
+  them, and a datapoint write without a report is not followed by a query.
 - An extended services frame (`0x34`) without a sub-command is ignored.
 
 ## See Also
