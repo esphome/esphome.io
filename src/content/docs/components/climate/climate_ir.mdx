@@ -344,39 +344,14 @@ Models `yx1ff`, `yac1fb9` and `yaa1fb8` also offer the `sleep` preset.
 
 The `yaa1fb8` model offers auto and five fan speeds (quiet, low, medium, middle and high), and vertical swing only.
 
-#### iFeel
-
-With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
-the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
-temperature of `sensor`, rounded to whole degrees Celsius, with every command and every `ifeel_interval` while the
-unit is on.
-
-```yaml
-# Example configuration entry for iFeel
-climate:
-  - platform: gree
-    name: "AC"
-    model: yaa1fb8
-    sensor: room_temperature
-    ifeel: true
-    ifeel_interval: 2min
-```
-
-- The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
-  cannot be longer than `9min`.
-- Nothing is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
-- When `sensor` has no reading, no temperature is sent and a warning is logged.
-- After a power cut, the unit forgets iFeel until it receives the next command.
-- A command from the original remote sets iFeel according to the remote's own iFeel setting. When the remote's iFeel
-  is off, the unit uses its own sensor until ESPHome sends the next command.
-
 All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
 GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
 the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
 
-The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, and `yaw1f` models use the common GREE state fields while
-allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused fields.
-This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
+The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, and `yaa1fb8` models use the common GREE state fields
+while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused
+fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot. The `yaa1fb8` remote
+sends three messages per command: the receiver reads the fan speed from the second and ignores the fixed third.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
@@ -454,6 +429,31 @@ switch:
     xfan:
       name: "AC X-Fan"
 ```
+
+#### iFeel
+
+With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
+the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
+temperature of `sensor`, rounded to whole degrees Celsius, with every command and every `ifeel_interval` while the
+unit is on.
+
+```yaml
+# Example configuration entry for iFeel
+climate:
+  - platform: gree
+    name: "AC"
+    model: yaa1fb8
+    sensor: room_temperature
+    ifeel: true
+```
+
+- The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
+  cannot be longer than `9min`.
+- Nothing is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
+- When `sensor` has no reading, no temperature is sent and a warning is logged.
+- After a power cut, the unit forgets iFeel until it receives the next command.
+- A command from the original remote sets iFeel according to the remote's own iFeel setting. When the remote's iFeel
+  is off, the unit uses its own sensor until ESPHome sends the next command.
 
 <span id="haier_tundra"></span>
 
