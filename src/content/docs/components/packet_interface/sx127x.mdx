@@ -16,8 +16,8 @@ Without LoRa modulation, the radio must be in packet mode (`packet_mode: true`),
 packet, so `max_packet_size` must be 63 or less. It must also have a `sync_value` set, as this is how the interface
 tells that a packet is arriving, so that it does not send over it.
 
-Received packets carry the radio's RSSI and SNR, which the layers above pass on. Without LoRa modulation the radio
-does not measure them for each packet, so the SNR is not known (`NAN`) and the RSSI is reported as `0`.
+Received packets carry the radio's RSSI and SNR, which the layers above pass on. Without LoRa modulation the SNR is not
+known (`NAN`), and the RSSI is read after the packet ends, so a very short packet may report the noise floor.
 
 A radio channel is shared by every device in range, so an [addressing layer](/components/packet_interface/#addressing)
 is usually needed: it drops packets meant for other devices, and lets the
