@@ -52,7 +52,8 @@ switches and outputs below belong to it unless they are marked as PI17.
 `PI17` is the protocol of the Infini and MPI hybrid inverters. It offers the sensors and text sensors marked as
 PI17 below and the [`pipsolar.set_bms_info`](#pipsolar-set_bms_info-action) and
 [`pipsolar.set_energy_meter_info`](#pipsolar-set_energy_meter_info-action) actions. Binary sensors, switches and
-outputs are not available with PI17.
+outputs are not available with PI17. Using an entity or action with a protocol that does not offer it is a
+configuration error.
 
 ```yaml
 # Example configuration entry for a PI17 inverter
@@ -423,7 +424,7 @@ Configuration options:
 - **force_charging** (*Optional*, boolean, [templatable](/automations/templates/)): Tell the inverter to charge
   the battery now. Defaults to `false`.
 
-Nothing is sent while one of the values is unknown (`NaN`).
+Nothing is sent while one of the values is unknown (`NaN`), infinite or negative.
 
 ## `pipsolar.set_energy_meter_info` Action
 
@@ -449,7 +450,7 @@ Configuration options:
   that may be fed into the grid.
 
 A new reading replaces one that is still waiting to be sent, so the inverter always gets the newest value.
-Nothing is sent while one of the values is unknown (`NaN`).
+Nothing is sent while one of the values is unknown (`NaN`) or infinite, or `max_feed_in_power` is negative.
 
 ## See Also
 
