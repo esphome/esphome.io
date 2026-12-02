@@ -217,15 +217,17 @@ The component first checks whether the modem answers, so a modem that is already
 the modem kept its power) is never pressed. When it gets no answer, it presses the key for `switch_on_time` and
 sends nothing for `boot_time`, then checks again. Every third press in a row without an answer is preceded by a
 hold of `switch_off_time`, which switches off a modem that is on but has stopped answering, so the next press
-starts it afresh. Later presses wait longer, like the checks do, up to a minute apart. A press is shorter than the
-hold that switches the modem off, so it does not switch off a modem that is only slow to start. `modem.disable`
-does not use the key.
+starts it afresh. Later presses wait longer, like the checks do, up to a minute apart, and each is preceded by a check,
+so a modem that was only slow to start is not pressed again. A press is shorter than the hold that switches the modem
+off. `modem.disable` does not use the key; a modem the key has just switched on has its radio turned off once it
+answers, after `boot_time`.
 
 - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin, active while the key is
   held. Most boards drive the key through a transistor, so the pin is high while the key is held; set
   `inverted: true` where the pin drives the key directly.
 - **switch_on_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
-  the modem on, from `10ms` to `5s`. Must be shorter than `switch_off_time`.
+  the modem on, from `10ms` to `5s`. Must be shorter than `switch_off_time` and, for a model in the table below,
+  than the shortest hold that switches it off in its hardware design guide.
 - **switch_off_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
   the modem off, from `100ms` to `10s`.
 - **boot_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long nothing is sent to the modem after
