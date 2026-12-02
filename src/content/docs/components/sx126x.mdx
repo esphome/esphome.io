@@ -240,6 +240,10 @@ is being received, or while the radio is sending or asleep, and publishes the me
 noise floor well above the radio's own (with a 50 ohm load in place of the antenna) shows interference that limits
 range. The radio reports the power in steps of 0.5 dB.
 
+The radio can tell a packet apart from noise only once it has detected the packet's preamble, a few symbols in.
+Samples taken before then, and samples during packets with another sync word, count as power on the channel. On a busy
+channel the published value rises toward the level of that traffic.
+
 Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the
 `sx126x.set_mode_rx` action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
 
