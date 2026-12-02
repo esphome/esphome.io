@@ -434,8 +434,8 @@ switch:
 
 With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
 the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
-temperature of `sensor`, rounded to whole degrees Celsius, with every command and every `ifeel_interval` while the
-unit is on.
+temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command and every
+`ifeel_interval` while the unit is on.
 
 ```yaml
 # Example configuration entry for iFeel
@@ -449,7 +449,7 @@ climate:
 
 - The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
   cannot be longer than `9min`.
-- Nothing is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
+- No temperature is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
 - When `sensor` has no reading, no temperature is sent and a warning is logged.
 - After a power cut, the unit forgets iFeel until it receives the next command.
 - A command from the original remote sets iFeel according to the remote's own iFeel setting. When the remote's iFeel
