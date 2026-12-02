@@ -22,7 +22,7 @@ The DMX component provides DMX512 input and output support for ESP32 devices.
 DMX512 uses a baud rate of 250 kbaud. The DMX component configures
 the UART through the ESP-DMX driver.
 
-Connect the ESP32 UART pins to the RS485 transceiver according to your hardware. Make sure the transceiver supports 
+Connect the ESP32 UART pins to the RS485 transceiver according to your hardware. Make sure the transceiver supports
 the direction control required by your configuration.
 
 ## Configuration
@@ -30,7 +30,7 @@ the direction control required by your configuration.
 The component is configured using the `dmx:` configuration block.
 
 - **id** (*Optional*, ID): ID used to reference the DMX bus. Defaults to a generated ID.
-- **mode** (*Optional*, string): Operating mode: `rx` or `tx`. Defaults to `rx`.
+- **mode** (*Optional*, string): Operating mode: `rx` or `tx`. 
 - **uart_num** (*Optional*, integer): ESP32 UART peripheral number. Defaults to `1`.
 - **tx_pin** (*Required*, pin): UART transmit pin.
 - **rx_pin** (*Required*, pin): UART receive pin.
@@ -261,7 +261,7 @@ light:
 
 Replace `GPIOXX` with the UART pins connected to your RS485 transceiver.
 
-## DMX lights
+## DMX Lights
 
 The following light types are supported:
 
@@ -273,18 +273,22 @@ The following light types are supported:
 
 `first_channel` specifies the first DMX channel used by the light. RGB and RGBW lights use consecutive channels starting at that address.
 
+### Configuration Variables
+
+- **dmx_id** (*Required*, ID): The ID of the DMX bus to use.
+- **first_channel** (*Required*, integer): The first DMX channel used by the light. Must be between `1` and `512` for a dimmer, `1` and `510` for RGB, or `1` and `509` for RGBW.
+- **type** (*Optional*, string): The light type. Valid values are `dimmer`, `rgb`, and `rgbw`. Defaults to `dimmer`.
+
 ## DMX Number
 
 The DMX Number platform allows individual DMX channel values to be controlled through ESPHome Number entities.
 
 Each entry in the `channels` list creates a separate Number entity for an individual DMX channel. The channel value can be adjusted directly from Home Assistant.### Configuration variables
 
-| Option | Type | Required | Description |
-| --- | --- | --- | --- |
-| `dmx_id` | ID | Yes | ID of the DMX bus |
-| `channels` | list | Yes | List of DMX channels to expose as Number entities |
-| `channel` | integer | Yes | DMX channel address (1–512), configured for each list entry |
-| `name` | string | Yes | Name of the Number entity |
+- **dmx_id** (*Required*, ID): ID of the DMX bus.
+- **channels** (*Required*, list): List of DMX channels to expose as Number entities.
+- **channel** (*Required*, integer): DMX channel address (1–512), configured for each list entry.
+- **name** (*Optional*, string): Name of the Number entity; omit it for an internal entity.
 
 Each Number entity has a value range from `0` to `255`, with a step size of `1`. The DMX hub must be configured with `mode: tx`.
 
@@ -315,14 +319,12 @@ These outputs can be used with other ESPHome components, such as monochromatic l
 
 ### Configuration variables
 
-| Option | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `id` | ID | Yes | — | ID of the output |
-| `dmx_id` | ID | No | — | ID of the DMX bus |
-| `channel` | integer | Yes | — | DMX channel address (1–512) |
-| `min_power` | percentage | No | `0%` | Minimum output power |
-| `max_power` | percentage | No | `100%` | Maximum output power |
-| `inverted` | boolean | No | `false` | Invert the output value |
+- **id** (*Required*, ID): ID of the output.
+- **dmx_id** (*Optional*, ID): ID of the DMX bus.
+- **channel** (*Required*, integer): DMX channel address (1–512).
+- **min_power** (*Optional*, percentage): Minimum output power. Defaults to `0%`.
+- **max_power** (*Optional*, percentage): Maximum output power. Defaults to `100%`.
+- **inverted** (*Optional*, boolean): Invert the output value. Defaults to `false`.
 
 The DMX hub must be configured with `mode: tx`.
 
