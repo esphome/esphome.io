@@ -273,6 +273,140 @@ The following light types are supported:
 
 `first_channel` specifies the first DMX channel used by the light. RGB and RGBW lights use consecutive channels starting at that address.
 
+## DMX Number
+
+The DMX Number platform allows individual DMX channel values to be controlled through ESPHome Number entities.
+
+Each entry in the `channels` list creates a separate Number entity for an individual DMX channel. The channel value can be adjusted directly from Home Assistant.### Configuration variables
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `dmx_id` | ID | Yes | ID of the DMX bus |
+| `channels` | list | Yes | List of DMX channels to expose as Number entities |
+| `channel` | integer | Yes | DMX channel address (1–512), configured for each list entry |
+| `name` | string | Yes | Name of the Number entity |
+
+Each Number entity has a value range from `0` to `255`, with a step size of `1`. The DMX hub must be configured with `mode: tx`.
+
+### Example
+
+```yaml
+dmx:
+  id: dmx_bus
+  mode: tx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+
+number:
+  - platform: dmx
+    dmx_id: dmx_bus
+    channels:
+      - channel: 7
+        name: "DMX Out 7"
+```
+
+The Number entity allows the value of DMX channel 7 to be adjusted from Home Assistant.
+
+## DMX Output
+
+The DMX Output platform exposes individual DMX channels as ESPHome float outputs.
+
+These outputs can be used with other ESPHome components, such as monochromatic lights, CWWW lights and fans.
+
+### Configuration variables
+
+| Option | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | ID | Yes | — | ID of the output |
+| `dmx_id` | ID | No | — | ID of the DMX bus |
+| `channel` | integer | Yes | — | DMX channel address (1–512) |
+| `min_power` | percentage | No | `0%` | Minimum output power |
+| `max_power` | percentage | No | `100%` | Maximum output power |
+| `inverted` | boolean | No | `false` | Invert the output value |
+
+The DMX hub must be configured with `mode: tx`.
+
+Each DMX Output must use a unique channel on its DMX hub. Two DMX Output entities cannot control the same channel on the same hub.
+
+### Example
+
+```yaml
+dmx:
+  id: dmx_bus
+  mode: tx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+
+output:
+  - platform: dmx
+    id: dmx_out_plain
+    dmx_id: dmx_bus
+    channel: 70
+
+  - platform: dmx
+    id: dmx_out_scaled
+    dmx_id: dmx_bus
+    channel: 71
+    min_power: 10%
+    max_power: 90%
+
+  - platform: dmx
+    id: dmx_out_inverted
+    dmx_id: dmx_bus
+    channel: 72
+    inverted: true
+```
+
+### Using DMX outputs with lights
+
+DMX outputs can be connected to standard ESPHome light platforms.
+
+```yaml
+light:
+  - platform: monochromatic
+    name: "DMX Mono Light"
+    output: dmx_out_plain
+```
+
+### Using DMX outputs with CWWW lights
+
+```yaml
+output:
+  - platform: dmx
+    id: dmx_out_cold
+    dmx_id: dmx_bus
+    channel: 73
+
+  - platform: dmx
+    id: dmx_out_warm
+    dmx_id: dmx_bus
+    channel: 74
+
+light:
+  - platform: cwww
+    name: "DMX CWWW Light"
+    cold_white: dmx_out_cold
+    warm_white: dmx_out_warm
+    cold_white_color_temperature: 153 mireds
+    warm_white_color_temperature: 500 mireds
+```
+
+### Using DMX outputs with fans
+
+```yaml
+output:
+  - platform: dmx
+    id: dmx_out_fan
+    dmx_id: dmx_bus
+    channel: 75
+
+fan:
+  - platform: speed
+    name: "DMX Fan"
+    output: dmx_out_fan
+    speed_count: 3
+```
+
 ## Operating modes
 
 The DMX component supports two mutually exclusive operating modes:
