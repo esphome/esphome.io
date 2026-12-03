@@ -247,6 +247,8 @@ If you are using a framework that does not support SPI polling mode,
 
 - **on_connect** (*Optional*, [Automation](/automations)): An action to be performed when a connection is established.
 - **on_disconnect** (*Optional*, [Automation](/automations)): An action to be performed when the connection is dropped.
+- **on_link_detected** (*Optional*, [Automation](/automations)): An action to be performed when a cable is detected
+  while Ethernet has not been enabled yet. Only for `W5500` on ESP32. See [`on_link_detected` Trigger](#on_link_detected-trigger).
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
@@ -693,6 +695,41 @@ ethernet:
   on_disconnect:
     - switch.turn_off: switch1
 ```
+
+## `on_link_detected` Trigger
+
+This trigger is activated when an Ethernet cable with an active link is plugged in while the interface has not been
+enabled yet. It lets a device stay on WiFi without loading the Ethernet driver, and switch over only once a cable
+is present.
+
+While waiting, ESPHome reads the link state from the chip every two seconds. The Ethernet driver and network
+interface are not set up until [`ethernet.enable`](#ethernet-on_enable) runs, so they use no memory until then.
+
+```yaml
+spi:
+  id: spi_bus
+  clk_pin: GPIOXX
+  mosi_pin: GPIOXX
+  miso_pin: GPIOXX
+
+ethernet:
+  type: W5500
+  spi_id: spi_bus
+  cs_pin: GPIOXX
+  enable_on_boot: false
+  on_link_detected:
+    - ethernet.enable:
+```
+
+This trigger has the following requirements:
+
+- The `type` must be `W5500` on an ESP32.
+- `spi_id` must be set, so the chip is attached to a shared [SPI Component](/components/spi/) bus.
+- `enable_on_boot` must be `false`.
+
+> [!NOTE]
+> Detection stops the first time Ethernet is enabled and does not resume after
+> [`ethernet.disable`](#ethernet-on_disable). Use `on_disconnect` to react to the cable being removed afterwards.
 
 ## Actions
 
