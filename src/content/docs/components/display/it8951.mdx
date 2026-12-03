@@ -85,7 +85,9 @@ dimensions, VCOM) is preset but can be overridden.
   Dimensions of the screen, specified either as _width_ **x** _height_
   (e.g. `960x540`) or with separate config keys. The dimensions are in pixels
   and represent the **native panel** orientation (before rotation).
-  - **width** (**Required**, int): Specifies width of display in pixels.
+  - **width** (**Required**, int): Specifies width of display in pixels. Must
+    be a multiple of 4 with `grayscale: true` and of 16 with
+    `grayscale: false`. Every model preset meets this.
   - **height** (**Required**, int): Specifies height of display in pixels.
 
 - **rotation** (_Optional_, int): Set the rotation of the display. Everything
@@ -166,8 +168,6 @@ dimensions, VCOM) is preset but can be overridden.
   - No other component may draw on it. `lambda`, `pages` and `show_test_card`
     draw pixel by pixel and need a framebuffer, and [VNC](/components/vnc/)
     draws at any position, at any time.
-  - The panel width must be a multiple of 4 (grayscale) or 16 (monochrome).
-    Every model preset meets this.
 
   Rotation is done by the driver while it writes each area, so LVGL needs no
   rotation buffer. While a waveform runs, image memory cannot be written: an
@@ -282,7 +282,7 @@ on_...:
   composed screen it does not give a clean white. Defaults to `false`. Supports
   [templating](/automations/templates).
 
-## Composing a screen before showing it
+## Composing a Screen Before Showing It
 
 With `direct_draw: true`, the next screen can be drawn into the controller's
 image memory while the current screen stays on the panel, then shown in one
