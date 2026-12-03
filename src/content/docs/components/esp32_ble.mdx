@@ -25,6 +25,7 @@ esp32_ble:
   max_connections: 3  # Default, total BLE connections
   # advertising: true  # Only needed for advanced use cases
   max_notifications: 12  # Default, increase if needed
+  max_discovered_characteristics: 50  # Default, increase for devices with large services
   # auth_req_mode: sc_mitm_bond  # Optional, for advanced security
   # max_key_size: 16  # Optional, encryption key size (7-16)
   # min_key_size: 7   # Optional, encryption key size (7-16)
@@ -88,6 +89,17 @@ esp32_ble:
 
 > [!NOTE]
 > The `max_notifications` option controls the `CONFIG_BT_GATTC_NOTIF_REG_MAX` ESP-IDF setting. This limit is per GATT client interface, not per connection. If you're using ESPHome as a Bluetooth proxy with multiple devices that have many characteristics requiring notifications, you may need to increase this value. The error `status=128` in logs indicates you've hit this limit.
+
+- **max_discovered_characteristics** (*Optional*, integer): How many entries the ESP32 can hold while it discovers the services of a connected device. Defaults to `50`.
+
+  - Range: 1 to 500
+  - Each entry is a service of the device or a characteristic of the service being discovered, so the limit must cover the number of services plus the characteristics of the largest service
+  - Characteristics past the limit are dropped: they show up as descriptors of the last characteristic that was kept, and notifications on them fail
+  - Increase it if the log shows `characteristics after handle ... were dropped during discovery`
+  - The memory is only used while a device is being discovered, about 28 bytes per entry
+
+> [!NOTE]
+> The `max_discovered_characteristics` option controls the `CONFIG_BT_GATTC_MAX_CACHE_CHAR` ESP-IDF setting, whose ESP-IDF default is `40`.
 
 - **max_key_size** (*Optional*, integer): Maximum encryption key size to support. Must be between `7` and `16`. Leave unspecified to use the ESP32 default unless your device needs special handling.
 
