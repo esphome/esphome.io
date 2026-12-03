@@ -1,0 +1,62 @@
+---
+description: "Instructions for using USB UVC cameras on the ESP32-P4 in ESPHome"
+title: "USB UVC Camera"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `usb_uvc` component exposes a USB Video Class (UVC) webcam to Home Assistant through the
+[native API](/components/api/) using the [camera](/components/camera/) framework. It requires an
+ESP32-P4 with the [ESP-IDF](/components/esp32/) framework, a USB host port and
+[PSRAM](/components/psram/).
+
+The camera must provide Motion JPEG (MJPEG). The component forwards the JPEG payload without
+decoding and re-encoding it. Only one camera is supported.
+
+```yaml
+# Example configuration entry
+psram:
+  mode: hex
+  speed: 200MHz
+
+usb_uvc:
+  name: USB Camera
+  resolution: 640x480
+  max_framerate: 10 fps
+```
+
+Choose the PSRAM mode and speed appropriate for your board.
+
+## Configuration variables
+
+- **name** (*Optional*, string): The name of the camera.
+- **resolution** (*Optional*, string): Requested capture resolution, such as `640x480`.
+  If omitted, the component uses the camera's default resolution. The requested resolution must
+  be supported by the camera's JPEG format.
+- **max_framerate** (*Optional*, framerate): Maximum rate of frames delivered to clients, from
+  `1fps` to `60fps`. Defaults to `10fps`. Actual frame rate depends on the webcam and connection.
+- **usb_peripheral_map** (*Optional*, int): USB controller selection mask (`0`, `1`, or `2`).
+  Defaults to `0`, which uses the default high-speed host controller.
+  Consult your board's USB port wiring before selecting a different controller.
+- **internal** (*Optional*, boolean): Do not expose the camera to the frontend.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the camera.
+
+## Limitations and troubleshooting
+
+- Only MJPEG cameras are supported. Raw YUYV video is not converted into JPEG.
+- Do not use this component together with [USB Host](/components/usb_host/), USB UART,
+  USB Audio, or another camera implementation. The USB host library must have a single owner,
+  and the current camera API supports a single camera.
+- On boards with switched USB VBUS, make sure the USB port has power. If the camera disconnects
+  before the stream opens, the esp_video 2.6.0 driver can retain an outdated USB address.
+  Power cycling the camera and restarting the ESP32-P4 may be necessary. On boards such as the
+  M5Stack Tab5, powering the USB camera only after boot can help avoid this condition.
+- If the webcam cannot negotiate the requested format, try omitting `resolution` or using a
+  lower resolution. Actual image delivery may be slower than the configured maximum frame rate.
+
+## See Also
+
+- [Camera Component](/components/camera/)
+- [MIPI-CSI Camera](/components/mipi_csi/)
+- [ESP32 Camera Web Server Component](/components/esp32_camera_web_server/)
+- <APIRef text="usb_uvc.h" path="usb_uvc/usb_uvc.h" />
