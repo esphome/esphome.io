@@ -29,4 +29,10 @@ export const authors = {
     picture: "https://avatars.githubusercontent.com/clydebarrow?size=64",
     url: "https://github.com/clydebarrow",
   },
+  jonathan: {
+    name: "Jonathan Swoboda",
+    title: "ESPHome Developer",
+    picture: "https://avatars.githubusercontent.com/swoboda1337?size=64",
+    url: "https://github.com/swoboda1337",
+  },
 };
