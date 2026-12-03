@@ -44,6 +44,7 @@ Multiple remote receivers can be configured as a list of dict definitions within
   - **canalsat**: Decode and dump CanalSat infrared codes.
   - **canalsatld**: Decode and dump CanalSatLD infrared codes.
   - **coolix**: Decode and dump Coolix infrared codes.
+  - **denon**: Decode and dump Denon infrared codes.
   - **dish**: Decode and dump Dish infrared codes.
   - **dooya**: Decode and dump Dooya RF codes.
   - **drayton**: Decode and dump Drayton Digistat RF codes.
@@ -115,6 +116,48 @@ Multiple remote receivers can be configured as a list of dict definitions within
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation. Useful when multiple
   receivers are configured on a single device.
+
+### BK72xx Configuration Variables
+
+> [!NOTE]
+> The following options apply only to Beken BK72xx (LibreTiny) chips.
+
+- **sampling** (*Optional*, enum): How the pin is read. Defaults to `edge`.
+
+  - `edge`: a pin interrupt records the time of each edge with `micros()`, which can jump on these chips and make
+    the measured pulse lengths less accurate.
+  - `timer`: a hardware timer interrupt reads the pin every `sample_period` and measures each pulse with the
+    26 MHz system tick counter, which avoids the `micros()` jumps. A late interrupt can still delay edge
+    detection and distort the measured lengths.
+
+- **sample_period** (*Optional*, [Time](/guides/configuration-types/#time)): How often the pin is read with
+  `sampling: timer`. Allowed values are in range `50us` to `1000us`. Defaults to `100us`. Only allowed with
+  `sampling: timer`.
+
+With `sampling: timer`:
+
+- **filter** defaults to 1.5 times `sample_period` (`150us` at the default `100us`), at most `400us`, so a glitch of
+  one sample is removed. A shorter pulse is joined to the pulses around it, so marks and spaces keep alternating.
+  ESPHome warns when `filter` is not longer than `sample_period`.
+- **filter** and **idle** can be at most `1s`.
+- Each received frame can hold up to `buffer_size` / 8 pulses (500 at the default `4000B`). The buffer is split in
+  two halves, so a new frame is captured while the previous one is decoded. A longer frame is dropped and
+  `Buffer overflow` is logged.
+- The timer interrupt runs all the time, also while no signal is received (10000 times per second at the default
+  `sample_period`).
+- Only one `remote_receiver` can be configured.
+- It is not available on the BK7231Q. On the BK7238 it cannot be combined with
+  [remote transmitter](/components/remote_transmitter/), since both need the same hardware timer.
+
+```yaml
+# Example configuration entry
+remote_receiver:
+  pin: GPIOXX  # PXX on LibreTiny
+  sampling: timer
+  dump: all
+```
+
+For NEC codes on P26, the [Beken IR Receiver](/components/beken_irda/) uses the hardware NEC decoder of the chip.
 
 ### ESP32 RMT configuration variables
 
@@ -235,6 +278,11 @@ To enable signal demodulation, configure the signal carrier frequency and duty c
 - **on_coolix** (*Optional*, [Automation](/automations)): An automation to perform when a
   Coolix remote code has been decoded. A variable `x` of type <APIStruct text="remote_base::CoolixData" path="remote_base::CoolixData" />
   is passed to the automation for use in lambdas.
+
+- **on_denon** (*Optional*, [Automation](/automations)): An automation to perform when a
+  Denon remote code has been decoded. A variable `x` of type
+  <APIStruct text="remote_base::DenonData" path="remote_base::DenonData" /> is passed to the automation for use
+  in lambdas.
 
 - **on_dish** (*Optional*, [Automation](/automations)): An automation to perform when a
   dish network remote code has been decoded. A variable `x` of type <APIStruct text="remote_base::DishData" path="remote_base::DishData" />
@@ -520,6 +568,11 @@ Remote code selection (exactly one of these has to be included):
   - **second** (*Optional*, uint32_t): The second 24-bit Coolix code to trigger on, see dumper output for more info.
     If not set, trigger on only single non-strict packet, specified by the `first` parameter.
 
+- **denon**: Trigger on a decoded Denon remote code with the given data.
+
+  - **address** (**Required**, int): The device code to trigger on, between 0 and 31 inclusive.
+  - **command** (**Required**, int): The function number to trigger on, between 0 and 255 inclusive.
+
 - **dish**: Trigger on a decoded Dish Network remote code with the given data.
   Beware that Dish remotes use a different carrier frequency (57.6kHz) that many receiver hardware don't decode.
 
@@ -769,9 +822,7 @@ Remote code selection (exactly one of these has to be included):
 
 - **toto**: Trigger on a decoded Toto remote code with the given data.
 
-  - **command** (**Required**, int): The 1-byte Toto command code to trigger on. Range is 0 to 0xFF.
-  - **rc_code_1** (*Optional*, int): The first 4-bit Toto code (usually a command parameter) to trigger on. Range is 0 to 0xF.
-  - **rc_code_2** (*Optional*, int): The second 4-bit Toto code (usually a command parameter) to trigger on. Range is 0 to 0xF.
+  - **code** (**Required**, int): The 2-byte Toto command code to trigger on. Range is 0 to 0xFFFF.
 
 > [!NOTE]
 > The **CanalSat** and **CanalSatLD** protocols use a higher carrier frequency (56kHz) and are very similar.
