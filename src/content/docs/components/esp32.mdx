@@ -219,6 +219,21 @@ Thread and Zigbee mesh networking. It also includes a low-power coprocessor.
 - **ADC:** 7 channels
 - **DAC:** None
 
+> [!WARNING]
+> Some ESP32-C6 chips of revision v0.2 have a hardware fault in the system timer: the clock can jump backward by
+> minutes or hours. Everything scheduled on that clock then stops until it catches up, so sensors stop updating and
+> a [Bluetooth proxy](/components/bluetooth_proxy/) can reboot with `Scan never terminated, rebooting`. It has been
+> reported with both Wi-Fi and Thread. On Wi-Fi, several users have stopped it by lowering the transmit power from
+> the default:
+>
+> ```yaml
+> wifi:
+>   output_power: 15dB
+> ```
+>
+> The chip revision is printed at boot (`ESP32 Chip: ESP32-C6 rev0.2`). Espressif is tracking the fault in
+> [esp-idf#19036](https://github.com/espressif/esp-idf/issues/19036).
+
 ### ESP32-C61
 
 The ESP32-C61 is a lower-cost variant of the ESP32-C6 with Wi-Fi 6 (2.4 GHz) and BLE 5.4. It does
@@ -646,9 +661,9 @@ The following options disable unused VFS features to save flash memory:
   bundle. By default, ESPHome uses the CMN (common CAs) bundle which includes only Certificate Authorities with
   greater than 1% market share. This covers approximately 99% of websites including Let's Encrypt, DigiCert, Google Trust
   Services, Amazon Trust Services, and other major CAs. The CMN bundle is sufficient for most use cases including GitHub
-  (commonly used for OTA updates via [HTTP Request](/components/http_request/)), Home Assistant Cloud, and typical HTTPS
-  endpoints. Set to `true` only if connecting to services that use uncommon Certificate Authorities. Defaults to `false`
-  (CMN bundle saves ~51 KB flash).
+  (commonly used for OTA updates via [HTTP Request](/components/http_request/)), Home Assistant Link (formerly known as
+  Home Assistant Cloud), and typical HTTPS endpoints. Set to `true` only if connecting to services that use uncommon
+  Certificate Authorities. Defaults to `false` (CMN bundle saves ~51 KB flash).
 
 - **disable_mbedtls_peer_cert** (*Optional*, boolean): Disable keeping the peer certificate after TLS handshake completion.
   This saves approximately 4 KB of heap memory per TLS connection, but prevents inspecting the peer's certificate after the
@@ -678,6 +693,15 @@ The following options disable unused VFS features to save flash memory:
   and the error is logged; set this to `false` to restore them. Components that need any of these (OpenThread)
   automatically re-enable them. A value set explicitly under `sdkconfig_options` always takes precedence. Defaults to
   `true` (legacy TLS features removed, saving ~10 KB flash).
+
+- **enable_mbedtls_tls13** (*Optional*, boolean): Offer TLS 1.3 next to TLS 1.2. ESP-IDF offers only TLS 1.2 by default,
+  so a server that accepts only TLS 1.3 closes the connection during the handshake (`-0x7280` in the log). Home
+  Assistant does this with its modern SSL profile. The [Speaker Media Player](/components/media_player/speaker/) and the
+  [HTTP audio media source](/components/media_source/audio_http/) turn it on automatically. TLS 1.3 also keeps the peer
+  certificate (see `disable_mbedtls_peer_cert`) and adds about 19 KB of flash. It only has an effect when a component
+  uses TLS. Prefer this option over setting the ESP-IDF option in `sdkconfig_options`: ESPHome keeps it working when
+  ESP-IDF renames its settings. A value set explicitly under `sdkconfig_options` still takes precedence. Defaults to
+  `false`.
 
 **Built-in IDF Component Inclusion:**
 
@@ -779,6 +803,7 @@ esp32:
       disable_mbedtls_tls: true  # Removes TLS entirely when nothing uses it
       disable_mbedtls_tls_server: true  # Saves ~7 KB flash
       disable_mbedtls_tls_extras: true  # Saves ~10 KB flash
+      enable_mbedtls_tls13: false  # Set to true for servers that accept only TLS 1.3
 
       # C library options
       enable_full_printf: false  # Saves ~11 KB flash
