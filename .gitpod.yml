@@ -5,3 +5,153 @@ ports:
 tasks:
 - init: npm install
   command: npm run dev
+
+
+
+esphome:
+  name: NUME_varta_can_monitor
+  friendly_name: Monitor Baterie Varta
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+# Activeaza logarea pe serial (utile pentru a vedea cadrele CAN brute la nceput)
+logger:
+  level: DEBUG
+
+# Conexiune Home Assistant
+api:
+  encryption:
+    key: "ionuty@13S"
+
+ota:
+  - platform: esphome
+    password: "ionuty@13S"
+
+wifi:
+  ssid: "NUME_varta_can_monitor"
+  password: "ionuty@13S"
+
+# 1. Configurare magistrala SPI pentru ecranul TFT al placii ESP32-2432S028
+spi:
+  id: tft_spi
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+  miso_pin: GPIO12
+
+# Control lumina de fundal (Backlight) ecran CYD
+output:
+  - platform: ledc
+    pin: GPIO21
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Lumina Ecran Varta"
+    id: back_light
+    restore_mode: ALWAYS_ON
+
+# Fonturi pentru afi?are pe ecran (asigura-te ca ai un fi?ier roboto.ttf n folderul esphome/fonts/)
+font:
+  - file: "gfonts://Roboto"
+    id: font_titlu
+    size: 20
+  - file: "gfonts://Roboto"
+    id: font_mare
+    size: 32
+  - file: "gfonts://Roboto"
+    id: font_normal
+    size: 18
+
+# 2. Configurare Ecran 2.8" ILI9341 (ESP32-2432S028)
+display:
+  - platform: ili9xxx
+    model: ILI9341
+    spi_id: tft_spi
+    cs_pin: GPIO15
+    dc_pin: GPIO2
+    invert_colors: false
+    rotation: 90  # Mod Landscape (320x240)
+    lambda: |-
+      it.fill(Color::BLACK);
+      it.print(10, 10, id(font_titlu), Color(0, 200, 255), "VARTA EASY BLOCK");
+      it.line(10, 38, 310, 38, Color(100, 100, 100));
+
+      it.printf(10, 55, id(font_mare), Color::WHITE, "SoC: %.0f %%", id(varta_soc).state);
+      it.printf(10, 105, id(font_normal), Color(100, 255, 100), "Tensiune: %.2f V", id(varta_voltage).state);
+      it.printf(10, 135, id(font_normal), Color(255, 200, 100), "Curent:   %.2f A", id(varta_current).state);
+      it.printf(10, 165, id(font_normal), Color(255, 120, 120), "Temp:     %.1f C", id(varta_temp).state);
+
+# 3. Senzori care vor aparea ?i n Home Assistant
+sensor:
+  - platform: template
+    name: "Varta SoC"
+    id: varta_soc
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    icon: "mdi:battery-high"
+
+  - platform: template
+    name: "Varta Tensiune"
+    id: varta_voltage
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    device_class: voltage
+
+  - platform: template
+    name: "Varta Curent"
+    id: varta_current
+    unit_of_measurement: "A"
+    accuracy_decimals: 2
+    device_class: current
+
+  - platform: template
+    name: "Varta Temperatura"
+    id: varta_temp
+    unit_of_measurement:"C"
+    accuracy_decimals: 1
+    device_class: temperature
+
+# 4. Configurare CAN Bus (TWAI pe pinii liberi CN1: GPIO22 ?i GPIO27)
+canbus:
+  - platform: esp32_can
+    id: varta_can
+    tx_pin: GPIO22
+    rx_pin: GPIO27
+    can_id: 1
+    bit_rate: 250kbps  # Schimba n 125kbps sau 500kbps daca nu prime?ti date
+
+    on_frame:
+      # Exemplu TPDO1 (0x181 pentru Node ID 1) - Ajusteaza indicii x[0..7] conform tabelului PDO VARTA!
+      - can_id: 0x181
+        then:
+          - lambda: |-
+              // Afi?eaza pachetul brut n log-urile ESPHome pentru verificare
+              ESP_LOGD("VARTA_CAN", "ID 0x181: %02X %02X %02X %02X %02X %02X %02X %02X",
+                       x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]);
+
+              // Exemplu standard CANopen (Little Endian):
+              // Tensiune (ex: octe?ii 0-1 n mV sau 0.01V)
+              uint16_t raw_v = (x[1] << 8) | x[0];
+              id(varta_voltage).publish_state(raw_v * 0.01);
+
+              // Curent (ex: octe?ii 2-3 cu semn, n 0.1A)
+              int16_t raw_i = (int16_t)((x[3] << 8) | x[2]);
+              id(varta_current).publish_state(raw_i * 0.1);
+
+              // SoC (ex: octetul 4 n %)
+              id(varta_soc).publish_state(x[4]);
+
+      # Exemplu TPDO2 (0x281 pentru Node ID 1) - Temperaturi / Stari
+      - can_id: 0x281
+        then:
+          - lambda: |-
+              ESP_LOGD("VARTA_CAN", "ID 0x281: %02X %02X %02X %02X %02X %02X %02X %02X",
+                       x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]);
+              
+              // Exemplu Temperatura (ex: octetul 0 n C)
+              int8_t raw_t = (int8_t)x[0];
+              id(varta_temp).publish_state(raw_t);
