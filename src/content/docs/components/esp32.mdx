@@ -999,10 +999,15 @@ ESPHome can protect an ESP32 device on several fronts. These options are all con
   unreadable to anyone who reads the device's flash memory. The encryption key is created on the device itself
   the first time it boots, so no key material is stored in your configuration. For background, see the ESP-IDF
   [NVS encryption documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_encryption.html).
-  Contains the following option:
+  Contains the following options:
 
   - **key_id** (*Required*, integer): Which hardware key slot (`0`–`5`) the device uses to store its encryption
     key. Pick a slot that isn't used by anything else.
+
+  - **migrate_plaintext** (*Optional*, boolean): Keep the data the device saved before encryption was turned on,
+    such as Wi-Fi credentials and the API encryption key, so the device does not need to be set up again. The data
+    is moved into the encrypted storage on the first boot with encryption, so set it in the same update that turns
+    encryption on; it has no effect after that first boot. Defaults to `false`.
 
   This feature is available only on the following variants, which have the required hardware support:
 
@@ -1020,8 +1025,8 @@ ESPHome can protect an ESP32 device on several fronts. These options are all con
   > - The encryption key is written to the chip **permanently** (yes, **we mean permanently**) the first time the device
   >   boots and **cannot be changed or removed afterwards** — even if you erase and/or re-flash your ESP — so choose
   >   the `key_id` carefully. In most cases, this shouldn't be a problem — just pick a key slot and stick to it.
-  > - Turning encryption on (or off later) clears any previously saved preferences once, because the older data can no
-  >   longer be read.
+  > - Unless `migrate_plaintext` is set, turning encryption on clears any previously saved preferences once, because
+  >   the older data can no longer be read. Turning encryption off later always clears them once.
 
 ## IDF Components
 
