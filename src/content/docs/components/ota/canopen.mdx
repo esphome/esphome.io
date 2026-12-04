@@ -1,0 +1,71 @@
+---
+description: "Instructions for setting up firmware updates over CAN with the CiA 302-3 program download objects of a CANopen node."
+title: "CANopen OTA Updates"
+---
+import APIRef from '@components/APIRef.astro';
+
+The `canopen` OTA platform lets a host on the CAN bus update the firmware of a [CANopen](/components/canopen/) node,
+for devices with no network other than CAN. It uses the program download objects of CiA 302-3 in the node's object
+dictionary, so any CANopen tool that implements them can send the firmware.
+
+The node must be a CANopen node (a `canopen` component with a `node_id`). Nothing of this platform is compiled in
+without it.
+
+```yaml
+# Example configuration entry
+canopen:
+  - id: canopen_node
+    canbus_id: can_bus
+    node_id: 0x10
+    sdo_block_size: 16
+
+ota:
+  - platform: canopen
+```
+
+## Configuration variables
+
+- **canopen_id** (*Optional*, [ID](/guides/configuration-types#id)): The `canopen` component whose object dictionary
+  gets the program download objects. Required only with more than one `canopen` component.
+- **reboot** (*Optional*, boolean): Reboot into the new firmware once the host starts it. Defaults to `true`.
+- All [automations](/components/ota/#configuration-variables) supported by [OTA](/components/ota/). `on_progress` gives
+  no percentage: the node isn't told the size of the image.
+
+The firmware is sent with SDO block transfer, which this platform turns on. The block size is the `canopen`
+component's [`sdo_block_size`](/components/canopen/#configuration-variables), or `16` if it isn't set. Each block is
+sent back to back, so it must fit the node's CAN receive queue: see `sdo_block_size` for the limits of each CAN bus
+platform. A block size that loses frames makes the update much slower (each loss waits for the SDO timeout).
+
+## Object Dictionary
+
+| Index | Object | Access | Notes |
+|---|---|---|---|
+| `0x1F50:1` | Program data | write | the firmware image, a domain |
+| `0x1F51:1` | Program control | read/write | write `0` stop, `1` start, `3` clear; reads `0` stopped, `1` running, `3` cleared |
+| `0x1F56:1` | Program identification | read | CRC-32 of the received image, `0` until the whole image has arrived |
+| `0x1F57:1` | Flash status | read | bit 0: download in progress; bits 1-7: error; bits 16-23: ESPHome's OTA error code |
+
+Sub-index `0` of each object is the number of programs, `1`.
+
+## Update Sequence
+
+1. Write `0` (stop), then `3` (clear) to `0x1F51:1`. Clear starts the platform's OTA backend.
+2. Write the image to `0x1F50:1`, with SDO block download.
+3. Read `0x1F57:1`: `0` when the image was written without errors.
+4. Read `0x1F56:1` and compare it with the CRC-32 of the file (as Python's `zlib.crc32()`). The node doesn't know
+   the expected image, so this check is the host's.
+5. Write `1` (start) to `0x1F51:1`. The node finishes the update and reboots about two seconds later.
+
+If anything fails, write `0` (stop): the update is discarded. A new download after an interrupted one needs stop and
+clear again. The application keeps running during the whole update, in any NMT state.
+
+The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
+ESP8266), uncompressed.
+
+[can2mqtt](https://github.com/mrk-its/can2mqtt) implements this sequence, with the update offered in Home Assistant.
+
+## See Also
+
+- [CANopen](/components/canopen/)
+- [OTA Updates](/components/ota/)
+- <APIRef text="program_download.h" path="canopen/ota/program_download.h" />
