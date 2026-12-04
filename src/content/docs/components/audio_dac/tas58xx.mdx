@@ -69,8 +69,8 @@ audio_dac:
   registers are read. Defaults to `1s`.
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the
   amplifier is connected to.
-- **raw_biquads** (*Optional*, list): Biquad filters loaded into the equalizer of the amplifier's DSP. See
-  [Raw Biquads](#raw-biquads).
+- **raw_biquads** (*Optional*, list): Biquad filters loaded into the equalizer of the amplifier's DSP. Only available
+  on ESP32. See [Raw Biquads](#raw-biquads).
 - All other options from [Audio DAC](/components/audio_dac/#config-audio_dac).
 
 The volume is mapped linearly in dB between `volume_min_db` and `volume_max_db`, in `0.5dB` steps. A volume of 0%
@@ -135,8 +135,8 @@ left channel is output: `both` only applies to the left channel and `right` fail
 
 The filters are written when audio first starts, after the mixer is written. Until every filter has been written the
 amplifier is muted, so the speakers never play without their filters. An unmute before then takes effect once the
-filters are written. If a write fails, the output stays muted, the component shows a warning status and logs a
-warning, and the write is retried every `update_interval`.
+filters are written. If writing the mixer or a filter fails, the output stays muted, the component shows a warning
+status and logs a warning, and the write is retried every `update_interval`.
 
 > [!TIP]
 > Set the I²C bus to `frequency: 400kHz`. At the default frequency writing the filters takes significantly
