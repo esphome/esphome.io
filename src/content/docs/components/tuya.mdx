@@ -312,7 +312,8 @@ and a warning is logged. The action is done when the frame is queued: values of 
 acknowledge, or that a restart of the MCU drops, are not sent again and only a warning is logged. `on_error` runs
 when the values, or some of them, are not taken; the actions after `tuya.send_weather` run in both cases. Nothing is
 sent before the MCU has enabled the weather service. A value the MCU did not ask for is skipped with a warning,
-which is not an error. In `on_weather_request` a value given twice keeps its first value and a warning is logged;
+which is not an error. In `on_weather_request` a value given twice keeps its first value, a warning is logged
+and `on_error` runs;
 a string over 99 bytes is not kept, so a value given after it or a configured source of that value is sent.
 The action also works without a `weather` block. A value from a lambda is always sent, so check for NaN before the
 action:
@@ -336,7 +337,9 @@ Configuration variables:
 - **on_error** (*Optional*, [Automation](/automations)): Actions to run when the values are not taken: the MCU
   has not enabled the service, values sent before still wait for the MCU, or no value fits. It also runs when a
   part of the values is sent and a value is left out because it is too long or the frame is full; in
-  `on_weather_request` for a string over 99 bytes and for more than 128 values, not for a full frame.
+  `on_weather_request` for a string over 99 bytes, a value given twice and more than 128 values, not for a full
+  frame. It covers what is known when the action returns: values lost later, because the MCU does not acknowledge
+  the frame or restarts, only log a warning.
 - **forecast** (*Optional*, list): The values of the forecast days, as in [`weather`](#tuya-weather).
 - Any value of the [table](#tuya-weather) (*Optional*, [templatable](/automations/templates)): An integer for the
   values sent as integer, a string for the others, `wind_speed` included (`"2.7"`). At least one value is
