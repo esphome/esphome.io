@@ -289,6 +289,32 @@ Only one installer operation can be outstanding. Additional requests are refused
 unverified writes report unknown values and log the failure. Installer values are not polled periodically, so changes
 made through another controller may not appear until the next installer transaction.
 
+### Querying Installer Settings
+
+Add an optional `query_params` button to read the current installer settings without changing any installer function.
+The button requires installer number entities configured on the same Mitsubishi CN105 hub.
+Use it to refresh values after changes made through another controller, or to recover unknown values after a failed
+transaction without rebooting or requesting another installer write.
+
+```yaml
+button:
+  - platform: mitsubishi_cn105
+    mitsubishi_cn105_id: hp
+    query_params:
+      name: "Query Installer Settings"
+```
+
+- **mitsubishi_cn105_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Mitsubishi CN105 hub to use.
+- **query_params** (**Required**, [Button](/components/button/)): Reads both installer pages and updates configured
+  installer numbers. Supports all standard button options and defaults to the `diagnostic` entity category.
+
+The button uses the same climate snapshot and restoration as other installer reads: it can stop the unit, and normal
+climate commands may be sent afterward to restore operation. A press is refused and logged if climate status is not
+initialized, an installer transaction is pending, or the previous transaction still needs climate reconciliation.
+
+The button does not introduce automatic installer rereads or write retries.
+If an installer transaction fails, use the query button to read the current settings again.
+
 ## `vane.on_state` Trigger
 
 The `vane.on_state` trigger runs whenever the Mitsubishi CN105 hub publishes a vane state. This includes updates
