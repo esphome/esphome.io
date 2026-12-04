@@ -123,11 +123,11 @@ Configuration variables for each entry:
 - **words** (*Optional*, list of 5 integers): The five 32-bit words in 5.27 fixed point as the TI tuning software
   exports them, written unchanged.
 - **channel** (*Optional*, enum): The channel a raw biquad applies to: `left`, `right` or `both`. Defaults to `both`.
-  A filter that boosts any frequency (by more than `0.1dB`) must set **channel**, otherwise validation fails: a boost
+  A filter that boosts any frequency (by more than `0.1dB`) must set `channel`, otherwise validation fails: a boost
   meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
 
-Each entry has exactly one of `coefficients` or `words`. The filters must be designed for a 96 kHz sample rate, the rate
-of the DSP whatever the input audio sample rate. A filter that is not stable, for example one with the textbook signs
+Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
+rate, regardless of the input audio sample rate. A filter that is not stable, for example one with the textbook signs
 for a1 and a2, or one with b0, b1 and b2 all zero, fails validation.
 
 The biquads of each channel are filled in the order listed, up to 15 per channel. With `dac_mode: pbtl` only the
