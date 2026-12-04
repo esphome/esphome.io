@@ -251,9 +251,11 @@ The component follows the serial timing of the original Tuya module firmware:
   reply, gives the entities of its datapoint the last value the MCU reported, as a write dropped by a full queue does. A report of either kind
   (`0x07` or `0x22`) that holds the written datapoint is the reply to a datapoint write.
 - A datapoint write that still waits behind another command is replaced by a newer write of the same datapoint, so
-  a slow MCU gets the last value. Raw and string values are all sent. With 32 commands waiting a further datapoint
+  a slow MCU gets the last value. Raw and string values and forced writes, such as the open, stop and close
+  commands of a cover, are all sent in their order. With 32 commands waiting a further datapoint
   write is dropped, the log shows `Datapoint ... command dropped` and the entities of that datapoint get the last
-  value the MCU reported again, without running `on_datapoint_update`. Before the MCU has reported the datapoint, or
+  value the MCU reported again, without running `on_datapoint_update`. A fan or select with `optimistic: true`
+  keeps its own value. Before the MCU has reported the datapoint, or
   when it is in `ignore_mcu_update_on_datapoints`, a warning says that its entities keep the value that was not sent.
 - Heartbeats and the acknowledgements of `datapoint_ack` go out ahead of the commands that wait. At most 64
   acknowledgements wait; a report beyond that is not acknowledged and the log shows `report not acknowledged` once.
