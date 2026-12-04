@@ -250,8 +250,8 @@ The component follows the serial timing of the original Tuya module firmware:
   `Datapoint command got no report from the MCU, dropped, datapoints queried`: a datapoint query (`0x08`), sent
   once, then brings the entities to the state the MCU reports. After three unanswered queries in a row a warning is
   logged and a query follows once in 10 minutes at most, until a query is answered or the MCU restarts. A write
-  dropped without a query gives the entities of its datapoint the last value the MCU reported, as a write dropped by
-  a full queue does. A report of either kind (`0x07` or `0x22`) that holds the written datapoint is the reply to a
+  dropped without a query, or one whose query gets no reply, gives the entities of its datapoint the last value the
+  MCU reported, as a write dropped by a full queue does. A report of either kind (`0x07` or `0x22`) that holds the written datapoint is the reply to a
   datapoint write.
 - A datapoint write that still waits behind another command is replaced by a newer write of the same datapoint, so
   a slow MCU gets the last value. Raw and string values are all sent. With 32 commands waiting a further datapoint
