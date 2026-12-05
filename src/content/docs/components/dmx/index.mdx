@@ -245,9 +245,79 @@ light:
 
 Replace `GPIOXX` with the UART pins connected to your RS485 transceiver.
 
+## DMX Number
+
+The DMX Number platform exposes individual DMX output channels as ESPHome Number entities.
+
+Each configured channel can be controlled independently. The Number value represents the DMX slot value, from 0 to 255.
+
+### Configuration variables
+
+- **`channels`** (*Required*, list): List of DMX channels to expose.
+  - **`channel`** (*Required*, integer): DMX channel address, from 1 to 512.
+  - **`name`** (*Optional*, string): Name of the Number entity.
+- **`dmx_id`** (*Optional*, ID): The DMX component to use. If omitted, the available DMX component is selected automatically.
+
+### Example
+
+```yaml
+number:
+  - platform: dmx
+    dmx_id: dmx_bus
+    channels:
+      - channel: 1
+        name: "DMX Channel 1"
+      - channel: 2
+        name: "DMX Channel 2"
+```
+
+The configured channels are available as Number entities in ESPHome and Home Assistant.
+
+## DMX Output
+
+The DMX Output platform exposes a DMX channel as a Float Output.
+
+The output accepts values from 0.0 to 1.0. With the default power scaling, these values are mapped to DMX slot values from 0 to 255.
+
+### Configuration variables
+
+- **`id`** (*Required*, ID): The ID of the output.
+- **`channel`** (*Required*, integer): DMX channel address, from 1 to 512.
+- **`dmx_id`** (*Optional*, ID): The DMX component to use. If omitted, the available DMX component is selected automatically.
+- **`inverted`** (*Optional*, boolean): Invert the output value.
+- **`min_power`** (*Optional*, percentage): Minimum output power.
+- **`max_power`** (*Optional*, percentage): Maximum output power.
+- **`zero_means_zero`** (*Optional*, boolean): Make zero output correspond to zero power. Defaults to `false`.
+- **`power_supply`** (*Optional*, ID): Power supply switch associated with the output.
+
+### Example
+
+```yaml
+output:
+  - platform: dmx
+    id: dmx_output
+    dmx_id: dmx_bus
+    channel: 1
+```
+
+The output can be used by other ESPHome components that accept a Float Output.
+
 ## DMX lights
 
-The following light types are supported:
+The DMX Light platform provides dimmer, RGB and RGBW light entities.
+
+The `first_channel` option specifies the first DMX channel used by the light. RGB and RGBW lights use consecutive channels starting at that address.
+
+### Configuration variables
+
+- **`first_channel`** (*Required*, integer): First DMX channel used by the light, from 1 to 512.
+- **`type`** (*Optional*, string): Light type. Supported values are `dimmer`, `rgb` and `rgbw`. Defaults to `dimmer`.
+- **`dmx_id`** (*Optional*, ID): The DMX component to use. If omitted, the available DMX component is selected automatically.
+- **`name`** (*Optional*, string): Name of the light entity.
+
+Standard ESPHome Light configuration options are also available.
+
+### Channel usage
 
 | Type | Channels used |
 | --- | ---: |
@@ -255,11 +325,36 @@ The following light types are supported:
 | `rgb` | 3 |
 | `rgbw` | 4 |
 
-`first_channel` specifies the first DMX channel used by the light. RGB and RGBW lights use consecutive channels starting at that address.
+For example, an RGB light starting at channel 10 uses channels 10, 11 and 12. An RGBW light starting at channel 20 uses channels 20, 21, 22 and 23.
+
+### Example
+
+```yaml
+light:
+  - platform: dmx
+    name: "DMX Dimmer"
+    dmx_id: dmx_bus
+    first_channel: 1
+    type: dimmer
+
+  - platform: dmx
+    name: "DMX RGB"
+    dmx_id: dmx_bus
+    first_channel: 10
+    type: rgb
+
+  - platform: dmx
+    name: "DMX RGBW"
+    dmx_id: dmx_bus
+    first_channel: 20
+    type: rgbw
+```
 
 ## RDM responder
 
-When the component is in RX mode, it can act as an RDM responder. The responder is enabled by default and can be disabled with:
+When the component is in RX mode, it can act as an RDM responder.
+
+The responder is enabled by default in RX mode. It can be disabled with `rdm: false`.
 
 ```yaml
 dmx:
@@ -272,23 +367,36 @@ The RDM responder supports standard RDM discovery and standard parameters provid
 
 In addition, the component exposes custom manufacturer-specific RDM parameters for registered RX sensors.
 
+This component operates as an RDM responder, not as an RDM controller.
+
 ### Custom sensor parameters
 
-Each registered RX sensor receives its own custom RDM parameter. The parameter index follows the sensor registration order.
+The component exposes custom RDM parameters for registered RX sensors.
 
-The parameter value represents the sensor's DMX channel address as a two-byte unsigned big-endian value.
+The parameter index follows the sensor registration order. The parameter value represents the sensor's DMX channel address as a two-byte unsigned big-endian value.
+
+The intended behavior is:
 
 - Fixed-channel sensors support RDM GET requests.
 - Dynamically selectable sensors support RDM GET and SET requests.
 - A successful SET updates the associated ESPHome Number entity through the normal ESPHome control path.
-- The Number entity remains the source of truth for the selected channel.
-- Channel addresses must be in the range 1–512. Out-of-range SET requests are rejected.
+- The Number entity is used to represent the selected channel.
+- Channel addresses must be in the range 1–512.
 
-The standard RDM `DMX_START_ADDRESS` parameter is separate from these sensor parameters. Changing it does not change the channel selection of the first dynamic sensor.
+The standard RDM `DMX_START_ADDRESS` parameter is separate from these sensor parameters. It does not represent the channel selection of an individual dynamic sensor.
 
 TX output entities, including DMX Numbers and Lights, are not exposed as custom RDM parameters.
 
-This component operates as an RDM responder, not as an RDM controller.
+**Implementation note:** RDM SET handling, parameter registration and synchronization are still subject to the outstanding implementation review in [esphome/esphome#23522](https://github.com/esphome/esphome/pull/23522). Validate these behaviors against the final merged implementation before publishing this section as definitive.
+
+## Operating modes
+
+The DMX component supports two operating modes:
+
+- **RX:** Receives DMX data and makes configured channels available through sensors. RDM responder functionality is available in this mode.
+- **TX:** Transmits DMX frames and allows configured Number, Output and Light entities to control DMX channels.
+
+The component should be configured for the mode required by the application.
 
 ## Wiring
 
