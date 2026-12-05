@@ -36,6 +36,15 @@ component's [`sdo_block_size`](/components/canopen/#configuration-variables), or
 sent back to back, so it must fit the node's CAN receive queue: see `sdo_block_size` for the limits of each CAN bus
 platform. A block size that loses frames makes the update much slower (each loss waits for the SDO timeout).
 
+## Security
+
+CANopen has no authentication: any device on the CAN bus can write the program download objects, and so install
+firmware on the node. The [native OTA](/components/ota/esphome/)'s `password` doesn't apply to this platform, and the
+CRC-32 only detects a damaged image. Use it only on a CAN bus where every connected device is trusted.
+
+On ESP32, [`signed_ota_verification`](/components/esp32/#signed-ota-verification) makes the node refuse any image not
+signed with a trusted key, whichever OTA method sends it, CAN included.
+
 ## Object Dictionary
 
 | Index | Object | Access | Notes |
