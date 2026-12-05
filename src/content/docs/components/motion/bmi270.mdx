@@ -57,9 +57,14 @@ sensor:
 
 - **address** (*Optional*, int): Manually specify the I²C address of the sensor. Defaults to `0x68`.
   The BMI270 supports `0x68` (SDO to GND) and `0x69` (SDO to VDDIO).
-- **power_save_enabled** (*Optional*, boolean): Enables the advanced power-save mode, which reduces current draw between sensor reads. Defaults to `False`.
-- **fifo_self_wakeup** (*Optional*, boolean): Enables the FIFO self-wakeup feature, which wakes the sensor from advanced power-save mode when its data FIFO fills. Defaults to `True`.
-- **use_legacy_config** (*Optional*, boolean): Selects the legacy configuration blob and feature set. Some advanced features (e.g. `single_tap`) require it to be `True`. Defaults to `False`.
+- **power_save_enabled** (*Optional*, boolean): Enables the advanced power-save mode, which reduces current draw between sensor reads. Defaults to `false`.
+- **fifo_self_wakeup** (*Optional*, boolean): Enables the FIFO self-wakeup feature, which wakes the sensor from advanced power-save mode when its data FIFO fills. Defaults to `true`.
+- **use_legacy_config** (*Optional*, boolean): Selects the configuration blob (the firmware image ESPHome uploads to
+  the chip at power-on) and its feature set: `true` for the legacy config blob, `false` for the non-legacy config-blob.
+  Some advanced features (e.g. `single_tap`) require the legacy config.
+  Each config version in the firmware costs one 8 KB blob of flash, no matter how many BMI270 instances use
+  it: several sensors on the same config version share one copy. A build that mixes legacy and non-legacy instances includes both blobs, 16 KB total.
+  Defaults to `false`.
 - **accelerometer_range** (*Optional*, string): The full-scale range of the accelerometer. One of
   `2G`, `4G`, `8G`, `16G`. Defaults to `4G`.
 - **accelerometer_odr** (*Optional*, string): The output data rate of the accelerometer. One of
@@ -75,23 +80,23 @@ sensor:
 
 ### (Any config) Advanced Features
 - **any_motion_threshold** (*Optional*, int): The minimum acceleration value that counts as movement. Values below this threshold indicate stillness.
-  Defaults to: `83`.
+  Defaults to `83`.
   The unit is milligravity.
   Range: 0-1000.
 - **any_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long acceleration must exceed **any_motion_threshold** before the any_motion binary sensor turns on. Prevents brief bumps or taps from triggering it.
-  Defaults to: `100ms`.
+  Defaults to `100ms`.
   Must be a multiple of `20ms`.
   Range: 0-163820ms.
 - **no_motion_threshold** (*Optional*, int): The maximum acceleration value that the chip still considers stillness. Values above this threshold indicate movement.
-  Defaults to: `70`.
+  Defaults to `70`.
   The unit is milligravity.
   Range: 0-1000.
 - **no_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long acceleration must stay below **no_motion_threshold** before the no_motion binary sensor turns on. Prevents brief bumps or taps from triggering it.
-  Defaults to: `100ms`.
+  Defaults to `100ms`.
   Must be a multiple of `20ms`.
   Range: 0-163820ms.
 - **significant_motion_duration** (*Optional*, [Time](/guides/configuration-types#time)): How long sustained movement must last before the significant_motion binary sensor turns on. This feature uses a fixed, non-configurable, threshold value.
-  Defaults to: `5000ms`.
+  Defaults to `5000ms`.
   Must be a multiple of `20ms`.
   Range: 0-163820ms.
 
@@ -105,28 +110,28 @@ sensor:
   > [!NOTE]: `tap` is only available with BMI270's legacy config (`use_legacy_config: true`).
 - **pin1_level** (*Optional*, string): Valid values: `ACTIVE_LOW` | `ACTIVE_HIGH`. Default: `ACTIVE_LOW`.
 - **pin1_output_mode** (*Optional*, string): Valid values: `PUSH_PULL` | `OPEN_DRAIN`. Default: `PUSH_PULL`.
-- **pin1_output_enabled** (*Optional*, bool): Enable or disable the pin1 output. Defaults to `false`.
-- **pin1_input_enabled** (*Optional*, bool): Enable or disable the pin1 input. Defaults to `false`.
+- **pin1_output_enabled** (*Optional*, boolean): Enable or disable the pin1 output. Defaults to `false`.
+- **pin1_input_enabled** (*Optional*, boolean): Enable or disable the pin1 input. Defaults to `false`.
 - **pin2_level** (*Optional*, string): Valid values: `ACTIVE_LOW` | `ACTIVE_HIGH`. Default: `ACTIVE_LOW`.
 - **pin2_output_mode** (*Optional*, string): Valid values: `PUSH_PULL` | `OPEN_DRAIN`. Default: `PUSH_PULL`.
-- **pin2_output_enabled** (*Optional*, bool): Enable or disable the pin2 output. Defaults to `false`.
-- **pin2_input_enabled** (*Optional*, bool): Enable or disable the pin2 input. Defaults to `false`.
+- **pin2_output_enabled** (*Optional*, boolean): Enable or disable the pin2 output. Defaults to `false`.
+- **pin2_input_enabled** (*Optional*, boolean): Enable or disable the pin2 input. Defaults to `false`.
 
 ### (Legacy config only) Advanced Features
 - **tap_threshold** (*Optional*, int): The minimum force that counts as a tap gesture.
-  Defaults to: `9`.
+  Defaults to `9`.
   Each unit equals 78.125 milligravity.
   Recommended range per the datasheet: 0-15.
   Range: 0-65535.
 - **max_delay_between_taps** (*Optional*, [Time](/guides/configuration-types#time)): Maximum time after the first tap within which subsequent taps must occur for a double-tap or triple-tap event.
-  Defaults to: `650ms`.
+  Defaults to `650ms`.
 - **min_delay_between_taps** (*Optional*, [Time](/guides/configuration-types#time)): Minimum quiet time between separate tap gestures.
-  Defaults to: `400ms`.
+  Defaults to `400ms`.
 - **multi_tap_debounce** (*Optional*, boolean): When enabled, waits for `max_delay_between_taps` before reporting a tap gesture. When disabled, reports the tap immediately but may report multiple gestures within `max_delay_between_taps`.
-  Defaults to: `False`.
+  Defaults to `false`.
 - **tap_axis** (*Optional*, string): The axis to monitor for tap events.
   One of `X`, `Y`, `Z`.
-  Defaults to: `Z`.
+  Defaults to `Z`.
 
 - All other options from [Motion](/components/motion).
 
