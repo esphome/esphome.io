@@ -69,6 +69,8 @@ audio_dac:
   registers are read. Defaults to `1s`.
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the
   amplifier is connected to.
+- **raw_biquads** (*Optional*, list): Biquad filters loaded into the equalizer of the amplifier's DSP. Only available
+  on ESP32. See [Raw Biquads](#raw-biquads).
 - All other options from [Audio DAC](/components/audio_dac/#config-audio_dac).
 
 The volume is mapped linearly in dB between `volume_min_db` and `volume_max_db`, in `0.5dB` steps. A volume of 0%
@@ -97,6 +99,48 @@ reporting faults afterwards.
 > [!IMPORTANT]
 > DC and over current faults are not cleared automatically. After one of these faults the output stays off until
 > `tas58xx.activate` is called or the amplifier is power cycled. Fix the cause of the fault first.
+
+### Raw Biquads
+
+The DSP of the TAS5805M and TAS5825M has 15 biquad filters per channel. `raw_biquads` loads filter coefficients
+designed elsewhere into these biquads.
+
+```yaml
+audio_dac:
+  - platform: tas58xx
+    model: tas5805m
+    id: amp
+    raw_biquads:
+      - coefficients: [0.99980853, -1.99894535, 0.99915382, 1.99894535, -0.99896235]
+      - words: [0x07FB2FA0, 0xF00E1A3C, 0x07F6BBBD, 0x0FF1E5C4, 0xF80E14A4]
+        channel: left
+```
+
+Configuration variables for each entry:
+
+- **coefficients** (*Optional*, list of 5 floats): b0, b1, b2, a1 and a2, normalized so that a0 is 1, with a1 and a2
+  in the TI sign convention (negative of the textbook form). Each value must be between `-16` and `16`.
+- **words** (*Optional*, list of 5 integers): The five 32-bit words in 5.27 fixed point as the TI tuning software
+  exports them, written unchanged.
+- **channel** (*Optional*, enum): The channel a raw biquad applies to: `left`, `right` or `both`. Defaults to `both`.
+  A filter that boosts any frequency (by more than `0.1dB`) must set `channel`, otherwise validation fails: a boost
+  meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
+
+Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
+rate, regardless of the input audio sample rate. A filter that is not stable, for example one with the textbook signs
+for a1 and a2, or one with b0, b1 and b2 all zero, fails validation.
+
+The biquads of each channel are filled in the order listed, up to 15 per channel. With `dac_mode: pbtl` only the
+left channel is output: `both` only applies to the left channel and `right` fails validation.
+
+The filters are written when audio first starts, after the mixer is written. Until every filter has been written the
+amplifier is muted, so the speakers never play without their filters. An unmute before then takes effect once the
+filters are written. If writing the mixer or a filter fails, the output stays muted, the component shows a warning
+status and logs a warning, and the write is retried every `update_interval`.
+
+> [!TIP]
+> Set the I²C bus to `frequency: 400kHz`. At the default frequency writing the filters takes significantly
+> longer: at 400 kHz, 30 biquads take about 95 ms.
 
 ## Automations
 
@@ -254,6 +298,21 @@ speaker:
     dac_type: external
     channel: stereo
     audio_dac: amp
+```
+
+### Raw Biquads From the TI Tuning Software
+
+A `-4dB` cut at 63 Hz on both speakers and a boost of about `+3dB` at 630 Hz on the left speaker only:
+
+```yaml
+audio_dac:
+  - platform: tas58xx
+    model: tas5805m
+    id: amp
+    raw_biquads:
+      - coefficients: [0.99980853, -1.99894535, 0.99915382, 1.99894535, -0.99896235]
+      - coefficients: [1.00563275, -1.97418004, 0.97022009, 1.97418004, -0.97585284]
+        channel: left
 ```
 
 ### Single Speaker (PBTL)
