@@ -8,8 +8,9 @@ The `canopen` OTA platform lets a host on the CAN bus update the firmware of a [
 for devices with no network other than CAN. It uses the program download objects of CiA 302-3 in the node's object
 dictionary, so any CANopen tool that implements them can send the firmware.
 
-The node must be a CANopen node (a `canopen` component with a `node_id`). Nothing of this platform is compiled in
-without it.
+The node must be a CANopen node (a `canopen` component with a `node_id`), with at most one `canopen` OTA entry per
+`canopen` component. It works on the platforms with an OTA backend (ESP32, ESP8266, RP2040 / RP2350, BK72xx, LN882x,
+RTL87xx), as the [native OTA](/components/ota/esphome/) does. Nothing of this platform is compiled in without it.
 
 ```yaml
 # Example configuration entry
@@ -27,7 +28,6 @@ ota:
 
 - **canopen_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `canopen` component whose object dictionary
   gets the program download objects. Required only with more than one `canopen` component.
-- **reboot** (*Optional*, boolean): Reboot into the new firmware once the host starts it. Defaults to `true`.
 - All [automations](/components/ota/#configuration-variables) supported by [OTA](/components/ota/). `on_progress` gives
   no percentage: the node isn't told the size of the image.
 
@@ -57,7 +57,8 @@ Sub-index `0` of each object is the number of programs, `1`.
 5. Write `1` (start) to `0x1F51:1`. The node finishes the update and reboots about two seconds later.
 
 If anything fails, write `0` (stop): the update is discarded. A new download after an interrupted one needs stop and
-clear again. The application keeps running during the whole update, in any NMT state.
+clear again. An update without a write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, so a host that went
+away doesn't keep the node busy. The application keeps running during the whole update, in any NMT state.
 
 The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
 ESP8266), uncompressed.
