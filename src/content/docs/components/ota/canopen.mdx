@@ -70,7 +70,8 @@ clear again. An update without a write to `0x1F50` or `0x1F51` for 60 seconds is
 away doesn't keep the node busy. The application keeps running during the whole update, in any NMT state.
 
 The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
-ESP8266), uncompressed.
+ESP8266), uncompressed: a gzip file (`.bin.gz`) is refused at its first byte, with "data format unknown" in
+`0x1F57`.
 
 [can2mqtt](https://github.com/mrk-its/can2mqtt) implements this sequence, with the update offered in Home Assistant.
 
