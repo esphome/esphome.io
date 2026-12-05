@@ -9,8 +9,9 @@ for devices with no network other than CAN. It uses the program download objects
 dictionary, so any CANopen tool that implements them can send the firmware.
 
 The node must be a CANopen node (a `canopen` component with a `node_id`), with at most one `canopen` OTA entry per
-`canopen` component. It works on the platforms with an OTA backend (ESP32, ESP8266, RP2040 / RP2350, BK72xx, LN882x,
-RTL87xx), as the [native OTA](/components/ota/esphome/) does. Nothing of this platform is compiled in without it.
+`canopen` component. It works on the platforms with an OTA backend (ESP32, ESP8266, RP2040 / RP2350, BK72xx,
+RTL87xx), as the [native OTA](/components/ota/esphome/) does, except LN882x: there a reset during the update would
+install the image before the host has checked it. Nothing of this platform is compiled in without it.
 
 ```yaml
 # Example configuration entry
