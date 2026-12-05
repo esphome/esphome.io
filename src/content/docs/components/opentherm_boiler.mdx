@@ -1,0 +1,150 @@
+---
+description: "Instructions for setting up the OpenTherm Boiler component."
+title: "OpenTherm Boiler"
+params:
+  seo:
+    description: Instructions for setting up the OpenTherm Boiler component.
+    image: opentherm.png
+---
+
+import { Image } from 'astro:assets';
+
+The `opentherm_boiler` component emulates the boiler side of the [OpenTherm](/components/opentherm/) protocol, so
+that a thermostat or gateway talking OpenTherm sees a working boiler. This is useful for testing an OpenTherm
+thermostat or gateway, or for building a device that stands in for a boiler without the real hardware. The component
+is only supported on ESP32.
+
+<Image src="/images/opentherm.png" width={200} height={105} layout="constrained" alt="" />
+
+> [!NOTE]
+> This component acts only as an OpenTherm boiler and not as a thermostat or gateway. It answers the *Status*, *CH
+> setpoint* and *relative modulation level* messages; any other request receives an *unknown data id* response.
+
+Since OpenTherm doesn't operate in a standard voltage range, special hardware is required. See
+[OpenTherm](/components/opentherm/) for a list of adapters.
+
+## Hub
+
+```yaml
+opentherm_boiler:
+  in_pin: GPIOXX
+  out_pin: GPIOXX
+```
+
+### Configuration variables
+
+- **in_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin of the OpenTherm hardware bridge which
+  is usually labeled `out` on the board.
+
+- **out_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin of the OpenTherm hardware bridge
+  which is usually labeled `in` on the board.
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+## Switch
+
+Switches are available to allow toggling the status flags reported in the boiler's *Status* response:
+
+- `fault`: Fault indication
+- `ch_active`: Central Heating active
+- `dhw_active`: Domestic Hot Water active
+- `flame_active`: Flame on
+
+```yaml
+switch:
+  - platform: opentherm_boiler
+    fault:
+      name: "Boiler Fault"
+    ch_active:
+      name: "Boiler CH active"
+    dhw_active:
+      name: "Boiler DHW active"
+    flame_active:
+      name: "Boiler Flame active"
+```
+
+### Configuration variables
+
+- All options from [Switch](/components/switch/#config-switch).
+- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  `opentherm_boiler` hub.
+
+## Sensor
+
+- `ch_setpoint`: The CH setpoint temperature received from the thermostat (°C).
+
+```yaml
+sensor:
+  - platform: opentherm_boiler
+    ch_setpoint:
+      name: "Boiler CH setpoint"
+```
+
+### Configuration variables
+
+- All options from [Sensor](/components/sensor/).
+- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  `opentherm_boiler` hub.
+
+## Number
+
+Numbers let you configure values reported by the emulated boiler, or simulate a thermostat writing the CH setpoint
+without an OpenTherm bus connected:
+
+- `relative_modulation_level`: Sets the relative modulation level (%) the emulated boiler reports when the
+  thermostat reads it.
+- `ch_setpoint`: Simulates a thermostat writing the CH setpoint (°C), so the `ch_setpoint` sensor above can be
+  exercised without a real OpenTherm thermostat.
+
+```yaml
+number:
+  - platform: opentherm_boiler
+    relative_modulation_level:
+      name: "Boiler Relative modulation level"
+    ch_setpoint:
+      name: "Boiler CH setpoint (simulated)"
+```
+
+### Configuration variables
+
+- All options from [Number](/components/number/).
+- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  `opentherm_boiler` hub.
+
+## Example
+
+```yaml
+opentherm_boiler:
+  in_pin: GPIOXX
+  out_pin: GPIOXX
+
+sensor:
+  - platform: opentherm_boiler
+    ch_setpoint:
+      name: "Boiler CH setpoint"
+
+number:
+  - platform: opentherm_boiler
+    relative_modulation_level:
+      name: "Boiler Relative modulation level"
+    ch_setpoint:
+      name: "Boiler CH setpoint (simulated)"
+
+switch:
+  - platform: opentherm_boiler
+    fault:
+      name: "Boiler Fault"
+    ch_active:
+      name: "Boiler CH active"
+    dhw_active:
+      name: "Boiler DHW active"
+    flame_active:
+      name: "Boiler Flame active"
+```
+
+## See Also
+
+- [OpenTherm](/components/opentherm/)
+- [Switch Component](/components/switch/)
+- [Sensor Component](/components/sensor/)
+- [Number Component](/components/number/)
