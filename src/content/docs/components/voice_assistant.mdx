@@ -176,7 +176,14 @@ Call `voice_assistant.stop` to stop the cycle.
 
 ### `voice_assistant.stop` Action
 
-Stop listening for voice commands.
+Stop listening for voice commands. While the microphone is streaming to Home Assistant, the audio stream ends and Home
+Assistant answers what it has heard, as it does when silence detection ends a command. Before the stream starts, or
+before Home Assistant accepts a wake word heard on the device, the run is cancelled. While the answer is playing, it is
+stopped.
+
+### `voice_assistant.cancel` Action
+
+Stop the run and discard the voice command, without an answer. Also stops a response that is playing.
 
 ## Conditions
 
@@ -275,7 +282,9 @@ voice_assistant:
 
 ## Push to Talk
 
-Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/).
+Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/). Home Assistant answers
+what was said while the button was held. A press released before the audio reaches Home Assistant is cancelled. Use
+`voice_assistant.cancel` to discard a command instead.
 
 ```yaml
 voice_assistant:
@@ -292,6 +301,7 @@ binary_sensor:
       - voice_assistant.start:
           silence_detection: false
     on_release:
+      # Home Assistant answers what was said while the button was held
       - voice_assistant.stop:
 ```
 
