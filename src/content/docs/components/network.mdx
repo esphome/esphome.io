@@ -42,6 +42,9 @@ network:
   Each list entry names one of the supported interface types (`ethernet`, `modem` or `wifi`); the first entry is
   the most preferred. When given, it must list every configured interface. Required when both `ethernet:` and
   `wifi:` are configured. See [Multi-Interface Support](#multi-interface-support).
+- **check** (*Optional*): Checks that a connected interface really carries traffic, and moves the default route
+  away from one that does not. Only supported on the ESP32 family of devices, with at least two interfaces in
+  `priority`. See [Traffic Check](#traffic-check).
 
 ## IPv6-Only Networks
 
@@ -174,6 +177,66 @@ traffic, and listing `modem` first makes the modem the preferred interface.
 > [!NOTE]
 > WiFi and Ethernet may be used together only on the ESP32 family of devices, and only with a `priority` list.
 > Without one, behavior is unchanged from earlier ESPHome releases and only one of the two may be configured.
+
+### Traffic Check
+
+The priority list only looks at whether an interface is connected. An interface can be connected and have an
+address while nothing passes behind it, for example when the router has lost its own internet connection. The
+`check` option sends ping (ICMP echo) requests through the interfaces to addresses you choose, and moves the
+default route away from an interface that stops answering.
+
+```yaml
+network:
+  priority:
+    - wifi
+    - modem
+  check:
+    targets:
+      - 1.1.1.1
+      - 8.8.8.8
+```
+
+Each checked interface runs its own rounds: the first as soon as the interface is checked, then one every
+`interval`. A round sends one request to each target through that interface, whichever interface holds the default
+route at the time, and passes when any target answers within `timeout`. After `failures` failed rounds in a row the
+interface counts as not carrying traffic, and the default route moves to the next connected interface in the list.
+After `successes` passed rounds in a row it counts as working again, and the route moves back.
+
+An interface is only checked when a connected interface ranks below it, so that there is somewhere to move to. The
+last connected interface in the list is never checked: a cellular fallback at the end of the list costs no ping
+traffic, neither while it waits nor while it carries the traffic. It also means that this interface takes the route
+whenever every interface above it has stopped answering, whether or not it carries traffic itself. A result is kept
+until new rounds change it: an interface that stopped answering and then reconnects has to pass `successes` rounds
+before it gets the route back, and while it is the only connected interface, it keeps the route.
+
+Moving away from an interface that stopped carrying traffic takes about `failures` × `interval` + `timeout`, with
+the defaults about a minute and a half. Moving back takes about (`successes` − 1) × `interval` from the first
+answered round. Only the interfaces in `priority` are checked; a `wifi:` that only runs an access point is not.
+
+Choose the targets with care:
+
+- Use public addresses that reliably answer pings, such as public DNS resolvers. Do not use an address on your own
+  network, such as the router: it keeps answering while the router's own internet connection is down, so the check
+  cannot notice.
+- Some networks block ping. Behind such a network the preferred interface looks dead although it works, and the
+  traffic stays on the fallback, which on a cellular modem is billed traffic. Make sure the targets answer through
+  every listed interface before you rely on the check.
+
+Configuration variables:
+
+- **targets** (**Required**, list of IPv4 addresses): One to four addresses to ping. Use addresses, not host names:
+  name lookups need a working connection themselves.
+- **interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to check, at least `1s`. Defaults
+  to `30s`.
+- **timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait for an answer in each round,
+  at least `500ms` and shorter than `interval`. Defaults to `2s`.
+- **failures** (*Optional*, int): The number of failed rounds in a row after which an interface counts as not
+  carrying traffic, from `1` to `255`. Defaults to `3`.
+- **successes** (*Optional*, int): The number of passed rounds in a row after which it counts as working again, from
+  `1` to `255`. Defaults to `2`.
+
+The check needs IPv4 (`enable_ipv4` must not be `false`). Every change is logged, for example
+`Uplink check: wifi carries no traffic, no target answered in 3 rounds`, followed by the new `Default interface`.
 
 ## See Also
 
