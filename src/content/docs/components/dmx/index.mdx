@@ -11,6 +11,8 @@ The DMX component provides DMX512 input and output support for ESP32 devices.
 - DMX512 output (TX)
 - Fixed and dynamically selectable RX channels
 - Multiple independent RX sensors
+- DMX Number entities for controlling individual DMX channels
+- DMX Float Outputs for controlling individual DMX channels
 - DMX dimmer, RGB and RGBW light outputs
 
 ## Hardware Requirements
@@ -30,7 +32,7 @@ Some RS485 transceivers handle transmission direction automatically
 and do not require a direction control pin. Other transceivers require
 an RTS pin to control the driver enable and receiver enable signals.
 
-## Configuration
+## Configuration Variables
 
 The component is configured using the `dmx:` configuration block.
 
@@ -223,12 +225,14 @@ a loss of DMX input.
 In TX mode, the component automatically transmits DMX frames at the
 configured `tx_interval`.
 
-Light entities can be used to set DMX channel values. Channels without
-a configured output entity are transmitted with a value of `0`.
+DMX Number entities, Float Outputs and light entities can be used to
+set DMX channel values. Channels without a configured output entity
+are transmitted with a value of `0`.
 
 ### DMX Transmitter Example
 
-This example configures a dimmer, an RGB light and an RGBW light.
+This example configures a DMX Number entity on channel 7, a dimmer
+output on channel 8, an RGB light and an RGBW light.
 
 ```yaml
 esphome:
@@ -249,7 +253,24 @@ dmx:
   rx_pin: GPIOXX
   tx_interval: 25ms
 
+number:
+  - platform: dmx
+    dmx_id: dmx_bus
+    channels:
+      - channel: 7
+        name: "DMX Channel 7"
+
+output:
+  - platform: dmx
+    id: dmx_output_8
+    dmx_id: dmx_bus
+    channel: 8
+
 light:
+  - platform: monochromatic
+    name: "DMX Output Light"
+    output: dmx_output_8
+
   - platform: dmx
     name: "DMX Dimmer"
     dmx_id: dmx_bus
@@ -271,9 +292,131 @@ light:
 
 Replace `GPIOXX` with the UART pins connected to your RS485 transceiver.
 
+## DMX Number
+
+The DMX Number platform creates Number entities that control individual
+DMX channel slots.
+
+Each entry in the `channels` list represents one DMX channel. The Number
+entity accepts values from `0` to `255`, with a step size of `1`.
+
+### Configuration Variables
+
+- **dmx_id** (*Optional*, ID): The ID of the DMX component to use.
+  Defaults to the available DMX component ID.
+- **channels** (*Required*, list): List of DMX channels to control.
+
+Each item in the `channels` list supports the following options:
+
+- **channel** (*Required*, integer): DMX channel to control.
+  Valid values are from `1` to `512`.
+- **name** (*Optional*, string): Name of the Number entity. If omitted,
+  the entity uses its generated ID.
+
+The Number range is fixed by the component and cannot be configured:
+minimum value `0`, maximum value `255`, and step size `1`.
+
+### DMX Number Example
+
+```yaml
+dmx:
+  id: dmx_bus
+  mode: tx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+
+number:
+  - platform: dmx
+    dmx_id: dmx_bus
+    channels:
+      - channel: 1
+        name: "DMX Master Dimmer"
+      - channel: 7
+        name: "DMX Channel 7"
+      - channel: 12
+        name: "DMX Channel 12"
+```
+
+The Number entities can be controlled from Home Assistant or used in
+automations. Changing a Number entity updates the corresponding DMX
+channel slot.
+
+## DMX Output
+
+The DMX Output platform creates a Float Output that controls one DMX
+channel. It accepts a floating-point level from `0.0` to `1.0` and
+converts this value to a DMX slot value from `0` to `255`.
+
+The output can be connected to ESPHome components such as monochromatic
+lights.
+
+### Configuration Variables
+
+- **id** (*Required*, ID): ID used to reference this output.
+- **dmx_id** (*Optional*, ID): The ID of the DMX component to use.
+  Defaults to the available DMX component ID.
+- **channel** (*Required*, integer): DMX channel to control.
+  Valid values are from `1` to `512`.
+- **inverted** (*Optional*, boolean): Invert the output signal.
+- **min_power** (*Optional*, percentage): Minimum output level.
+- **max_power** (*Optional*, percentage): Maximum output level.
+- **zero_means_zero** (*Optional*, boolean): When enabled, a zero output
+  remains zero instead of being raised to `min_power`. Defaults to `false`.
+- **power_supply** (*Optional*, ID): ID of a power supply component
+  to control together with this output.
+
+The output level is scaled to the DMX range. A level of `0.0` corresponds
+to DMX value `0`, and a level of `1.0` corresponds to DMX value `255`.
+
+### DMX Output Example
+
+```yaml
+dmx:
+  id: dmx_bus
+  mode: tx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+
+output:
+  - platform: dmx
+    id: dmx_output
+    dmx_id: dmx_bus
+    channel: 1
+
+light:
+  - platform: monochromatic
+    name: "DMX Dimmer"
+    output: dmx_output
+```
+
+The `min_power` and `max_power` options can be used to scale the output
+range. For example, the following configuration maps the output range
+to DMX values between approximately `26` and `204`.
+
+```yaml
+output:
+  - platform: dmx
+    id: dmx_scaled_output
+    dmx_id: dmx_bus
+    channel: 2
+    min_power: 10%
+    max_power: 80%
+```
+
 ## DMX Lights
 
-The following light types are supported:
+The DMX light platform supports dimmer, RGB and RGBW lights.
+
+### Configuration Variables
+
+- **dmx_id** (*Optional*, ID): The ID of the DMX component to use.
+  Defaults to the available DMX component ID.
+- **first_channel** (*Required*, integer): First DMX channel used by
+  the light. Valid values are from `1` to `512`.
+- **type** (*Optional*, string): Light type. Supported values are
+  `dimmer`, `rgb` and `rgbw`. Defaults to `dimmer`.
+
+The number of channels used depends on the selected light type:
 
 | Type | Channels Used |
 | --- | ---: |
@@ -281,8 +424,46 @@ The following light types are supported:
 | `rgb` | 3 |
 | `rgbw` | 4 |
 
-`first_channel` specifies the first DMX channel used by the light.
-RGB and RGBW lights use consecutive channels starting at that address.
+RGB and RGBW lights use consecutive channels starting at `first_channel`.
+The selected channel range must not extend beyond channel `512`.
+
+The component checks channel assignments across DMX Number, Output and
+Light entities on the same DMX bus. A channel cannot be assigned more
+than once. RGB and RGBW lights reserve all their consecutive channels.
+
+The RGBW platform uses the RGB light configuration schema, but the DMX
+light implementation handles RGBW output separately. It uses the
+`RGB_WHITE` color mode and writes four DMX channels, including the
+white channel.
+
+### DMX Light Example
+
+```yaml
+dmx:
+  id: dmx_bus
+  mode: tx
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+
+light:
+  - platform: dmx
+    name: "DMX Dimmer"
+    dmx_id: dmx_bus
+    first_channel: 1
+    type: dimmer
+
+  - platform: dmx
+    name: "DMX RGB"
+    dmx_id: dmx_bus
+    first_channel: 10
+    type: rgb
+
+  - platform: dmx
+    name: "DMX RGBW"
+    dmx_id: dmx_bus
+    first_channel: 20
+    type: rgbw
+```
 
 ## Operating Modes
 
@@ -291,9 +472,11 @@ The DMX component supports two operating modes:
 - **RX mode:** Receives DMX512 data and makes channel values available
   through ESPHome sensors.
 - **TX mode:** Transmits DMX512 frames at the configured interval.
-  Light entities can be used to control the output channel values.
+  Number entities, outputs and light entities can be used to control
+  the output channel values.
 
-Only one mode can be active at a time.
+Only one mode can be active at a time. DMX Number, Output and Light
+platforms require the DMX component to use `mode: tx`.
 
 ## Wiring
 
@@ -319,11 +502,13 @@ Use proper DMX cabling and termination at the end of the DMX bus.
 - **No DMX data received:** Check the DMX wiring, signal polarity,
   UART pins and baud rate configuration.
 - **Incorrect channel values:** Verify that the configured channel
-  address is between 1 and 512.
+  address is between `1` and `512`.
 - **Dynamic channel does not change:** Check that the sensor references
   the correct Number entity through `channel_id`.
 - **No DMX output:** Verify that the component is configured with
   `mode: tx` and that the RS485 transceiver is correctly connected.
+- **Output channel is not updated:** Check that the channel is not
+  already assigned to another Number, Output or Light entity.
 - **UART conflict:** Make sure the UART peripheral selected by
   `uart_num` is not assigned to the ESPHome logger or another UART
   component. Disable or reconfigure the conflicting component if
