@@ -13,6 +13,23 @@ relative of the [LD2410](/components/sensor/ld2410/) that reports presence over 
 The [UART](/components/uart/) is required to be set up in your configuration for this sensor to work; `baud_rate`,
 `parity` and `stop_bits` **must be** respectively `115200`, `NONE` and `1`. Use of a hardware UART is recommended.
 
+> [!WARNING]
+> Do not connect the radar to the UART pins of the logger or of the board's USB bridge. On the ESP32 the logger and
+> the boot messages use UART0 (GPIO1 and GPIO3) at 115200 baud, the radar's own speed. After every reset of the ESP,
+> and during a flash over USB, they send a long burst of bytes to the radar, which can lock it up until its power is
+> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own UART, for
+> example GPIO16 and GPIO17 on an ESP32 with a WROOM module:
+>
+> ```yaml
+> uart:
+>   id: uart_bus
+>   tx_pin: GPIO17  # to the radar's RX
+>   rx_pin: GPIO16  # to the radar's TX (OT1)
+>   baud_rate: 115200
+> ```
+>
+> Keep objects at least about 0.7 m away from the front of the radar.
+
 ```yaml
 # Example configuration entry
 ld2410s:
@@ -25,8 +42,15 @@ ld2410s:
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this component.
 
 At start the component reads the module's firmware version and settings, then switches it to its minimal output
-mode, in which the module only reports presence and distance. If the module stops sending data for five seconds
-the component raises a warning and runs the setup again.
+mode, in which the module only reports presence and distance. The module ignores commands for 3 s after it gets
+power, so the setup starts with the first data from the module, or 3.5 s after boot. If the module stops sending data
+for five seconds the component raises a warning and runs the setup again. When the setup fails four times in a row
+(about a minute), the component logs an error and sets its error status: the module has locked up, and only switching
+its power off and on brings it back.
+
+The settings can only be read and changed on firmware 1.1.1, the version they are known for. With any other version
+the component logs a warning and reports presence and distance only; the numbers and the select stay without a
+value.
 
 ## Binary Sensor
 
@@ -78,7 +102,12 @@ text_sensor:
 
 ## Number
 
-The module's settings are read at start and written back whenever one of them is changed.
+The module's settings are read at start. A change is written 1 s after the last change, so several changes in a
+row are written once, and the settings are read back afterwards. A value equal to the current one writes nothing.
+
+The module keeps its settings in flash memory, which wears out after many writes, so do not change them from an
+automation that runs often. Writing the settings restarts the module's detection; when a target was present, the
+component keeps reporting it until the module confirms it again, for at most 10 s.
 
 ```yaml
 number:
@@ -97,16 +126,21 @@ number:
 
 ### Configuration Variables
 
-- **max_distance** (*Optional*): The farthest distance at which a target is detected, in steps of `0.7` m up to
-  `11.2` m. All options from [Number](/components/number/).
-- **min_distance** (*Optional*): The nearest distance at which a target is detected, in steps of `0.7` m.
+- **max_distance** (*Optional*): The farthest distance at which a target is detected, from `0.7` to `11.2` m in
+  steps of `0.7` m. All options from [Number](/components/number/).
+- **min_distance** (*Optional*): The nearest distance at which a target is detected, from `0` to `10.5` m in steps
+  of `0.7` m. It must stay below `max_distance`; a change that breaks this is refused, so to move the range lower
+  change `min_distance` first, and to move it higher change `max_distance` first.
   All options from [Number](/components/number/).
-- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `1` to `120` s.
+- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `10` to `120` s.
   All options from [Number](/components/number/).
-- **status_reporting_frequency** (*Optional*): How often the module reports presence, from `0.5` to `8` Hz.
+- **status_reporting_frequency** (*Optional*): How often the module sends a report while a target is present, from
+  `0.5` to `8` Hz. All options from [Number](/components/number/).
+- **distance_reporting_frequency** (*Optional*): How often the module really measures while a target is present,
+  from `0.5` to `8` Hz; between measurements it repeats the last report. The status reporting frequency must be a
+  whole multiple of it (for example 4 Hz and 1 Hz, or 8 Hz and 8 Hz); a change that breaks this is refused, so lower
+  this one before the status reporting frequency, and raise the status reporting frequency before this one.
   All options from [Number](/components/number/).
-- **distance_reporting_frequency** (*Optional*): How often the module reports the distance, from `0.5` to
-  `8` Hz. All options from [Number](/components/number/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
