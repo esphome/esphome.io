@@ -28,8 +28,8 @@ a [UART TCP](/components/uart_tcp/) server at `tap` to publish that copy.
 > [!NOTE]
 > Another component on the same UART is rejected, and so is `dummy_receiver` in its `debug` options. This component
 > has to be the only reader. Use an output instead. The check does not see a `uart.write` action or a lambda that
-> uses the UART bus by its ID: a lambda that reads it takes bytes from the outputs, and bytes written there are not
-> copied to `BOTH` outputs. Point those at an output as well.
+> uses the UART bus by its ID: a lambda that reads it competes with this component for the bytes, and those it takes
+> never reach the outputs. Bytes written to the bus are not copied to `BOTH` outputs. Point those at an output as well.
 
 > [!NOTE]
 > Only one output may write. A second output without `rx_only: true` is rejected.
