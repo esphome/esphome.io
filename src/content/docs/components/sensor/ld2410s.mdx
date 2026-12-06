@@ -140,6 +140,13 @@ number:
       name: Distance Reporting Frequency
     scan_time:
       name: Calibration Scan Time
+    wake_up_range_extension:
+      name: Wake-up Range Extension
+    gate_0:
+      trigger_threshold:
+        name: Gate 0 Trigger Threshold
+      hold_threshold:
+        name: Gate 0 Hold Threshold
 ```
 
 ### Configuration Variables
@@ -164,6 +171,17 @@ number:
 - **scan_time** (*Optional*): How long an automatic calibration scans the room, from `10` to `600` s in steps of
   `10` s, `120` s by default. The value is kept on the ESP across restarts and sent to the module only when a
   calibration starts, so changing it writes nothing to the module. All options from [Number](/components/number/).
+- **wake_up_range_extension** (*Optional*): While nobody is present, the module also watches this many gates past
+  `max_distance`, so someone entering from farther away is seen sooner; from `0` to `16` gates. The module does
+  not document this setting; its factory value is 4. All options from [Number](/components/number/).
+- **gate_0** ... **gate_15** (*Optional*): The thresholds of each gate, see [Gate Thresholds](#gate-thresholds),
+  each from `0` to `103` dB:
+  - **trigger_threshold** (*Optional*): Starts the presence check. All options from [Number](/components/number/).
+  - **confirm_threshold** (*Optional*): Confirms that movement before presence is reported.
+    All options from [Number](/components/number/).
+  - **hold_threshold** (*Optional*): Keeps presence. All options from [Number](/components/number/).
+  - **still_threshold** (*Optional*, gates 0 to 7 only): Finds a person sitting still in the absence check.
+    All options from [Number](/components/number/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -211,6 +229,21 @@ button:
   - **hold_factor** (*Optional*, int): The same for the hold threshold, from `0` to `10` dB. Defaults to `1`.
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
+
+## Gate Thresholds
+
+The module compares the [energy](#standard-output) of each gate with a threshold that depends on its detection
+state: `trigger` while nobody is present, `confirm` during the presence check, `hold` during presence and `still` in
+the absence check, which looks for a person sitting still. All four are absolute values on the energy scale, in dB;
+`hold` is not an offset from `trigger`. All four react to movement: `still` is not a threshold for a static target as
+on the LD2410, it catches breathing and small shifts, and the module uses it only for gates 0 to 7.
+
+- The thresholds are read at start, after a factory reset and after a calibration.
+- A change is written 1 s after the last change, only for the changed gates, and the thresholds are read back
+  afterwards. It takes effect when the module leaves configuration mode.
+- False presence from a fan or a curtain: raise `trigger_threshold` and `confirm_threshold` of that gate. Presence
+  lost while someone sits still: lower `hold_threshold` and `still_threshold` of those gates, or raise `no_delay`.
+- Every write wears the module's flash memory, so do not change thresholds from an automation in a loop.
 
 ## Switch
 
