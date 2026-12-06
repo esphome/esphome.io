@@ -66,6 +66,9 @@ binary_sensor:
 
 - **has_target** (*Optional*): True while the module detects a target.
   All options from [Binary Sensor](/components/binary_sensor/).
+- **calibration_running** (*Optional*): True while an automatic calibration runs, also one started from Hi-Link's
+  tool. See [Automatic Calibration](#automatic-calibration).
+  All options from [Binary Sensor](/components/binary_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -80,8 +83,10 @@ sensor:
 
 ### Configuration Variables
 
-- **distance** (**Required**): The distance to the detected target in cm, `0` while there is no target.
+- **distance** (*Optional*): The distance to the detected target in cm, `0` while there is no target.
   All options from [Sensor](/components/sensor/).
+- **calibration_progress** (*Optional*): The progress of an automatic calibration in %, as the module reports it.
+  See [Automatic Calibration](#automatic-calibration). All options from [Sensor](/components/sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -123,6 +128,8 @@ number:
       name: Status Reporting Frequency
     distance_reporting_frequency:
       name: Distance Reporting Frequency
+    scan_time:
+      name: Calibration Scan Time
 ```
 
 ### Configuration Variables
@@ -144,6 +151,9 @@ number:
   whole multiple of it (for example 4 Hz and 1 Hz, or 8 Hz and 8 Hz); a change that breaks this is refused, so lower
   this one before the status reporting frequency, and raise the status reporting frequency before this one.
   All options from [Number](/components/number/).
+- **scan_time** (*Optional*): How long an automatic calibration scans the room, from `10` to `600` s in steps of
+  `10` s, `120` s by default. The value is kept on the ESP across restarts and sent to the module only when a
+  calibration starts, so changing it writes nothing to the module. All options from [Number](/components/number/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -170,6 +180,8 @@ button:
   - platform: ld2410s
     factory_reset:
       name: Factory Reset
+    auto_calibration:
+      name: Auto Calibration
 ```
 
 ### Configuration Variables
@@ -181,8 +193,32 @@ button:
   session and reads the settings back; if the session is interrupted, it starts again from the beginning, three
   times at most. Needs firmware 1.1.1. Each press wears the module's flash memory once, so do not press it from an
   automation. All options from [Button](/components/button/).
+- **auto_calibration** (*Optional*): Starts an automatic calibration, see
+  [Automatic Calibration](#automatic-calibration). Needs firmware 1.1.1. All options from [Button](/components/button/).
+  - **trigger_factor** (*Optional*, int): Added to the highest energy seen during the scan to make the trigger
+    threshold, from `0` to `10` dB. Defaults to `2`.
+  - **hold_factor** (*Optional*, int): The same for the hold threshold, from `0` to `10` dB. Defaults to `1`.
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
+
+## Automatic Calibration
+
+The module can set its gate thresholds by itself: it scans the room for the `scan_time` and sets the threshold of
+every gate, in all four of its detection states, to the highest energy it saw there plus a factor. Only the trigger
+and hold factors can be set; the other two are kept as stored in the module.
+
+- Leave the room and stop everything that moves (fans, curtains in a draft) for the whole scan; anything that moves
+  ends up in the thresholds.
+- A scan of 60 to 120 s is enough.
+- Keep the default factors unless detection is too sensitive afterwards, and then raise them in steps of 1 to 3 dB.
+- Far gates that saw no energy get thresholds of about 40 to 41 dB plus the factor, higher than the factory values;
+  check them after the scan if those gates must detect.
+- Each calibration wears the module's flash memory once, so do not start it from an automation.
+
+While the scan runs, the module only reports its progress, and the component sends it nothing: a command during the
+scan, or within about a second after it ends, stops it or locks the module up until its power is switched off.
+Settings changes are refused meanwhile. At the end the module restarts and reports nothing for about 3 s; the
+component waits 5 s after the last progress report and then runs its whole setup again.
 
 ## See Also
 
