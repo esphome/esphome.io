@@ -8,7 +8,8 @@ import APIRef from '@components/APIRef.astro';
 The `fusb302b` component supports the onsemi [FUSB302B](https://www.onsemi.com/products/interfaces/usb-type-c/fusb302b)
 USB Type-C and Power Delivery (PD) controller. It acts as a PD sink: when a USB-C power source is attached, it
 negotiates a power contract for a fixed supply voltage of up to 20 V, or for a voltage in 0.1 V steps from a
-Programmable Power Supply (PPS).
+Programmable Power Supply (PPS). It can also show what the attached charger offers and how it behaves when it shares
+power with another device.
 
 The FUSB302B communicates over [I²C](/components/i2c/), so an I²C bus must be configured. The component is
 only supported on ESP32.
@@ -42,6 +43,9 @@ fusb302b:
   finished. See [`on_power_ready` Trigger](#on_power_ready-trigger).
 - **on_request_failed** (*Optional*, [Automation](/automations/)): An automation to perform when a voltage request
   ends without a new contract. See [`on_request_failed` Trigger](#on_request_failed-trigger).
+- **on_source_capabilities_change** (*Optional*, [Automation](/automations/)): An automation to perform when the
+  source changes its offer while it stays plugged in. See
+  [`on_source_capabilities_change` Trigger](#on_source_capabilities_change-trigger).
 - **on_error** (*Optional*, [Automation](/automations/)): An automation to perform when communication with the
   FUSB302B fails. See [`on_error` Trigger](#on_error-trigger).
 
@@ -95,8 +99,8 @@ fusb302b:
 
 ## Sensors
 
-The power contract is exposed through a `sensor` platform and a `text_sensor` platform. They are updated each time
-the power contract changes:
+The power contract is exposed through a `sensor` platform and a `text_sensor` platform. `voltage`, `current` and
+`contract` are updated each time the power contract changes:
 
 - At 5 V Type-C default power, before negotiation or when it fails, they report 5 V and 0.5 A (`0.50A @ 5V`).
 - After a successful negotiation, they report the voltage and maximum current of the new contract.
@@ -123,16 +127,79 @@ text_sensor:
   [Sensor](/components/sensor/#config-sensor).
 - **current** (*Optional*): A sensor that reports the maximum current of the current power contract in amperes. All
   options from [Sensor](/components/sensor/#config-sensor).
+- **max_voltage** (*Optional*): A sensor that reports the highest voltage the source offers, over fixed supplies and
+  PPS ranges, in volts. All options from [Sensor](/components/sensor/#config-sensor).
+- **max_current** (*Optional*): A sensor that reports the highest current of any offer in amperes. All options from
+  [Sensor](/components/sensor/#config-sensor).
+- **max_power** (*Optional*): A sensor that reports the highest power of a single offer in watts. All options from
+  [Sensor](/components/sensor/#config-sensor).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
+
+`max_voltage`, `max_current` and `max_power` are updated when the source sends its offers and show 0 when nothing
+is attached.
 
 ### Text Sensor Configuration Variables
 
 - **contract** (*Optional*): A text sensor that reports the current power contract, for example `3.00A @ 20V`,
   or `Detached` when no source is attached. A PPS contract ends with `PPS`, for example `3.00A @ 7.4V PPS`. All
   options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **source_capabilities** (*Optional*): A text sensor that reports every offer of the source, for example
+  `5V 3A, 9V 3A, 15V 3A, 20V 3.25A, PPS 3.3-11V 5A`. All options from
+  [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **charger** (*Optional*): A text sensor that describes the source from what it reports, for example
+  `PD 3.0, 60W, unconstrained power`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+  See [Charger Description](#charger-description).
+- **power_sharing** (*Optional*): A text sensor that reports how a multi-port charger shares its power: `unknown`,
+  `seamless` or `interrupts power`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor). See
+  [Power Sharing](#power-sharing).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
+
+`source_capabilities` and `charger` show `Detached` when nothing is attached. With a USB-C source that sends
+no USB PD offers, `source_capabilities` shows `No PD`, `charger` shows `USB-C, no PD`, and the three maximum sensors
+show 0.
+
+### Charger Description
+
+The `charger` text sensor lists, in this order and only where the source reported it: the manufacturer name, vendor
+and product ID, the USB PD revision, the rated power (or the highest power of its offers), firmware and hardware
+version, and the abilities the source announces with its offers: `unconstrained power`, `USB data`,
+`dual role power`, `dual role data`, `unchunked messages` and `EPR`. It ends with `external supply` or
+`internal battery` if the source reports them. A source without USB PD shows `USB-C, no PD`.
+
+To get the name, IDs and versions, the component asks a USB PD 3.0 source once after each plug-in. It does this only
+when the `charger` text sensor is configured. Many chargers do not answer these questions, and the text then has only
+what their offers show.
+
+With the [logger](/components/logger/) at `VERBOSE` level, the component also logs the raw offers and the raw answers
+to these questions as hex. This helps when a charger reports something unexpected.
+
+### Power Sharing
+
+A charger with more than one port shares its power between them. When a device is plugged into another port, the
+charger sends new offers to this one. Some chargers keep the voltage on while they do this. Others switch it off for a
+moment or reset the connection, and the device on this port loses power.
+
+The `power_sharing` text sensor shows which kind the charger is, once it has seen such a change: `seamless` if the
+voltage stayed on, or `interrupts power` if the voltage went away and the charger came back within 5 seconds with
+different offers. Until then it shows `unknown`, and it goes back to `unknown` when the source is unplugged for more
+than 5 seconds. Plug something into another port of the charger to find out.
+
+```yaml
+fusb302b:
+  interrupt_pin: GPIOXX
+  request_voltage: 9V
+  on_source_capabilities_change:
+    - logger.log: "The charger changed its offer"
+
+text_sensor:
+  - platform: fusb302b
+    charger:
+      name: "Charger"
+    power_sharing:
+      name: "Charger Power Sharing"
+```
 
 ## Triggers
 
@@ -209,6 +276,12 @@ fusb302b:
   on_request_failed:
     - logger.log: "Voltage request failed"
 ```
+
+### `on_source_capabilities_change` Trigger
+
+This automation is triggered when the source changes its offer while it stays plugged in, for example when a
+multi-port charger shares its power with a device on another port. It runs after the [sensors](#sensors) are updated.
+See [Power Sharing](#power-sharing).
 
 ### `on_error` Trigger
 
