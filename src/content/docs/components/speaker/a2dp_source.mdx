@@ -14,11 +14,9 @@ speaker:
   - platform: a2dp_source
     id: bluetooth_audio
     address: "02:23:45:67:89:AB"  # Replace with your receiver's Bluetooth Classic address.
-    num_channels: 2
-    sample_rate: 44100
 ```
 
-## Configuration variables
+## Configuration Variables
 
 - **address** (**Required**, MAC address): Bluetooth Classic address of the receiver.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): ID of the speaker.
@@ -28,7 +26,7 @@ This version supports one configured A2DP receiver. After playback stops, the A2
 must accept pairing without a PIN or an interactive confirmation. This platform does not expose receiver discovery,
 PIN entry, bond management, or runtime receiver selection.
 
-## Speaker media player
+## Speaker Media Player
 
 The [Speaker Audio Media Player](/components/media_player/speaker/) can connect to the Bluetooth receiver before it
 downloads audio. Set `preconnect_speaker` to the A2DP speaker and use one `announcement_pipeline`. The media player
@@ -69,7 +67,7 @@ Wi-Fi, Bluetooth Classic and BLE share the ESP32 radio. Streaming audio and scan
 increase connection times or packet loss. Test both the audio path and BLE reception with your own receiver and radio
 conditions before relying on the device as a Bluetooth proxy.
 
-## Logging and diagnostics
+## Logging and Diagnostics
 
 A2DP connection and disconnection state changes use the `a2dp_source.connection` tag at `INFO` level. AVRCP negotiation
 and BLE scan coordination use `a2dp_source.avrcp` and `a2dp_source.coexistence` at `DEBUG` level; failures remain at
