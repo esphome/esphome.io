@@ -231,11 +231,12 @@ answers, after `boot_time`.
 - **switch_off_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
   the modem off, from `100ms` to `10s`.
 - **boot_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long nothing is sent to the modem after
-  it is switched on, up to `60s`. Some modems that receive data while they start stay silent until they are switched
+  it is switched on, from `1s` to `60s`. Some modems that receive data while they start stay silent until they are switched
   off.
 
-The times default to the model's, from its hardware design guide. For `GENERIC` and `SIM7670` all three are
-required.
+The times default to the model's, from its hardware design guide (for `SIM7670`, the A7670 series guide). A module
+can behave differently from its guide; if the modem does not start, or switches off when it should start, set the
+times in the configuration. For `GENERIC` all three are required.
 
 | Model | `switch_on_time` | `switch_off_time` | `boot_time` |
 | --- | --- | --- | --- |
@@ -243,6 +244,7 @@ required.
 | `SIM800` | `1200ms` | `2s` | `5s` |
 | `SIM7000`, `SIM7070`, `SIM7080` | `1s` | `2s` | `5s` |
 | `SIM7600` | `500ms` | `3s` | `15s` |
+| `SIM7670` | `100ms` | `3s` | `15s` |
 
 ```yaml
 modem:
