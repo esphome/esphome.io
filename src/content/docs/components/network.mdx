@@ -197,9 +197,11 @@ network:
 ```
 
 Each checked interface runs its own rounds: the first as soon as the interface is checked, then one every
-`interval`. A round sends one request to each target through that interface, whichever interface holds the default
-route at the time, and passes when any target answers within `timeout`. After `failures` failed rounds in a row the
-interface counts as not carrying traffic, and the default route moves to the next connected interface in the list.
+`interval`. A round sends one request to each target through the interface being checked itself, not through the
+interface that holds the default route at the time, and passes when any target answers within `timeout`. After
+`failures` failed rounds in a row the interface counts as not carrying traffic, and the default route moves to the
+first connected interface below it in the list that is not counted as not carrying traffic (the last connected
+interface always qualifies, as it is never checked).
 After `successes` passed rounds in a row it counts as working again, and the route moves back.
 
 An interface is only checked when a connected interface ranks below it, so that there is somewhere to move to. The
