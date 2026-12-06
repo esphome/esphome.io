@@ -44,6 +44,10 @@ These options are common to all filesystem platforms:
   > With this option set, a card that holds no filesystem of this type, such as one formatted with a different
   > filesystem, is erased when it is inserted.
 
+- **vfs_path** (*Optional*, string): Only on ESP32. Also make the filesystem available below this mount point,
+  such as `/sdcard`, to code that uses the standard C file functions (`fopen()`, `open()`, `stat()`,
+  `opendir()`). It is one name after `/`, at most 15 characters long. It adds 4 open files and 2 open directories
+  to the limits above, and makes the filesystem safe to use from other tasks.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
 Each open file and directory takes some RAM, set aside at boot; keep the limits as low as your use allows.
@@ -100,8 +104,9 @@ interval:
             ESP_LOGW("log", "Write failed");
 ```
 
-The filesystem is not safe to use from more than one task at a time; use it from the main loop, as lambdas
-and automations do. A call made from a [logger `on_message`](/components/logger/#logger-on_message) automation while
+Without `vfs_path`, the filesystem is not safe to use from more than one task at a time; use it from the main
+loop, as lambdas and automations do. With `vfs_path`, calls from other tasks wait for each other, and a lambda can
+also use the C functions on paths below the mount point, such as `fopen("/sdcard/log.txt", "a")`. A call made from a [logger `on_message`](/components/logger/#logger-on_message) automation while
 another filesystem call is running fails with `filesystem::FsError::FS_ERROR_BUSY`, and the line it would have
 written is lost.
 
