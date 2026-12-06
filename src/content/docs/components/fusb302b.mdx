@@ -63,13 +63,16 @@ time to settle.
 
 ## Sensors
 
-The power contract is exposed through a `sensor` platform and a `text_sensor` platform. They are updated each time
-the power contract changes:
+The power contract is exposed through a `sensor` platform and a `text_sensor` platform. `voltage`, `current` and
+`contract` are updated each time the power contract changes:
 
 - At 5 V Type-C default power, before negotiation or when it fails, they report 5 V and 0.5 A (`0.50A @ 5V`).
 - After a successful negotiation, they report the voltage and maximum current of the new contract.
 - When the source is removed or communication with the FUSB302B fails, `voltage` and `current` report `0` and
   `contract` reports `Detached`.
+
+The optional `vbus_voltage` sensor measures the voltage that is really on VBUS. The FUSB302B measures it in steps of
+0.42 V, so use it to tell the supply voltages apart and to check that VBUS is present. It is not a precise voltmeter.
 
 ```yaml
 sensor:
@@ -78,6 +81,8 @@ sensor:
       name: "PD Voltage"
     current:
       name: "PD Current"
+    vbus_voltage:
+      name: "VBUS Voltage"
 
 text_sensor:
   - platform: fusb302b
@@ -91,6 +96,12 @@ text_sensor:
   [Sensor](/components/sensor/#config-sensor).
 - **current** (*Optional*): A sensor that reports the maximum current of the current power contract in amperes. All
   options from [Sensor](/components/sensor/#config-sensor).
+- **vbus_voltage** (*Optional*): A sensor that reports the measured voltage on VBUS in volts. No measurement is made
+  while a power contract is being negotiated. It reports `NaN` when communication with the FUSB302B fails, or when
+  VBUS is above the measuring range of about 26.9 V.
+  - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval between measurements.
+    Defaults to `60s`.
+  - All other options from [Sensor](/components/sensor/#config-sensor).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
 
