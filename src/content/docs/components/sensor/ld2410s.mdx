@@ -88,12 +88,19 @@ sensor:
 - **calibration_progress** (*Optional*): The progress of an automatic calibration in %, as the module reports it.
   See [Automatic Calibration](#automatic-calibration). All options from [Sensor](/components/sensor/).
 - **detection_state** (*Optional*): The module's detection state: `0` clear, `1` presence check, `2` presence,
-  `3` absence check. All options from [Sensor](/components/sensor/).
-- **target_gate** (*Optional*): The gate (0.7 m each) of the detected target, from standard frames, so only while
-  the `standard_output` switch is on; unknown while there is no target. All options from [Sensor](/components/sensor/).
+  `3` absence check. In minimal and standard output the module reports `2` during the absence check, and `3` only
+  after it found the target again there; engineering output shows the real state, see [Output Mode](#output-mode).
+  All options from [Sensor](/components/sensor/).
+- **target_gate** (*Optional*): The gate (0.7 m each) of the detected target, only while `output_mode` is
+  `Standard` or `Engineering`; unknown while there is no target. All options from [Sensor](/components/sensor/).
+- **hold_remaining** (*Optional*): How many seconds the module still reports presence without a new movement before
+  it starts the absence check, only while `output_mode` is `Engineering`.
+  All options from [Sensor](/components/sensor/).
+- **absence_check_progress** (*Optional*): How far the absence check has come, in %, only while `output_mode` is
+  `Engineering`. All options from [Sensor](/components/sensor/).
 - **gate_0** ... **gate_15** (*Optional*): Sensors of each gate:
-  - **energy** (*Optional*): The energy the module measured on that gate, in whole dB, only while the
-    `standard_output` switch is on. See [Standard Output](#standard-output).
+  - **energy** (*Optional*): The energy the module measured on that gate, in whole dB, only while `output_mode` is
+    `Standard` or `Engineering`. See [Output Mode](#output-mode).
     All options from [Sensor](/components/sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
@@ -203,12 +210,18 @@ select:
   - platform: ld2410s
     response_speed:
       name: Response Speed
+    output_mode:
+      name: Output Mode
 ```
 
 ### Configuration Variables
 
-- **response_speed** (**Required**): How quickly the module reacts to a change, `Normal` or `Fast`.
+- **response_speed** (*Optional*): How quickly the module reacts to a change, `Normal` or `Fast`.
   All options from [Select](/components/select/).
+- **output_mode** (*Optional*): What the module reports: `Minimal` (presence and distance only, the module's
+  default), `Standard` (also the energy of every gate and the gate of the target) or `Engineering` (also the real
+  detection state and the module's timers). See [Output Mode](#output-mode). The choice is kept across restarts of
+  the ESP. All options from [Select](/components/select/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -243,7 +256,7 @@ button:
 
 ## Gate Thresholds
 
-The module compares the [energy](#standard-output) of each gate with a threshold that depends on its detection
+The module compares the [energy](#output-mode) of each gate with a threshold that depends on its detection
 state: `trigger` while nobody is present, `confirm` during the presence check, `hold` during presence and `still` in
 the absence check, which looks for a person sitting still. All four are absolute values on the energy scale, in dB;
 `hold` is not an offset from `trigger`. All four react to movement: `still` is not a threshold for a static target as
@@ -256,27 +269,11 @@ on the LD2410, it catches breathing and small shifts, and the module uses it onl
   lost while someone sits still: lower `hold_threshold` and `still_threshold` of those gates, or raise `no_delay`.
 - Every write wears the module's flash memory, so do not change thresholds from an automation in a loop.
 
-## Switch
+## Output Mode
 
-```yaml
-switch:
-  - platform: ld2410s
-    standard_output:
-      name: Standard Output
-```
-
-### Configuration Variables
-
-- **standard_output** (*Optional*): On: the module sends standard frames, with the energy of every gate and the gate
-  of the target; off: minimal frames with presence and distance only (the module's default). The state is restored
-  after a restart of the ESP. All options from [Switch](/components/switch/).
-- **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
-  component, which is necessary if you have more than one.
-
-## Standard Output
-
-With `standard_output` on, each gate's `energy` sensor shows the energy of every new frame on the same scale as the
-module's gate thresholds, `20 · log10(raw / 100 + 0.001)` in whole dB, so it can be compared with them directly.
+With `output_mode` set to `Standard` or `Engineering`, each gate's `energy` sensor shows the energy of every new frame
+on the same scale as the module's gate thresholds, `20 · log10(raw / 100 + 0.001)` in whole dB, so it can be compared
+with them directly.
 Hi-Link's tool uses `10 · log10` instead, a different scale that does not match the thresholds.
 
 - In presence the module repeats its last frame between measurements; a repeated frame is not shown again.
@@ -288,7 +285,50 @@ Hi-Link's tool uses `10 · log10` instead, a different scale that does not match
   something closer than about 0.7 m) can never detect.
 
 The module goes back to minimal frames after every restart (a power dip, the end of a calibration); the component
-then sets it up again, so the energy sensors keep updating.
+then sets it up again, so the sensors keep updating.
+
+`Engineering` output shows what the other two hide, which helps to tune `no_delay`, `absence_check_time` and the
+still thresholds:
+
+- `detection_state` shows the real state, so the absence check (`3`) is visible while it runs.
+- `hold_remaining` counts down in presence and starts again with every movement; at 0 the absence check starts.
+- `absence_check_progress` runs from 0 to 100 % during the absence check; at 100 % the module reports no presence.
+
+Engineering frames are larger (99 bytes) and come up to 8 times a second, so leave `output_mode` at `Minimal` when
+these sensors are not needed.
+
+## State Lock
+
+For tests, the module can hold its detection in one state, so the thresholds of that state can be checked: the
+`ld2410s.lock_state` action locks it, `ld2410s.unlock_state` returns it to normal operation. Both need firmware
+1.1.1 and are refused while a calibration runs.
+
+```yaml
+button:
+  - platform: template
+    name: Lock Presence Check
+    on_press:
+      - ld2410s.lock_state: 1
+  - platform: template
+    name: Unlock State
+    on_press:
+      - ld2410s.unlock_state
+```
+
+- **state** (**Required**, int, [templatable](/automations/templates/#config-templatable)): The state to hold, `0`
+  to `3`, as for `detection_state`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The `ld2410s` component, which is necessary if you have
+  more than one.
+
+> [!WARNING]
+> The lock is meant for tests only:
+>
+> - While the state is locked, presence follows the lock, not the room, until `ld2410s.unlock_state` or a restart of
+>   the module (the lock is not stored).
+> - Every lock and unlock writes all of the module's settings to flash memory, which wears out after many writes; do
+>   not call them from an automation that runs often.
+> - With `max_distance` below 2.1 m (gate 3), states 1 to 3 lower the thresholds of gates 0 to 5 by 5 to 6 dB, and a
+>   threshold that falls below 0 wraps around to about 250 dB, which turns that gate off.
 
 ## Automatic Calibration
 
