@@ -7,7 +7,8 @@ import APIRef from '@components/APIRef.astro';
 
 The `fusb302b` component supports the onsemi [FUSB302B](https://www.onsemi.com/products/interfaces/usb-type-c/fusb302b)
 USB Type-C and Power Delivery (PD) controller. It acts as a PD sink: when a USB-C power source is attached, it
-negotiates a power contract for a fixed supply voltage of up to 20 V.
+negotiates a power contract for a fixed supply voltage of up to 20 V, or for a voltage in 0.1 V steps from a
+Programmable Power Supply (PPS).
 
 The FUSB302B communicates over [I²C](/components/i2c/), so an I²C bus must be configured. The component is
 only supported on ESP32.
@@ -23,8 +24,11 @@ fusb302b:
 
 - **interrupt_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The GPIO pin connected to the `INT_N`
   output of the FUSB302B. `INT_N` is an open-drain output; the internal pull-up of the pin is enabled by default.
-- **request_voltage** (**Required**, int): The voltage in volts to request from the source, from `5` to `20`. See
+- **request_voltage** (**Required**, float): The voltage to request from the source, from `5` to `20` V. Without
+  `pps`, only whole volts are allowed. With `pps: true`, steps of 0.1 V are allowed too, for example `7.4V`. See
   [Power Negotiation](#power-negotiation).
+- **pps** (*Optional*, boolean): Use the Programmable Power Supply (PPS) of a USB PD 3.0 source for voltages that no
+  fixed supply offers. Defaults to `false`. See [PPS](#pps).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 - **address** (*Optional*, int): The I²C address of the FUSB302B. Defaults to `0x22`, the address of the
   FUSB302BMPX. The FUSB302B01MPX, FUSB302B10MPX and FUSB302B11MPX use `0x23`, `0x24` and `0x25`.
@@ -60,6 +64,34 @@ time to settle.
 > [!WARNING]
 > The requested voltage appears on VBUS. Make sure that everything connected to VBUS, such as the voltage regulator
 > that powers the ESP32, is rated for the highest voltage that `request_voltage` allows.
+
+### PPS
+
+Many USB PD 3.0 sources also offer a Programmable Power Supply: a voltage range, for example 3.3 to 11 V, in which
+the sink may ask for any voltage. With `pps: true`, the component chooses the supply like this:
+
+1. A fixed supply with exactly `request_voltage` is used first.
+2. Otherwise the first PPS range that contains `request_voltage` is used, at the maximum current of that range.
+3. Otherwise the rule above applies: the highest fixed supply that does not exceed `request_voltage`.
+
+A PPS source expects a new request at least every 10 seconds and ends the contract if none comes, so the component
+repeats the request every 8 seconds while a PPS contract is active. These repeats do not update the sensors and
+trigger no automation. If repeats are lost in a row, [`on_request_failed`](#on_request_failed-trigger) is triggered
+once until a repeat gets through again. A rejected repeat triggers it each time.
+
+If a new voltage is requested during a PPS contract and the source does not answer, the component keeps the PPS
+contract and triggers [`on_request_failed`](#on_request_failed-trigger).
+
+A source that only supports USB PD 2.0 offers no PPS, and the component uses rule 3. The same happens after a restart
+of the ESP32 when the source still holds a PD 2.0 contract from an older firmware, until the source is plugged in
+again.
+
+```yaml
+fusb302b:
+  interrupt_pin: GPIOXX
+  pps: true
+  request_voltage: 7.4V
+```
 
 ## Sensors
 
@@ -97,7 +129,8 @@ text_sensor:
 ### Text Sensor Configuration Variables
 
 - **contract** (*Optional*): A text sensor that reports the current power contract, for example `3.00A @ 20V`,
-  or `Detached` when no source is attached. All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+  or `Detached` when no source is attached. A PPS contract ends with `PPS`, for example `3.00A @ 7.4V PPS`. All
+  options from [Text Sensor](/components/text_sensor/#config-text_sensor).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
 
@@ -163,6 +196,7 @@ This automation is triggered when a voltage request ends without a new contract:
   that runs after the component failed at boot.
 - After the first negotiation, for example after a [`fusb302b.request_voltage`](#fusb302b-request_voltage-action)
   action, the source does not send its capabilities when the component asks for them, even after a soft reset.
+- During a PPS contract, the repeated request is lost or rejected. See [PPS](#pps).
 
 A contract that is already in place stays valid. When the first request after attach fails, the component stays at
 5 V and [`on_power_ready`](#on_power_ready-trigger) is triggered as well. It is not triggered when the source does
@@ -198,6 +232,8 @@ voltage is not saved: after a reboot, the component requests the voltage set in 
 ```yaml
 on_...:
   - fusb302b.request_voltage: 9
+  # With pps: true
+  - fusb302b.request_voltage: 7.4
   # Or with a lambda
   - fusb302b.request_voltage:
       voltage: !lambda "return 12;"
@@ -205,8 +241,9 @@ on_...:
 
 #### Configuration Variables
 
-- **voltage** (**Required**, int, [templatable](/automations/templates/)): The voltage in volts to request, from `5`
-  to `20`.
+- **voltage** (**Required**, float, [templatable](/automations/templates/)): The voltage to request, from `5` to
+  `20` V. A value from a lambda is rounded to 0.1 V. Without `pps`, a voltage that is not a whole number falls back to
+  the highest fixed supply that does not exceed it.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required when more
   than one `fusb302b` is configured.
 
