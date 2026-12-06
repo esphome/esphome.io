@@ -25,6 +25,8 @@ fusb302b:
   is weak, so an external pull-up resistor is recommended. Without this option, the component reads the chip every 5 ms
   while a source is attached. Leave it out when `INT_N` is not connected, or when the line picks up noise. Without the
   pin, set the [I²C bus](/components/i2c/) `frequency` to `400kHz`, so these reads keep the bus busy for less time.
+  Do not run the bus slower than its default `50kHz`, or the answer to the source can come too late and the source
+  resets the connection.
 - **request_voltage** (**Required**, int): The voltage in volts to request from the source, from `5` to `20`. See
   [Power Negotiation](#power-negotiation).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
