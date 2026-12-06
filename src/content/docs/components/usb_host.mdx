@@ -31,25 +31,35 @@ usb_host:
 
 ## Configuration variables
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): The id to use for this component.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The id to use for this component.
 - **enable_hubs** (*Optional*, boolean): Whether to include support for hubs. Defaults to `false`.
 - **max_transfer_requests** (*Optional*, int): Maximum number of concurrent USB transfer requests. Range: 1-32. Defaults to `16`. Increase this value for high-throughput devices (e.g., USB UART at 115200+ baud) if you see "All X transfer slots in use" errors.
 - **max_packet_size** (*Optional*, int): Maximum USB packet size in bytes. Defaults to `64` (USB Full Speed). Valid option values are 64, 128, 256, 512 and 1024. Intended for use with USB-HS capable devices like the ESP32-P4.
+- **full_speed_only** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.3.3 or later. Run the high-speed USB port as a
+  full-speed and low-speed host. Set this when full-speed or low-speed devices (keyboards, mice, Bluetooth dongles) are
+  connected through a hub, including a hub built into the development board: the ESP-IDF USB host does not support
+  the split transactions these devices need behind a high-speed hub, and logs "Connected device is FS, transaction
+  translator (TT) is not supported". Devices behind a hub also need `enable_hubs: true`. With this option the hub
+  runs at full speed too, so high-speed devices are limited to 12 Mbit/s. Defaults to `false`.
 - **devices** (*Optional*, list): A list of devices to configure.
 
 ## Device configuration options
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): An id to assign to the device.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): An id to assign to the device.
 - **vid** (**Required**, int): The vendor ID of the device. Use 0 as a wildcard.
 - **pid** (**Required**, int): The product ID of the device. Use 0 as a wildcard.
 - **manufacturer** (*Optional*, string): Only match a device whose USB manufacturer string is exactly this.
 - **product** (*Optional*, string): Only match a device whose USB product string is exactly this.
+- **interface_description** (*Optional*, string): Only match a device one of whose USB interfaces has exactly this
+  interface string.
 
-Setting `vid` and/or `pid` to 0 will disable filtering for that field. The `manufacturer` and `product` filters are
-exact and case-sensitive, and a device without that string descriptor does not match. Two configured devices must not
-be able to match the same USB device; the configuration is rejected if they could.
+Setting `vid` and/or `pid` to 0 will disable filtering for that field. The `manufacturer`, `product`, and
+`interface_description` filters are exact and case-sensitive, and a device without that string descriptor does not
+match. Two configured devices must not be able to match the same USB device; the configuration is rejected if they
+could.
 
-The `manufacturer` and `product` filters tell apart devices that share a vendor and product ID:
+The `manufacturer`, `product`, and `interface_description` filters tell apart devices that share a vendor and product
+ID:
 
 ```yaml
 usb_host:
