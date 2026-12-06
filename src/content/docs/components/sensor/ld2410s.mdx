@@ -163,6 +163,27 @@ select:
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
+## Button
+
+```yaml
+button:
+  - platform: ld2410s
+    factory_reset:
+      name: Factory Reset
+```
+
+### Configuration Variables
+
+- **factory_reset** (*Optional*): Restores the module's factory settings: every stored parameter (including the
+  distance range, the no-delay time, both reporting frequencies, the response speed and the calibration settings)
+  and the gate thresholds of all four detection states. These are the values the module uses after a firmware
+  update. The module has no reset command of its own, so the component writes all of them in one configuration
+  session and reads the settings back; if the session is interrupted, it starts again from the beginning, three
+  times at most. Needs firmware 1.1.1. Each press wears the module's flash memory once, so do not press it from an
+  automation. All options from [Button](/components/button/).
+- **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
+  component, which is necessary if you have more than one.
+
 ## See Also
 
 - [LD2410 Sensor](/components/sensor/ld2410/)
