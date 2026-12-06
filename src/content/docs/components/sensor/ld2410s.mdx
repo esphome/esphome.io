@@ -46,7 +46,8 @@ mode, in which the module only reports presence and distance. The module ignores
 power, so the setup starts with the first data from the module, or 3.5 s after boot. If the module stops sending data
 for five seconds the component raises a warning and runs the setup again. When the setup fails four times in a row
 (about a minute), the component logs an error and sets its error status: the module has locked up, and only switching
-its power off and on brings it back.
+its power off and on brings it back. When the module prints an error message on its serial line before it stops
+(for example `========= Error State =========`), the component logs it once as an error.
 
 The settings can only be read and changed on firmware 1.1.1, the version they are known for. With any other version
 the component logs a warning and reports presence and distance only; the numbers and the select stay without a
@@ -132,7 +133,9 @@ number:
   of `0.7` m. It must stay below `max_distance`; a change that breaks this is refused, so to move the range lower
   change `min_distance` first, and to move it higher change `max_distance` first.
   All options from [Number](/components/number/).
-- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `10` to `120` s.
+- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `10` to `120` s. When it
+  runs out, the module first checks for a person sitting still for about 6 s more, so "no presence" comes `no_delay`
+  plus about 6 s after the last movement.
   All options from [Number](/components/number/).
 - **status_reporting_frequency** (*Optional*): How often the module sends a report while a target is present, from
   `0.5` to `8` Hz. All options from [Number](/components/number/).
