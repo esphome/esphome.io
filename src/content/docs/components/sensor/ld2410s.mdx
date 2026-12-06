@@ -87,6 +87,14 @@ sensor:
   All options from [Sensor](/components/sensor/).
 - **calibration_progress** (*Optional*): The progress of an automatic calibration in %, as the module reports it.
   See [Automatic Calibration](#automatic-calibration). All options from [Sensor](/components/sensor/).
+- **detection_state** (*Optional*): The module's detection state: `0` clear, `1` presence check, `2` presence,
+  `3` absence check. All options from [Sensor](/components/sensor/).
+- **target_gate** (*Optional*): The gate (0.7 m each) of the detected target, from standard frames, so only while
+  the `standard_output` switch is on; unknown while there is no target. All options from [Sensor](/components/sensor/).
+- **gate_0** ... **gate_15** (*Optional*): Sensors of each gate:
+  - **energy** (*Optional*): The energy the module measured on that gate, in whole dB, only while the
+    `standard_output` switch is on. See [Standard Output](#standard-output).
+    All options from [Sensor](/components/sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -101,8 +109,10 @@ text_sensor:
 
 ### Configuration Variables
 
-- **version** (**Required**): The firmware version of the module, read once at start.
+- **version** (*Optional*): The firmware version of the module, read once at start.
   All options from [Text Sensor](/components/text_sensor/).
+- **detection_state** (*Optional*): The module's detection state as text: `Clear`, `Presence check`, `Presence` or
+  `Absence check`. All options from [Text Sensor](/components/text_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -201,6 +211,40 @@ button:
   - **hold_factor** (*Optional*, int): The same for the hold threshold, from `0` to `10` dB. Defaults to `1`.
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
+
+## Switch
+
+```yaml
+switch:
+  - platform: ld2410s
+    standard_output:
+      name: Standard Output
+```
+
+### Configuration Variables
+
+- **standard_output** (*Optional*): On: the module sends standard frames, with the energy of every gate and the gate
+  of the target; off: minimal frames with presence and distance only (the module's default). The state is restored
+  after a restart of the ESP. All options from [Switch](/components/switch/).
+- **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
+  component, which is necessary if you have more than one.
+
+## Standard Output
+
+With `standard_output` on, each gate's `energy` sensor shows the energy of every new frame on the same scale as the
+module's gate thresholds, `20 · log10(raw / 100 + 0.001)` in whole dB, so it can be compared with them directly.
+Hi-Link's tool uses `10 · log10` instead, a different scale that does not match the thresholds.
+
+- In presence the module repeats its last frame between measurements; a repeated frame is not shown again.
+- The energy is reported for all 16 gates, also outside the `min_distance` to `max_distance` range, where the module
+  does not use it for detection.
+- In the absence check (state 3) the energy is an average of 16 frames.
+- A reading of 0 dB or less is not shown. A raw 0 follows every state change; when a gate reports a raw 0 in three
+  new frames in a row its sensor shows unknown. A gate that stays at 0 (a constant strong reflection, for example
+  something closer than about 0.7 m) can never detect.
+
+The module goes back to minimal frames after every restart (a power dip, the end of a calibration); the component
+then sets it up again, so the energy sensors keep updating.
 
 ## Automatic Calibration
 
