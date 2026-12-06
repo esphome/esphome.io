@@ -1,0 +1,44 @@
+---
+description: "Instructions for setting up a FAT filesystem in ESPHome."
+title: "FAT Filesystem"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `fatfs` filesystem platform keeps files on a [storage device](/components/storage/) in the FAT12, FAT16 or
+FAT32 format, as used on SD cards and USB drives, so the files can also be read on a computer. It uses the FatFs
+library in ESP-IDF, so it is available only on ESP32.
+
+The storage device must have 512 byte blocks. Media that must be erased before it is written, such as raw flash, is
+not supported.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: ram_disk
+    id: my_storage
+    size: 1MB
+
+filesystem:
+  - platform: fatfs
+    storage_id: my_storage
+    format_if_mount_failed: true
+```
+
+## Configuration Variables
+
+- All options from [Filesystem](/components/filesystem/#configuration-variables).
+
+## Notes
+
+- Long file names are supported. A path can be at most 255 bytes long.
+- File times are set from the device clock in its time zone, so they match what a computer shows. Before the
+  clock is set, files get the oldest date FAT can store, 1 January 1980.
+- A file open for writing cannot be opened a second time, and an open file cannot be removed or renamed. These calls
+  fail with `filesystem::FsError::FS_ERROR_DENIED`. A file can be open several times for reading.
+- `format()` and `format_if_mount_failed` pick FAT12, FAT16 or FAT32 from the size of the media.
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- <APIRef text="fatfs.h" path="fatfs/fatfs.h" />
