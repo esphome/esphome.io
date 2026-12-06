@@ -1,0 +1,62 @@
+---
+description: "Instructions for setting up an SD card on an SPI bus as a storage device in ESPHome."
+title: "SD Card (SPI)"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `sd_spi` storage platform provides a [storage device](/components/storage/) on an SD card connected to an
+[SPI bus](/components/spi/). It supports SDSC, SDHC and SDXC cards. A [filesystem](/components/filesystem/), such as
+[FAT](/components/filesystem/fatfs/), stores files on it.
+
+The card is set up after boot, and again whenever it is inserted, without holding up the rest of the device.
+Without a card detect pin, the component checks for a card once a second, and finds a removed card when it stops
+answering.
+
+```yaml
+# Example configuration entry
+spi:
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
+  miso_pin: GPIO13
+
+storage:
+  - platform: sd_spi
+    id: card
+    cs_pin: GPIO10
+    card_detect_pin:
+      number: GPIO4
+      inverted: true
+    write_cache: 4KB
+```
+
+## Configuration Variables
+
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The chip select pin of the card.
+- **card_detect_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): A pin that is high while a
+  card is inserted. Use `inverted: true` for a pin that is low while a card is inserted.
+- **write_cache** (*Optional*, [size](/components/storage/#sizes)): The size of a write cache in RAM, a multiple of
+  `512` from `1KB` to `64KB`. See [Write cache](#write-cache). Defaults to no cache.
+- **data_rate** (*Optional*): The SPI clock rate once the card is set up, at most `25MHz`. Defaults to `20MHz`, and to
+  `8MHz` on nRF52. The card is always set up at no more than `400kHz`.
+- **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [SPI bus](/components/spi/) to use.
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+## Write cache
+
+With a write cache, writes of up to half its size are kept in RAM and written to the card later, joined into larger
+writes. Small writes that come in quick succession, such as appending lines to a log file, then cost much less time.
+Cached data is written 50 ms after the last write, or once it is 1 second old, and at once when the filesystem syncs
+or closes a file. Data still in the cache is lost when the card is removed or power is cut.
+
+## Notes
+
+- A failed read or write is tried three times. A card that stops answering is set up again on the next check, and
+  files open on it fail from then on.
+- The component shows a warning while reads or writes fail.
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- [SPI Bus](/components/spi/)
+- <APIRef text="sd_spi.h" path="sd_spi/sd_spi.h" />
