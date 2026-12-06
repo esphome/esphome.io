@@ -111,6 +111,8 @@ text_sensor:
 
 - **version** (*Optional*): The firmware version of the module, read once at start.
   All options from [Text Sensor](/components/text_sensor/).
+- **serial_number** (*Optional*): The serial number stored in the module, read once at start. A module whose serial
+  number was never set shows `ICL_LP`. All options from [Text Sensor](/components/text_sensor/).
 - **detection_state** (*Optional*): The module's detection state as text: `Clear`, `Presence check`, `Presence` or
   `Absence check`. All options from [Text Sensor](/components/text_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
@@ -158,8 +160,8 @@ number:
   change `min_distance` first, and to move it higher change `max_distance` first.
   All options from [Number](/components/number/).
 - **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `10` to `120` s. When it
-  runs out, the module first checks for a person sitting still for about 6 s more, so "no presence" comes `no_delay`
-  plus about 6 s after the last movement.
+  runs out, the module first checks for a person sitting still for the `absence_check_time`, so "no presence" comes
+  `no_delay` plus `absence_check_time` after the last movement.
   All options from [Number](/components/number/).
 - **status_reporting_frequency** (*Optional*): How often the module sends a report while a target is present, from
   `0.5` to `8` Hz. All options from [Number](/components/number/).
@@ -174,6 +176,15 @@ number:
 - **wake_up_range_extension** (*Optional*): While nobody is present, the module also watches this many gates past
   `max_distance`, so someone entering from farther away is seen sooner; from `0` to `16` gates. The module does
   not document this setting; its factory value is 4. All options from [Number](/components/number/).
+- **absence_check_time** (*Optional*): How long the module looks for a person sitting still after `no_delay` runs
+  out, from `1` to `60` s; its factory value is 6 s. The module counts in steps of about 1.03 s, so the number shows
+  the length the module got, which can be 1 s more than the value set (for example 18 s for 17 s).
+  All options from [Number](/components/number/).
+- **confirm_factor** (*Optional*): Added by an [automatic calibration](#automatic-calibration) to the highest energy
+  seen during the scan to make the confirm threshold, from `0` to `10` dB; its factory value is 2 dB.
+  All options from [Number](/components/number/).
+- **still_factor** (*Optional*): The same for the still threshold, from `0` to `10` dB; its factory value is 1 dB.
+  All options from [Number](/components/number/).
 - **gate_0** ... **gate_15** (*Optional*): The thresholds of each gate, see [Gate Thresholds](#gate-thresholds),
   each from `0` to `103` dB:
   - **trigger_threshold** (*Optional*): Starts the presence check. All options from [Number](/components/number/).
@@ -282,8 +293,9 @@ then sets it up again, so the energy sensors keep updating.
 ## Automatic Calibration
 
 The module can set its gate thresholds by itself: it scans the room for the `scan_time` and sets the threshold of
-every gate, in all four of its detection states, to the highest energy it saw there plus a factor. Only the trigger
-and hold factors can be set; the other two are kept as stored in the module.
+every gate, in all four of its detection states, to the highest energy it saw there plus a factor. The trigger
+and hold factors are options of the `auto_calibration` button; the confirm and still factors are the numbers
+`confirm_factor` and `still_factor`, stored in the module.
 
 - Leave the room and stop everything that moves (fans, curtains in a draft) for the whole scan; anything that moves
   ends up in the thresholds.
