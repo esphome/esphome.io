@@ -9,7 +9,7 @@ The `littlefs` filesystem platform keeps files on a [storage device](/components
 [LittleFS](https://github.com/littlefs-project/littlefs) format. Files that were being written when the power failed
 keep their last saved contents, and writes are spread over the whole device so that flash memory wears evenly. It
 suits flash memory, such as [Internal Flash](/components/storage/internal_flash/), and also works on other storage
-devices.
+devices. It is available only on ESP32.
 
 ```yaml
 # Example configuration entry
@@ -31,7 +31,10 @@ filesystem:
 ## Notes
 
 - A new device, or one that holds no LittleFS filesystem, does not mount. Set `format_if_mount_failed: true` to
-  create an empty filesystem on it the first time.
+  create an empty filesystem on it the first time. A damaged LittleFS filesystem is not formatted: the mount fails
+  with an I/O error, and the data is left in place.
+- On a read-only device, files can be read, but every change fails with
+  `filesystem::FsError::FS_ERROR_READ_ONLY`.
 - The storage device must have blocks of at least 128 bytes, and at least 2 blocks.
 - File times are not recorded.
 - A file or directory name can be at most 255 bytes long.
