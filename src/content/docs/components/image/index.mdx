@@ -115,9 +115,12 @@ used for that platform.
 
 The `transparency` option controls how the alpha channel of the input image is handled. Possible values are:
 
-- `opaque` (default): Transparency is not used; the image is drawn fully opaque.
+- `opaque` (default): Transparency is not used; the image is drawn fully opaque. On the `file` and `animation`
+  platforms, you can set `background_color` to fill transparent regions instead of leaving them black.
 - `chroma_key`: A specific colour is used to represent any transparent or partially transparent portions of the
-  image. Pixels of that colour will not be drawn when rendering the image, allowing the background to be visible.
+  image. Pixels of that colour will not be drawn when rendering the image, allowing the background to be visible. On
+  the `file` and `animation` platforms, setting `background_color` blends semi-transparent anti-aliased edges onto
+  that color.
 - `alpha_channel`: Each pixel of the image is assigned an additional byte with a transparency value. This is useful
   mainly when using [LVGL](/components/lvgl/), as `alpha_channel` transparency enables smooth blending of
   transparent images with the background. This choice is not available for binary images. When using the display
