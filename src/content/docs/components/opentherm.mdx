@@ -57,7 +57,9 @@ opentherm:
 - **out_pin** (**Required**, number): The pin of the OpenTherm hardware bridge which is usually labeled `in` on the
   board.
 
-- **sync_mode** (*Optional*, boolean, default **false**): Synchronous communication mode, for ESP8266 and ESP32 devices that don't support RMT. See [Note about sync mode](#note-about-sync-mode) for details.
+- **sync_mode** (*Optional*, boolean, default **false**): Synchronous communication mode, used on ESP8266 and on ESP32
+  variants without RMT, such as the ESP32-C2 and ESP32-C61. See [Note about sync mode](#note-about-sync-mode) for
+  details.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation. Required if you have
   multiple busses.
@@ -88,10 +90,10 @@ correctly. You can use the following settings in hub configuration to make your 
 
 See [On-the-fly Message Editing](#on-the-fly-message-editing) for details.
 
-### ESP32 RMT usage
+### ESP32 RMT Usage
 
 On supported ESP32 variants, the sending and receiving of OpenTherm frames is offloaded to the RMT peripheral.
-This moves the encoding and decoding of OpenTherm dataframes off the CPU, ensuring that slowdowns don't cause lost
+This moves the generation and capture of OpenTherm dataframes off the CPU, ensuring that slowdowns don't cause lost
 or corrupted frames.
 
 | ESP32 Variant | Available Memory | Block Size |
@@ -121,13 +123,20 @@ they need more channels than are available.
 
 For ESP32 devices that support RMT, sync mode has no effect, and it can be removed from your configuration.
 
-For ESP8266 and devices that don't support RMT, software polling is used instead. The use of some components (like 
-Dallas temperature sensors) may result in lost frames and warnings from OpenTherm. Since OpenTherm transmits its 
-messages in a constant loop, these  dropped frames don't usually cause any problems. Still, if you want to decrease 
-the number of protocol warnings in your logs, you can enable `sync_mode` which will block ESPHome's main application 
-loop until a single conversation with the boiler is complete. This can greatly reduce the number of dropped frames, 
-but won't eliminate them entirely. With `sync_mode` enabled, ESPHome's main application loop may be blocked for 
-longer than is recommended, resulting in warnings in the logs.
+For ESP8266 and devices that don't support RMT, software polling is used instead. The use of some components (like
+Dallas temperature sensors) may result in lost frames and warnings from OpenTherm. Since OpenTherm transmits its
+messages in a constant loop, these dropped frames don't usually cause any problems. Still, if you want to decrease
+the number of protocol warnings in your logs, you can enable `sync_mode` which will block ESPHome's main application
+loop until a single conversation with the boiler is complete. This can greatly reduce the number of dropped frames,
+but won't eliminate them entirely. With `sync_mode` enabled, ESPHome's main application loop may be blocked for
+longer than is recommended, resulting in warnings in the logs. If this bothers you, you can adjust ESPHome's log level
+by adding the following to your configuration:
+
+```yaml
+logger:
+  logs:
+    component: ERROR
+```
 
 ## Usage as a thermostat
 
