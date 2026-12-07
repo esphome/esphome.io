@@ -15,19 +15,9 @@ answering.
 
 ```yaml
 # Example configuration entry
-spi:
-  clk_pin: GPIO12
-  mosi_pin: GPIO11
-  miso_pin: GPIO13
-
 storage:
   - platform: sd_spi
-    id: card
-    cs_pin: GPIO10
-    card_detect_pin:
-      number: GPIO4
-      inverted: true
-    write_cache: 4KB
+    cs_pin: GPIOXX
 ```
 
 ## Configuration Variables
@@ -48,6 +38,18 @@ With a write cache, writes of up to half its size are kept in RAM and written to
 writes. Small writes that come in quick succession, such as appending lines to a log file, then cost much less time.
 Cached data is written 50 ms after the last write, or once it is 1 second old, and at once when the filesystem syncs
 or closes a file. Data still in the cache is lost when the card is removed or power is cut.
+
+## Example with a card detect pin and a write cache
+
+```yaml
+storage:
+  - platform: sd_spi
+    cs_pin: GPIOXX
+    card_detect_pin:
+      number: GPIOXX
+      inverted: true
+    write_cache: 4KB
+```
 
 ## Notes
 
