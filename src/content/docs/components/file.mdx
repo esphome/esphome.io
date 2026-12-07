@@ -1,0 +1,137 @@
+---
+description: "Instructions for naming a file on a filesystem in ESPHome."
+title: "File"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `file` component names a path on a [filesystem](/components/filesystem/). The path may name a file, a directory,
+or nothing yet. Automations can check whether the file exists and change the path, and lambdas can open, inspect or
+remove the file.
+
+Nothing is cached: each check asks the filesystem, so it sees changes made elsewhere and a change of media. A check
+that fails, including one for a path that was never set, reports no file.
+
+```yaml
+# Example configuration entry
+file:
+  - id: config_file
+    path: /config.txt
+  - id: log_file
+    max_path_length: 32
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file, used to refer to it in automations
+  and lambdas.
+- **filesystem_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [filesystem](/components/filesystem/) the file is on. Required when more than one filesystem is configured.
+- **path** (*Optional*, string): The absolute path of the file, starting with `/`. When not set, the path can be set
+  later with the `file.set_path` action.
+- **max_path_length** (*Optional*, int): The longest path, in bytes, that the file can hold, from `1` to `255`. The
+  memory for it is allocated at boot. Defaults to `64`.
+
+## `file.exists` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether a file or directory exists at the path.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.exists: config_file
+      then:
+        - logger.log: The configuration file is there
+```
+
+The lambda equivalent for this is `id(config_file).exists()`.
+
+## `file.is_file` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether the path names a file, not a directory.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.is_file: config_file
+      then:
+        - logger.log: The path is a file
+```
+
+The lambda equivalent for this is `id(config_file).is_file()`.
+
+## `file.is_directory` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether the path names a directory.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.is_directory: config_file
+      then:
+        - logger.log: The path is a directory
+```
+
+The lambda equivalent for this is `id(config_file).is_directory()`.
+
+## `file.set_path` Action
+
+This [Action](/automations/actions/#all-actions) changes the path. A path that does not start with `/`, or is longer
+than `max_path_length`, is refused with a warning in the log, and the old path is kept.
+
+```yaml
+on_...:
+  - file.set_path:
+      id: log_file
+      path: /logs/latest.txt
+  # Or with a lambda
+  - file.set_path:
+      id: log_file
+      path: !lambda 'return "/logs/latest.txt";'
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **path** (**Required**, string, [templatable](/automations/templates/)): The new path.
+
+The lambda equivalent for this is `id(log_file).set_path("/logs/latest.txt")`, which returns `false` when the path is
+refused.
+
+## Use in lambdas
+
+- `get_path()`: the path, or an empty string when it was never set.
+- `set_path(path)`: change the path, as the action does. Returns `false` when the path is refused.
+- `exists()`, `is_file()`, `is_directory()`: as the conditions above.
+- `get_size()`: the size of the file in bytes, or `0` when there is no file.
+- `get_modified()`: the time the file was last changed, in local time. When there is no file, or the filesystem does
+  not record the time, the result is not valid (`is_valid()` is `false`).
+- `stat(info)`: fill a `filesystem::FileInfo` with the size, modification time and type in one call. Returns
+  `filesystem::FsError::FS_ERROR_NONE` on success.
+- `open(flags)`: open the file, with the same flags as the filesystem's `open()`. Returns a `filesystem::File`.
+- `remove()`: remove the file or empty directory.
+- `get_filesystem()`: the filesystem the file is on; its `last_error()` says why a call failed.
+
+See [Use in lambdas](/components/filesystem/#use-in-lambdas) on the filesystem page for the file calls and flags.
+
+```yaml
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto file = id(log_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
+          if (!file)
+            return;
+          file.write("tick\n", 5);
+          file.close();
+          ESP_LOGI("file", "%s is %u bytes", id(log_file).get_path(), (unsigned) id(log_file).get_size());
+```
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- <APIRef text="file_ref.h" path="file/file_ref.h" />
