@@ -27,7 +27,8 @@ fusb302b:
   pin, set the [I²C bus](/components/i2c/) `frequency` to `400kHz`, so these reads keep the bus busy for less time.
   While a source is attached, the reads use about 30% of the bus time at `50kHz` and about 5% at `400kHz`. Other
   devices on the same bus then wait longer for their turn. Do not run the bus slower than its default `50kHz`, or the
-  answer to the source can come too late and the source resets the connection.
+  answer to the source can come too late and the source resets the connection. Behind an I²C multiplexer with a
+  FreeRTOS tick below 1000 Hz, even `50kHz` can be too late, so use `400kHz` there.
 - **request_voltage** (**Required**, int): The voltage in volts to request from the source, from `5` to `20`. See
   [Power Negotiation](#power-negotiation).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
