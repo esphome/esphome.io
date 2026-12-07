@@ -171,12 +171,17 @@ duco:
 
 ## Select
 
-The select shows and changes the ventilation mode.
+The select shows and changes the ventilation mode. Optional selects also control the bypass.
 
 ```yaml
 select:
   - platform: duco
     name: "Ventilation Mode"
+  - platform: duco
+    bypass:
+      name: "Bypass Control"
+    adaptive_bypass:
+      name: "Adaptive Bypass Control"
 ```
 
 | Value  | Mode                               |
@@ -196,6 +201,11 @@ select:
 | MAN2x3 | Manual level 2 for 45 minutes      |
 | MAN3x3 | Manual level 3 for 45 minutes      |
 
+The bypass control has three options: `AUTO` lets the box control the bypass, `OPEN` bypasses heat recovery,
+and `CLOSED` keeps heat recovery active. In `AUTO`, adaptive bypass adjusts the comfort temperature according
+to the outdoor temperature and season. Adaptive bypass has no effect when bypass control is `OPEN` or `CLOSED`.
+The [bypass sensor](/components/duco/#sensor) reports the actual position.
+
 ### Configuration Variables
 
 - **duco_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Duco component to use. Only needed with more
@@ -203,6 +213,17 @@ select:
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the mode is read.
   Defaults to `3s`.
 - All other options from [Select](/components/select/).
+
+For bypass controls, use a separate `select` entry with one or both of:
+
+- **bypass** (*Optional*): Control the bypass mode: `AUTO`, `OPEN`, or `CLOSED`.
+- **adaptive_bypass** (*Optional*): Turn adaptive bypass `ON` or `OFF`.
+
+  Each takes:
+
+  - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the setting is read.
+    Defaults to `60s`.
+  - All other options from [Select](/components/select/). Both are configuration entities by default.
 
 ## Number
 
