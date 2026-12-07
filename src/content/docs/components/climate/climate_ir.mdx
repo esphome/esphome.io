@@ -45,6 +45,7 @@ submit a feature request (see FAQ).
 | [Toshiba](#toshiba) | `toshiba`                          | yes |
 | [Hisense, BGH, Tadiran (Argentina)](#whirlpool) | `whirlpool` (`HISENSE_ARG`) | yes |
 | [Hitachi (HCRA31NEWH remote)](#whirlpool) | `whirlpool` (`HITACHI_HCRA31NEWH`) | yes |
+| [Whirlpool (SAI12B33SED0 / WLP)](#whirlpool) | `whirlpool` (`WLP`) | yes |
 | [Whirlpool](#whirlpool) | `whirlpool`                        | yes |
 | Yashima | `yashima`                          | |
 | [Whynter](#whynter) | `whynter`                          | yes |
@@ -291,6 +292,28 @@ button:
       name: "Toggle Economy Mode"
 ```
 
+The `fujitsu_general` climate platform has one option of its own:
+
+- **model** (*Optional*, string): The remote model, one of `arrah2e` or `arrew4e`. Defaults to `arrah2e`. `arrah2e`
+  sends the protocol byte `0x30` and encodes the temperature in whole degrees Celsius. `arrew4e` sends `0x31` and
+  encodes it in half degrees Celsius, so the climate works in 0.5 °C steps. Units paired with an AR-REW4E remote ignore
+  every state frame that carries `0x30`: the unit beeps and does nothing while Home Assistant keeps reporting the mode
+  that was requested. Switching the unit off is unaffected, because that is a separate frame that does not carry the
+  byte. Received frames are decoded by the protocol byte they carry, so a remote of either model is read correctly
+  whichever model is set. Remotes that IRremoteESP8266 calls ARREW4E include the AR-REW4E and the AR-REW1E, as used by
+  the ASTG09K, ASTG18K and ASYG09KETA-B units.
+
+```yaml
+# The same climate entry, for a unit whose remote is an AR-REW4E
+climate:
+  - platform: fujitsu_general
+    id: living_room_ac
+    name: "Living Room AC"
+    model: arrew4e
+```
+
+The `fujitsu_general` button platform has the following options:
+
 - **fujitsu_general_id** (**Required**, [ID](/guides/configuration-types/#id)): The `fujitsu_general` climate
   whose transmitter sends the command.
 - **step_vertical** (*Optional*): A button that steps the vertical vane. All options from
@@ -316,10 +339,19 @@ button:
   - `yag`
   - `yaw1f`: the `yag` byte layout with the frame timing and follow-up message of YAW1F remotes. Try it when a
     unit with a YAW1F remote ignores `yag`.
+  - `yaa1fb8`: units with a YAA1FB8 remote. Each command is sent as the three messages this remote sends, with all
+    five fan speeds. Supports [iFeel](#ifeel).
 
 - **use_fahrenheit** (*Optional*, boolean): Show the setpoint in Fahrenheit on the air conditioner's own display,
   for every whole degree from 61 °F to 86 °F. This does not change the unit Home Assistant shows. Sent for every
   model, but only tested with `yx1ff`. Defaults to `false`.
+
+- **ifeel** (*Optional*, boolean): Send the temperature of `sensor` to the unit, so it regulates on that temperature
+  instead of the one measured by its own sensor. Only for model `yaa1fb8`, and requires `sensor`. See
+  [iFeel](#ifeel). Defaults to `false`.
+
+- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent while
+  the unit is on. From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
 
 ```yaml
 # Example configuration entry for climate only
@@ -331,15 +363,18 @@ climate:
     model: yan
 ```
 
-Models `yx1ff` and `yac1fb9` also offer the `sleep` preset.
+Models `yx1ff`, `yac1fb9` and `yaa1fb8` also offer the `sleep` preset.
+
+The `yaa1fb8` model offers auto and five fan speeds (quiet, low, medium, middle and high), and vertical swing only.
 
 All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
 GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
 the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
 
-The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, and `yaw1f` models use the common GREE state fields while
-allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused fields.
-This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
+The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, and `yaa1fb8` models use the common GREE state fields
+while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused
+fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot. The `yaa1fb8` remote
+sends three messages per command: the receiver reads the fan speed from the second and ignores the fixed third.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
@@ -377,15 +412,15 @@ The following additional features can be controlled with switches. Availability 
 
 | Model | `light` | `turbo` | `health` | `xfan` |
 | --- | --- | --- | --- | --- |
-| `yan`, `yaa`, `yac`, `yac1fb9` | yes | yes | yes | yes |
+| `yan`, `yaa`, `yac`, `yac1fb9`, `yaa1fb8` | yes | yes | yes | yes |
 | `yb1fa` | yes | yes | no | yes |
 | `yx1ff` | yes | no | no | no |
 
 The `generic`, `yag`, and `yaw1f` models have no feature switches; configuring one is a validation error.
 
 For models with supported GREE feature switches, received feature bits update the configured switches and are preserved
-when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, and `yac1fb9`,
-switch states are restored at startup.
+when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`, and
+`yaa1fb8`, switch states are restored at startup.
 
 On `yb1fa` and `yx1ff`, feature switches do not restore a saved state or transmit IR during startup. They initially
 publish the protocol default state and are synchronized by the first valid frame received from the physical remote.
@@ -417,6 +452,31 @@ switch:
     xfan:
       name: "AC X-Fan"
 ```
+
+#### iFeel
+
+With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
+the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
+temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command and every
+`ifeel_interval` while the unit is on.
+
+```yaml
+# Example configuration entry for iFeel
+climate:
+  - platform: gree
+    name: "AC"
+    model: yaa1fb8
+    sensor: room_temperature
+    ifeel: true
+```
+
+- The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
+  cannot be longer than `9min`.
+- No temperature is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
+- When `sensor` has no reading, no temperature is sent and a warning is logged.
+- After a power cut, the unit forgets iFeel until it receives the next command.
+- A command from the original remote sets iFeel according to the remote's own iFeel setting. When the remote's iFeel
+  is off, the unit uses its own sensor until ESPHome sends the next command.
 
 <span id="haier_tundra"></span>
 
@@ -658,7 +718,7 @@ two captures, and both work. The short frames that the quiet, powerful and nanoe
 > `idle: 5ms` applies to the whole receiver and cuts any signal with a pause over 5 ms, such as the 9 ms header mark of
 > NEC. Use the first option if the receiver must decode other protocols.
 >
-> This was verified on an ESP32 only. The ESP32-C3, C5, C6 and H2 have 96 symbols of RMT memory (see
+> This was verified on an ESP32 only. The ESP32-C3, C5, C6 and H2 have 96 symbols of RX memory (see
 > [ESP32 RMT Configuration Variables](/components/remote_receiver/#esp32-rmt-configuration-variables)), which is too
 > few for either option. The ESP32-S3 and ESP32-P4 have 192, which is enough for the second section but not for a whole
 > frame, unless `use_dma` is enabled. Then `rmt_symbols` is the size of a DMA buffer and can be set higher. The
@@ -717,6 +777,23 @@ climate:
   - platform: pd_pioneer_ir
     name: "Pioneer AC"
     use_fahrenheit: true
+```
+
+The `pd_pioneer_ir` switch platform turns the display on the front of the indoor unit on or off:
+
+- **pd_pioneer_ir_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `pd_pioneer_ir` climate the switch
+  belongs to. Only needed with more than one.
+- **display** (*Optional*, [Switch](/components/switch/#config-switch)): The display switch.
+  `restore_mode` defaults to `RESTORE_DEFAULT_ON`. The setting is only sent with a command that leaves the unit on:
+  the restored setting is not sent at boot, and a change while the unit is off waits for the next command that turns
+  it on. With a receiver the switch follows the display button of the remote.
+
+```yaml
+# Example configuration entry for the switch
+switch:
+  - platform: pd_pioneer_ir
+    display:
+      name: "AC Display"
 ```
 
 > [!NOTE]
@@ -921,7 +998,7 @@ button:
 
 ### `whirlpool`
 
-- **model** (*Optional*, string): There are four valid models to choose from:
+- **model** (*Optional*, string): There are five valid models to choose from:
 
   - `DG11J1-3A`  : Temperature range is from 18 to 32 (default)
   - `DG11J1-91`  : Temperature range is from 16 to 30
@@ -930,11 +1007,15 @@ button:
   - `HITACHI_HCRA31NEWH`: Hitachi units that use the HCRA31NEWH remote, which are not covered by `hitachi_ac344` or
     `hitachi_ac424`. Temperature range is from 16 to 30; the unit takes the power state from every frame, and swing
     is sent as a toggle.
+  - `WLP`        : Whirlpool inverter split units using the 112-bit (`57 4C 50`) single-frame protocol (such as
+    Whirlpool India models like `SAI12B33SED0`). Temperature range is from 16 to 30; power and vertical swing
+    are sent as full states. It is the only model with the `quiet` fan mode and presets (`eco`, `boost` and
+    `sleep`). For cooling-only units, set `supports_heat: false`.
 
-All whirlpool models except `HITACHI_HCRA31NEWH` only have a power toggle, so the climate keeps track of whether it
-believes the unit is on. If the unit is switched with another remote, the next command may toggle the power instead of
-changing a setting. All models except `HISENSE_ARG` send swing as a toggle, so it is sent only when the swing mode
-changes.
+All whirlpool models except `HITACHI_HCRA31NEWH` and `WLP` only have a power toggle, so the climate keeps track of
+whether it believes the unit is on. If the unit is switched with another remote, the next command may toggle the power
+instead of changing a setting. All models except `HISENSE_ARG` and `WLP` send swing as a toggle, so it is sent only
+when the swing mode changes.
 
 With the `HISENSE_ARG` model the three frames of one transmission are separated by gaps close to the default `idle` of
 `10ms`, so a [receiver](#ir-receiver_id) needs a longer `idle` to capture them as one signal: `idle: 50ms`, or the
