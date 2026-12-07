@@ -270,7 +270,8 @@ number:
 
 - **min_value** (**Required**, int): Lowest value, in device units.
 - **max_value** (**Required**, int): Highest value, in device units. It must be greater than
-  `min_value`. Both must fit the range of **type**.
+  `min_value`. Both must fit the range of **type** and be within `±4194304`, so the entity
+  can hold every value exactly.
 - **step** (**Required**, int): Step size, in device units. It must be greater than `0`.
   For fractional steps in the displayed unit, use **decimal**.
 - **decimal** (*Optional*, int): Number of decimal places the device uses, `0` to `6`.
@@ -351,7 +352,7 @@ switch:
 - **find_can_id** (*Optional*, [Switch](/components/switch/)): Logs each received
   single-frame request and response with the node that sent it, at WARN level, so it can be
   caught with `logger.on_message`. Parts of multi-frame messages are not logged.
-- Both switches default to restore mode `ALWAYS_OFF`. The debug logs apply to the whole build,
+- Both switches default to restore mode `ALWAYS_OFF` and do not support `inverted`. The debug logs apply to the whole build,
   so one switch of each kind is enough for all hubs.
 - Each debug log turns itself off after 120 seconds, so it cannot fill the log or the network
   connection if it is left on.
