@@ -42,7 +42,7 @@ network:
   Each list entry names one of the supported interface types (`ethernet`, `modem` or `wifi`); the first entry is
   the most preferred. When given, it must list every configured interface. Required when both `ethernet:` and
   `wifi:` are configured. See [Multi-Interface Support](#multi-interface-support).
-- **check** (*Optional*): Checks that a connected interface really carries traffic, and moves the default route
+- **check** (*Optional*, mapping): Checks that a connected interface really carries traffic, and moves the default route
   away from one that does not. Only supported on the ESP32 family of devices, with at least two interfaces in
   `priority`. See [Traffic Check](#traffic-check).
 
@@ -200,8 +200,8 @@ Each checked interface runs its own rounds: the first as soon as the interface i
 `interval`. A round sends one request to each target through the interface being checked itself, not through the
 interface that holds the default route at the time, and passes when any target answers within `timeout`. After
 `failures` failed rounds in a row the interface counts as not carrying traffic, and the default route moves to the
-first connected interface below it in the list that is not counted as not carrying traffic (the last connected
-interface always qualifies, as it is never checked).
+first connected interface below it in the list that has not failed the check (the last connected interface
+always qualifies, as it is never checked).
 After `successes` passed rounds in a row it counts as working again, and the route moves back.
 
 An interface is only checked when a connected interface ranks below it, so that there is somewhere to move to. The
