@@ -1,0 +1,185 @@
+---
+description: "Instructions for setting up wake word detection with TensorFlow Lite Micro in ESPHome"
+title: "TFLite Audio"
+---
+
+The `tflite_audio` component listens to a [microphone](/components/microphone/) and detects a wake word with a
+streaming TensorFlow Lite Micro model, on ESP32 with the ESP-IDF framework. It runs the kind of model that
+[Micro Wake Word](/components/micro_wake_word/) uses, on top of
+[TFLite Micro Runtime](/components/tflite_micro_runtime/), which it loads in the background.
+
+For wake words, and in particular for a voice assistant, use
+[Micro Wake Word](/components/micro_wake_word/). See
+[Differences from Micro Wake Word](#differences-from-micro-wake-word).
+
+```yaml
+# microphone: needs a 16 kHz microphone
+tflite_audio:
+  - id: wake
+    model: "models/okay_nabu.tflite"
+    microphone: mic
+    wake_word: "Okay Nabu"
+    on_detection:
+      - logger.log:
+          format: "Detected %s"
+          args: [wake_word.c_str()]
+      - tflite_audio.start: wake
+
+esphome:
+  on_boot:
+    - tflite_audio.start: wake
+```
+
+Nothing listens until the component is started. By default it also stops after a detection, so the example starts it
+again.
+
+## Configuration Variables
+
+- **model** (**Required**, string or dictionary): The streaming `.tflite` model: a local path, a `github://`
+  shorthand, an HTTP(S) URL, or the HTTP(S) URL of a JSON manifest that names the model. See
+  [Model Source Resolution](/components/tflite_micro_runtime/#model-source-resolution) and
+  [Tuning Values from a Manifest](#tuning-values-from-a-manifest).
+- **microphone** (*Optional*, [Microphone Source Configuration](/components/microphone/#config-microphone-source)):
+  The microphone settings to use for audio input. It must provide 16 kHz audio, and one channel with 16 bits per
+  sample is used.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID used by the actions and the condition.
+- **wake_word** (*Optional*, string): The phrase passed to `on_detection` and written to the log. Defaults to
+  the manifest's value, else the ID.
+- **probability_cutoff** (*Optional*, percentage): The average probability a detection has to exceed. A higher value
+  gives fewer false detections and more missed ones. Defaults to the manifest's value, else `90%`.
+- **sliding_window_size** (*Optional*, integer): The number of model outputs that are averaged, `1`–`255`. Defaults
+  to the manifest's value, else `5`.
+- **features_step_size** (*Optional*, integer): Milliseconds between two feature slices, `1`–`30`. It must match the
+  step the model was trained with. Defaults to the manifest's value, else `10`.
+- **stop_after_detection** (*Optional*, boolean): Whether to stop after a detection. Defaults to `true`.
+- **task_stack_in_psram** (*Optional*, boolean): Allocate the stack of the inference task in PSRAM. Requires the
+  [PSRAM](/components/psram/) component. Defaults to `false`. Entries that
+  [share an engine](#several-wake-words) have one task, so setting it on one of them applies to all of them.
+- **tensor_arena_size** (*Optional*, bytes): Arena size, as bytes or a suffixed value such as `26KB`. Defaults to
+  the manifest's value, else `100KB`: the size is not estimated for a streaming model. If the model does not load
+  with it, one and a half times and then twice the size are tried.
+- **on_detection** (*Optional*, [Automation](/automations/)): Actions to run after a detection. The `wake_word`
+  phrase is available as a `StringRef`, which has `c_str()`.
+- **compressed** (*Optional*, boolean): Store the model compressed in flash. Defaults to `false`. See
+  [Compressed Models](/components/tflite_micro_runtime/#compressed-models).
+- **debug** (*Optional*, boolean): Enable the diagnostics of `tflite_model_debug` for this instance. Defaults to
+  `false`.
+
+The `on_result` automation of the other model kinds is not accepted.
+
+## Model Requirements
+
+The model takes spectrogram features, 40 per slice, and returns one probability:
+
+- one `int8` input of shape `[1, slices, 40]`
+- one `uint8` output of shape `[1, 1]`
+
+The configuration is rejected for a model of another shape or type. The component computes the features with the
+settings Micro Wake Word models are trained with.
+
+### Tuning Values from a Manifest
+
+The official Micro Wake Word models come with a JSON manifest. When `model` is the HTTP(S) URL of one, it also
+supplies the options the entry does not set:
+
+| Manifest key | Option |
+|---|---|
+| `wake_word` | `wake_word` |
+| `micro.probability_cutoff` | `probability_cutoff` |
+| `micro.sliding_window_size` | `sliding_window_size` |
+| `micro.feature_step_size` | `features_step_size` |
+| `micro.tensor_arena_size` | `tensor_arena_size` |
+
+A version 1 manifest has no step or arena size, so `20` and `45672` bytes are used. The configuration is rejected
+when the manifest requires a newer ESPHome version.
+
+```yaml
+tflite_audio:
+  - id: okay_nabu
+    model: https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/okay_nabu.json
+    microphone: mic
+```
+
+## Memory
+
+The tensor arena is placed in PSRAM when the board has it. To keep it in internal RAM, which is faster, set
+`arena_location` on the memory handler. It applies to every TFLite Micro model of the device:
+
+```yaml
+tflite_memory_handler:
+  arena_location: internal
+```
+
+## Actions
+
+All of them take the ID of the entry, which can be left out when there is only one.
+
+- `tflite_audio.start`: Load the model and start listening.
+- `tflite_audio.stop`: Stop listening and free the model's memory.
+- `tflite_audio.enable`: Let the entry listen again. If it was started, it resumes.
+- `tflite_audio.disable`: Keep the model out of memory, whether or not the entry is started.
+
+Every entry is enabled at first. The choice is saved and applies again after a restart.
+
+## Conditions
+
+- `tflite_audio.is_running`: True from the moment listening starts until the component has stopped.
+- `tflite_audio.is_enabled`: True unless the entry is disabled.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        - not:
+            - tflite_audio.is_running: wake
+      then:
+        - tflite_audio.start: wake
+```
+
+## Several Wake Words
+
+Add one entry per model. Entries with the same microphone source settings and the same `features_step_size` share one
+engine: the audio is captured and the features are computed once, and one task runs all of their models. Entries that
+differ in either get an engine of their own. There is nothing to configure.
+
+```yaml
+tflite_audio:
+  - id: okay_nabu
+    model: "models/okay_nabu.tflite"
+    microphone: mic
+  - id: stop_word  # shares the engine of okay_nabu
+    model: "models/stop.tflite"
+    microphone: mic
+```
+
+Each entry is still started and stopped on its own, and `stop_after_detection` stops only the entry that detected its
+wake word. The task and the microphone capture run while at least one entry of the engine is listening. If one model
+cannot be loaded or run, its entry stops and the others keep listening. Loading a model discards the audio buffered
+during the load, also for the entries that are already listening.
+
+## How a Detection Works
+
+The engine's task reads the microphone, computes the features and runs the models. A detection happens when the average
+of the last `sliding_window_size` outputs of a model exceeds its `probability_cutoff`. After starting, and after each
+detection, the entry first waits for 100 feature slices during which the model stays below the cutoff.
+
+The model invokes under the same lock as every other model of the
+[runtime](/components/tflite_micro_runtime/#one-model-at-a-time), so a long inference of another model delays the
+audio processing and can make the component drop audio. A warning is logged when that happens.
+
+Listening pauses during an OTA update.
+
+## Differences from Micro Wake Word
+
+`tflite_audio` does not offer:
+
+- voice assistant integration, or wake words that Home Assistant can select
+- a voice activity detection model
+- manifests from a local file or a `git` repository, or models downloaded at run time
+- the `task_core` and `ring_buffer_duration` options
+
+## See Also
+
+- [TFLite Micro Runtime](/components/tflite_micro_runtime/) - the model loader, tensor arena and C++ API
+- [Micro Wake Word](/components/micro_wake_word/)
+- [Automation](/automations/)
