@@ -1,0 +1,1072 @@
+---
+title: "ESPHome 2026.12.0: ESP-IDF 6 by default and leaner ESP8266 builds"
+description: "ESP32 builds move to ESP-IDF 6.1.1, ESP8266 firmware gets smaller and uses less memory, and a device can now store its own configuration for recovery."
+date: 2026-12-16
+authors:
+  - jonathan
+tags:
+  - Releases
+excerpt: "ESP32 builds move to ESP-IDF 6.1.1, ESP8266 firmware gets smaller and uses less memory, and a device can now store its own configuration for recovery."
+cover:
+  alt: "ESPHome 2026.12.0: ESP-IDF 6 by default and leaner ESP8266 builds"
+  image: "https://assets.openhomefoundation.org/opengraph?url=https://esphome.io/blog/2026/12/16/esphome-2026-12"
+head:
+  - tag: meta
+    attrs:
+      property: "og:image"
+      content: "https://assets.openhomefoundation.org/opengraph?url=https://esphome.io/blog/2026/12/16/esphome-2026-12"
+  - tag: meta
+    attrs:
+      name: "twitter:image"
+      content: "https://assets.openhomefoundation.org/opengraph?url=https://esphome.io/blog/2026/12/16/esphome-2026-12"
+  - tag: meta
+    attrs:
+      property: "og:image:title1"
+      content: "ESPHome 2026.12.0"
+  - tag: meta
+    attrs:
+      property: "og:image:title2"
+      content: "ESP-IDF 6 by default and leaner ESP8266 builds"
+  - tag: meta
+    attrs:
+      property: "og:image:author"
+      content: "Jonathan Swoboda"
+  - tag: meta
+    attrs:
+      property: "og:image:category"
+      content: "Releases"
+---
+
+> [!NOTE]
+> This is a beta release. Details on this page may change before the stable release is published.
+
+import ImgTable from "@components/ImgTable.astro";
+
+{/* COMPANION_SUMMARY_START */}
+Every month ESPHome ships a release like this one, so you can learn about new features, fixes and other changes
+before you update.
+
+## Short on time? Here's the quick version
+
+This is the short, plain-language version for anyone in a hurry or newer to ESPHome. The full technical post
+continues below.
+
+- **Home Assistant first:** Update Home Assistant to 2026.9.0 or newer before you update your ESPHome devices –
+  with an older version, it removes and recreates every entity of an updated device.
+- **NeoPixelBus lights:** Change any `neopixelbus` light on an ESP32 chip to the `esp32_rmt_led_strip` platform –
+  the old one is no longer supported there.
+- **Cover automations:** Rename the `on_open` trigger to `on_opened` – the old name is removed.
+
+**New features:** ESP-IDF 6.1.1 and Arduino 4.0.0 – the software frameworks that ESPHome builds on – are now the
+defaults, and ESP8266 builds are smaller and keep more memory free.
+
+**Also in this release:** Compressed updates are faster, devices use less memory on every platform, and there are
+new sensors, displays and networking options.
+
+If you're running a typical config, there's nothing else you need to do before updating, aside from the items above.
+
+Keep reading below for the full release overview and technical detail – especially if you use custom lambdas,
+external components or a non-standard config.
+
+:::note[New to ESPHome?]
+The [ESPHome Starter Kit](/starter-kit/) is the easiest way to start building your own smart home devices – no soldering, breadboarding, or coding required.
+:::
+{/* COMPANION_SUMMARY_END */}
+
+## Components added in this release
+
+{/* MANUAL: Add featured components here */}
+<ImgTable items={[
+  ["Store YAML", "/components/store_yaml/", "description.svg", "dark-invert"],
+  ["Ethernet over USB", "/components/usb_ethernet/", "usb.svg", "dark-invert"],
+  ["Entity Transport", "/components/entity_transport/", "packet_transport.svg", "dark-invert"],
+  ["Packet Interface", "/components/packet_interface/", "badge:Packet_Interface"],
+  ["CANopen", "/components/canopen/", "badge:CANopen"],
+  ["RS485 Frame", "/components/rs485_frame/", "rs485.jpg"],
+  ["Virtual UART", "/components/virtual_uart/", "badge:VIRTUAL_UART"],
+  ["MCP251xFD", "/components/canbus/mcp251xfd/", "badge:MCP251xFD"],
+  ["WiFi Info", "/components/sensor/wifi_info/", "network-wifi.svg", "dark-invert"],
+  ["ADS131M0x", "/components/sensor/ads131m0x/", "badge:ADS131M0x", "2/4/8-channel 24-bit ADC"],
+  ["VL53L4CX", "/components/sensor/vl53l4cx/", "badge:VL53L4CX", "IR optical multi-target distance"],
+  ["VL6180X", "/components/sensor/vl6180x/", "badge:VL6180X", "IR optical distance"],
+  ["GY-39", "/components/sensor/gy39/", "gy39.webp", "Lux & Temperature & Pressure & Humidity & Altitude"],
+  ["Derivative", "/components/sensor/derivative/", "chart-line.svg", "dark-invert"],
+  ["LD2451", "/components/sensor/ld2451/", "badge:LD2451", "Motion & Presence"],
+  ["PCM1863", "/components/audio_adc/pcm1863/", "badge:PCM1863"],
+  ["Pioneer WT Climate", "/components/climate/pioneer_wt/", "badge:Pioneer_WT"],
+  ["Parallel E-Paper", "/components/display/epaper_parallel/", "badge:Parallel_E-Paper"],
+  ["Beken IR Receiver", "/components/beken_irda/", "badge:Beken_IR"],
+  ["BrizLabs LED String", "/components/light/brizlabs_led_string/", "badge:BrizLabs_LED"],
+  ["MIPI DSI Display Brightness", "/components/light/mipi_dsi/", "brightness-medium.svg", "dark-invert"],
+  ["Microphone HTTP Stream", "/components/microphone_http_stream/", "badge:HTTP_Audio"],
+  ["Bluetooth Switch", "/components/switch/ble/", "bluetooth.svg", "dark-invert"],
+  ["CST3240", "/components/touchscreen/cst3240/", "cst3240.jpg"],
+  ["GT9895", "/components/touchscreen/gt9895/", "badge:GT9895"],
+  ["SX1231", "/components/sx1231/", "badge:SX1231"],
+  ["BQ25820", "/components/bq25820/", "badge:BQ25820", "Battery charger IC with MPPT"],
+  ["MIPI-CSI Camera", "/components/mipi_csi/", "camera.svg", "dark-invert"],
+  ["nPM1300", "/components/npm1300/", "badge:nPM1300", "Power management IC"],
+  ["TPS65185", "/components/tps65185/", "badge:TPS65185", "E-paper power supply IC"],
+  // ["Component Name", "/components/path/", "image.png"],
+]} />
+
+## Release overview
+
+{/* RELEASE_OVERVIEW_START */}
+ESPHome 2026.12.0 focuses on platform updates and on smaller, leaner firmware. ESP32 builds move to ESP-IDF 6.1.1
+and Arduino 4.0.0 by default. Every ESP8266 build with the native toolchain is about 5 to 7 KB smaller. Compressed
+OTA updates decompress about 5 times faster. Entity lists move to flash, which saves 64 to 704 B of RAM in every
+configuration measured. More than 40 PRs make automations compile to plain generated functions.
+
+Wi-Fi and Ethernet on ESP32 can now run on IPv6-only networks. The new `store_yaml` component lets you download a
+lost configuration from a running device. The packet interface gets addressing, fragmentation and compression
+layers, plus TCP, ESP-NOW and radio links. A new `canopen` component connects ESPHome to CANopen devices, and the
+CAN bus supports CAN FD. The new `sx1231` component adds the RFM69 radio modules.
+
+The nRF52 platform now builds for the nRF54LM20, nRF54L15 and nRF52832 chips. A new display platform drives
+parallel e-paper panels that have no controller chip. MIPI-CSI cameras work on the ESP32-P4, and a microphone can
+be streamed over HTTP. Six new sensor platforms are included, among them the LD2451 vehicle radar. Other
+additions include `rs485_frame`, `virtual_uart`, a native GPS parser and the `esphome prune` command.
+{/* RELEASE_OVERVIEW_END */}
+
+## Upgrade checklist
+
+{/* UPGRADE_CHECKLIST_START */}
+- If you use Home Assistant, update it to 2026.9.0 or newer before you update your ESPHome devices
+- If you downgrade an ESP32 device to 2026.11.x or older later, expect small stored values (switch states, numbers, selects, `globals`) to reset to their defaults
+- If you pin an ESP-IDF version older than 5.4.3 or an Arduino version older than 3.3 under `esp32: framework:`, remove the pin or set a supported version
+- If you use `neopixelbus` on ESP32, change the light to the `esp32_rmt_led_strip` platform
+- If you use `on_open` in cover automations, rename it to `on_opened`
+- If you use `coeffecient` in `combination` sensors, rename it to `coefficient`
+- If you have `aqi:` under an `hm3301` sensor, move it to a separate `platform: aqi` sensor
+- If you return 0 to 255 from `red`, `green`, `blue` or `white` lambdas in `light.addressable_set`, divide the value by 255
+- If you use `mmc5983`, remove any `multiply: 1000` filter and update thresholds, because readings are now 1000 times larger
+- If you use a `haier` climate with the hOn protocol, expect the new `ECO` preset to follow quiet mode, or set `supported_presets` without `ECO`
+- If you use `openthread` with `device_type: MTD`, set `poll_period` to `2h` or less and write the three child timeout `core_options` as plain numbers
+- If you use Toto remote codes, replace `rc_code_1`, `rc_code_2` and `command` with the `code` that the configuration warning prints
+- If you change `x` in `canbus` `on_frame` or `sx126x`/`sx127x` `on_packet` lambdas, or use `x` after a `delay`, copy it into a `std::vector<uint8_t>` first
+- If you call `get_tiny_gps()` in lambdas, change the calls to `get_data()`
+- If you connect to a private TLS server that uses Brainpool or secp256k1 curves, enable the curve in `sdkconfig_options`
+- If your access point uses WPA3 SAE-PK, add `enable_sae_pk: true` under `wifi:` to keep the access point check
+- If you set `CONFIG_BT_BLE_50_FEATURES_SUPPORTED` or `CONFIG_BT_BLE_42_FEATURES_SUPPORTED` in `sdkconfig_options`, remove the option when validation rejects it
+- If you use a `udp` `packet_interface` link that sends to one address but must receive from other senders, add `point_to_point: false`
+- If you use `havells_solar` temperature or `tx20` wind direction sensors, expect Home Assistant to start new long-term statistics for them
+- If you use `YESNO()`, `ONOFF()` or `TRUEFALSE()` on ESP8266 for anything other than a log argument, replace it with a plain ternary such as `b ? "YES" : "NO"`
+- If you call `set_decryption_key()` on `dsmr` in a lambda, use the `decryption_key` option
+{/* UPGRADE_CHECKLIST_END */}
+
+{/* FEATURE_HIGHLIGHTS_START */}
+## ESP-IDF 6.1.1 and Arduino 4.0.0 by default
+
+ESP32 builds now use ESP-IDF 6.1.1 by default. Arduino builds use arduino-esp32 4.0.0, which runs on the same
+ESP-IDF version ([#22902](https://github.com/esphome/esphome/pull/22902)), by
+[@swoboda1337](https://github.com/swoboda1337). The ESP32-S31 also gets a default board, `esp32-s31-coreboard-1`.
+See the [ESP32 platform](/components/esp32/) documentation for the framework options.
+
+ESP-IDF 6 links every enabled cryptography algorithm, so a typical configuration grew by about 40 KB of flash.
+A series of changes turns off the code that ESPHome does not use and removes most of that growth.
+
+- **Unused cryptography** - An `esp32dev` build with Wi-Fi, API, OTA and the logger goes from 736,690 B to
+  712,658 B of flash ([#22930](https://github.com/esphome/esphome/pull/22930),
+  [#22931](https://github.com/esphome/esphome/pull/22931)).
+- **Hash functions without TLS** - Builds without TLS (the encryption used by HTTPS) drop SHA-224, and SHA-1 when
+  nothing needs it. An Ethernet-only ESP32 saves 9,708 B
+  ([#22961](https://github.com/esphome/esphome/pull/22961)).
+- **Unused Wi-Fi, TLS and key storage features** - An ESP32-C3 Bluetooth proxy saves 13,198 B. It is now about
+  3 KB larger than it was on ESP-IDF 5.5.6 ([#22991](https://github.com/esphome/esphome/pull/22991)).
+- **Time zone parser** - Any build that formats a date saves about 6 KB
+  ([#22965](https://github.com/esphome/esphome/pull/22965)).
+- **SAE-PK** - SAE-PK is a WPA3 mode in which the access point proves that it holds a key. It is now off by
+  default, which saves about 6 KB. Devices still connect to these networks with ordinary WPA3. Set
+  `enable_sae_pk: true` under [`wifi:`](/components/wifi/) to keep the check
+  ([#22994](https://github.com/esphome/esphome/pull/22994)).
+- **Rare TLS curves** - Brainpool and secp256k1 are off in TLS builds, which saves about 2 KB. A server that only
+  offers these curves now fails the handshake ([#22993](https://github.com/esphome/esphome/pull/22993)).
+
+### Other ESP32 platform changes
+
+- **TLS 1.3** - The new `enable_mbedtls_tls13` option under `esp32: framework: advanced:` lets a device connect to
+  servers that accept only TLS 1.3, by [@martijnbuts](https://github.com/martijnbuts)
+  ([#23494](https://github.com/esphome/esphome/pull/23494)).
+- **Smaller preference writes** - Preferences of up to 8 bytes now use one entry in NVS (the flash storage that
+  ESP-IDF uses for saved values) instead of three, by [@j9brown](https://github.com/j9brown)
+  ([#22127](https://github.com/esphome/esphome/pull/22127)). A downgrade to 2026.11.x or older resets these small
+  values to their defaults.
+- **Minimum versions** - The oldest supported ESP-IDF is now 5.4.3 and the oldest supported Arduino is 3.3
+  ([#23545](https://github.com/esphome/esphome/pull/23545)). Configurations that pin an older version must update
+  it.
+
+## ESP8266 builds get smaller and keep more RAM free
+
+Every [ESP8266](/components/esp8266/) build with the native toolchain is about 5 to 7 KB smaller in this release.
+The toolchain's C library is now built with one section per function, so the linker removes the library code
+that a build never calls ([#23695](https://github.com/esphome/esphome/pull/23695)).
+
+On ESP8266, constant data in the `.rodata` section is held in RAM, not in flash. A sweep across more than 20
+PRs moves constants into flash: Wi-Fi names and passwords, log words such as `YES` and `NO`, infrared frame
+templates, CRC tables and sensor configuration data.
+
+- **Time conversion** - ESPHome converts UTC time without the C library, which saves 1.2 to 1.4 KB of flash and
+  20 B of RAM ([#22982](https://github.com/esphome/esphome/pull/22982)).
+- **Wi-Fi encryption** - Builds without WPA2-Enterprise use the AES key code in the boot ROM, which saves about
+  680 B of flash ([#22721](https://github.com/esphome/esphome/pull/22721)).
+- **Logger serial port** - The logger opens its serial port for sending only when nothing reads from it. This frees
+  about 270 B of heap ([#23174](https://github.com/esphome/esphome/pull/23174)).
+- **mDNS** - The fixed mDNS (local network name discovery) labels move to flash, which saves 32 B of RAM
+  ([#23613](https://github.com/esphome/esphome/pull/23613)).
+- **Scheduler callbacks** - Small timer callbacks are stored without `std::function`. A ratgdo garage door
+  build is 2,432 B smaller ([#23420](https://github.com/esphome/esphome/pull/23420)).
+
+`esphome analyze-memory` now counts `.rodata` as RAM on ESP8266 and lists the constants and strings found there by
+component ([#22748](https://github.com/esphome/esphome/pull/22748),
+[#22755](https://github.com/esphome/esphome/pull/22755)). It also uses the linker map to assign RAM that has no
+symbol. On an ESP8266 Wi-Fi build, the unassigned RAM drops from 21,957 B to 209 B
+([#23398](https://github.com/esphome/esphome/pull/23398)).
+
+The ESP8266 software [UART](/components/uart/) also gets `auto_baud_sync_byte`. With it, the receiver measures the
+bit time of a known first byte, so a device that sends a few percent off its baud rate still decodes
+([#22604](https://github.com/esphome/esphome/pull/22604)).
+
+## Faster updates, logging and configuration checks
+
+Several hot paths are faster in this release, on the device and on the computer that builds the firmware.
+
+- **Compressed updates** - Decompressing a compressed OTA (over-the-air) update is about 5 times faster. On a
+  BK7231N, a 2.25 MB image now costs about 1.7 s of CPU time instead of 8.7 s
+  ([#21641](https://github.com/esphome/esphome/pull/21641)).
+- **Log lines without arguments** - About a third of all log calls have no arguments. These lines are now copied
+  directly and no longer pass through `vsnprintf()`, by [@marksmayo](https://github.com/marksmayo)
+  ([#22644](https://github.com/esphome/esphome/pull/22644)).
+- **ESP8266 log output** - A log line that fits the free space in the serial FIFO is written directly. The write
+  of an 80-byte line drops from 7,597 to 1,187 CPU cycles
+  ([#23178](https://github.com/esphome/esphome/pull/23178)). Copying the log tag from flash is 26% cheaper
+  ([#22832](https://github.com/esphome/esphome/pull/22832)).
+- **Scheduler** - The scheduler compares its timers without an indirect call, which cuts about 8% of the
+  instructions needed to add a timeout or an interval, by [@marksmayo](https://github.com/marksmayo)
+  ([#22632](https://github.com/esphome/esphome/pull/22632)).
+- **Restart** - Restart, shutdown, factory reset and safe mode no longer block the main loop for 100 ms before the
+  reboot starts ([#23054](https://github.com/esphome/esphome/pull/23054)).
+- **Configuration validation** - Importing the `sensor` component in the benchmark drops from 497 µs to 204 µs, and
+  reading an uncached configuration drops from 7.2 ms to 5.6 ms, by [@marksmayo](https://github.com/marksmayo)
+  ([#22543](https://github.com/esphome/esphome/pull/22543)).
+
+New CodSpeed benchmarks cover light transitions, automations, binary sensor filters, remote decoding and UART
+frame parsing. The host benchmarks are now compiled with the same options as the firmware, so they report fewer
+regressions that do not exist on a device ([#23286](https://github.com/esphome/esphome/pull/23286)).
+
+## Less RAM and heap use on every platform
+
+Many lists and buffers that were allocated on the heap during setup are now sized when the firmware is built and
+kept in static storage or in flash. This lowers RAM use and makes it visible in `esphome analyze-memory`.
+
+- **Entity lists** - The lists of entities, devices and areas are constant arrays in flash. This saves 64 to 704 B
+  of RAM in every configuration measured ([#23234](https://github.com/esphome/esphome/pull/23234)).
+- **Numbers** - Each number entity keeps its minimum, maximum and step in a shared flash table, which saves 8 B of
+  RAM per number ([#23002](https://github.com/esphome/esphome/pull/23002)).
+- **Filters** - Each sensor, binary sensor and text sensor filter needs 4 B less RAM
+  ([#23055](https://github.com/esphome/esphome/pull/23055)).
+- **Lights without effects** - When no light defines `effects:`, the effect code is left out. This saves 8 B of RAM
+  per light and about 880 B of flash ([#23230](https://github.com/esphome/esphome/pull/23230)).
+- **Interrupt pins** - A pin used from an interrupt no longer allocates a heap copy of itself, which saves about
+  36 B per pin on ESP8266 and about 12 B on ESP32 ([#22365](https://github.com/esphome/esphome/pull/22365)).
+- **SPI** - The SPI bus drops its heap bus object and device map. This removes about 1.8 KB of flash
+  ([#22376](https://github.com/esphome/esphome/pull/22376)).
+- **I²C** - Register writes of any length no longer use the heap on the built-in buses
+  ([#22780](https://github.com/esphome/esphome/pull/22780)).
+- **UART without a receive pin** - A bus with no `rx_pin` uses the smallest receive buffer the driver accepts,
+  which frees 120 to 290 B of heap per bus ([#23175](https://github.com/esphome/esphome/pull/23175)).
+- **Logger over USB on ESP32** - A device that logs over USB no longer links the unused UART driver. An ESP32-S2
+  build saves 932 B of RAM and 10.1 KB of flash ([#22596](https://github.com/esphome/esphome/pull/22596)).
+- **MQTT** - MQTT builds keep the entity callback lists inside each entity, which frees about 336 B of heap on an
+  ESP8266 test configuration ([#23687](https://github.com/esphome/esphome/pull/23687)).
+- **LibreTiny** - On RTL8710B and LN882H, the linker can now remove unused interrupt code from RAM, which frees
+  150 to 350 B ([#23624](https://github.com/esphome/esphome/pull/23624)).
+
+LED strip buffers, display buffers, the list of looping components and many per-component child lists also moved
+from the heap to static storage.
+
+## Automations compile to plain functions
+
+ESPHome used to build each automation from separate C++ objects: a trigger, an automation and one object per
+action. Across more than 40 PRs, code generation now writes many automations as one generated function that runs
+the actions directly. Your YAML does not change.
+
+- **`on_time`** - Each `on_time` in the [time](/components/time/) component was an 80-byte component with its own
+  timer. The clock now runs one check per second for all of them. One `on_time` saves 64 B of RAM and 1,336 B of
+  flash on ESP32, and 144 B and 1,448 B on ESP8266 ([#21794](https://github.com/esphome/esphome/pull/21794)).
+- **`on_sunrise` and `on_sunset`** - All [sun](/components/sun/) triggers share one elevation calculation per
+  minute. A sunrise and sunset pair saves 72 B of RAM ([#21803](https://github.com/esphome/esphome/pull/21803)).
+- **`on_boot`, `on_shutdown`, `on_loop` and `interval:`** - Each block needs 8 to 28 B less RAM when all of its
+  actions can be generated inline ([#21989](https://github.com/esphome/esphome/pull/21989),
+  [#21993](https://github.com/esphome/esphome/pull/21993)).
+- **`on_click` and `on_double_click`** - An inline `on_click` goes from 36 B of objects to 4 B
+  ([#22034](https://github.com/esphome/esphome/pull/22034)).
+- **Lambda filters** - A `lambda:` filter becomes a generated function, and the filter object is 4 B smaller
+  ([#21830](https://github.com/esphome/esphome/pull/21830)).
+- **Lambdas in components** - About ten components now hold a configured lambda as a function pointer and no
+  longer wrap it in `std::function`.
+
+Cover, fan, light, logger, OTA, CAN bus and BLE server triggers use the same approach. Actions from LVGL, the API,
+MQTT, displays, speakers and sprinklers are also generated inline.
+
+## Networking and connectivity
+
+This release adds new ways to connect a device and reduces network traffic for devices that sleep.
+
+- **IPv6-only networks** - Wi-Fi and Ethernet on ESP32 can run with `enable_ipv4: false` under
+  [`network:`](/components/network/), by [@davidcoulson](https://github.com/davidcoulson)
+  ([#19750](https://github.com/esphome/esphome/pull/19750)). The network must provide addresses with SLAAC
+  (automatic IPv6 address configuration).
+- **MQTT over TLS on ESP8266** - [MQTT](/components/mqtt/) on ESP8266 can now use an encrypted connection. The
+  device accepts only a broker whose certificate matches a fingerprint listed in `ssl_fingerprints`, by
+  [@2asoft](https://github.com/2asoft) ([#14855](https://github.com/esphome/esphome/pull/14855)).
+- **USB networking on RP2** - An RP2040 or RP2350 board can present itself to a computer as a USB network adapter,
+  through the [Ethernet](/components/ethernet/) component. It works with Windows, Linux and macOS without drivers,
+  by [@functionpointer](https://github.com/functionpointer)
+  ([#23138](https://github.com/esphome/esphome/pull/23138)).
+- **Thread border router over Ethernet** - An [OpenThread](/components/openthread/) border router can route
+  between Thread and the local network over Ethernet with `backbone: ethernet`, by
+  [@chrisuthe](https://github.com/chrisuthe) ([#22929](https://github.com/esphome/esphome/pull/22929)).
+- **Longer sleep for Thread devices** - Sleepy Thread devices can use a poll period above 180 seconds without
+  losing their parent, by [@rwrozelle](https://github.com/rwrozelle)
+  ([#16387](https://github.com/esphome/esphome/pull/16387)). `poll_period` is now limited to 2 hours.
+  `watchdog_timeout: 0s` on ESP32 turns off the task watchdog so the main loop can sleep longer
+  ([#16407](https://github.com/esphome/esphome/pull/16407)).
+- **API keepalive** - The new `keepalive` option of the [API](/components/api/) accepts 60 s to 1 h. A longer
+  interval means fewer pings, which saves power on sleepy devices, by [@carsten19](https://github.com/carsten19)
+  ([#22705](https://github.com/esphome/esphome/pull/22705)).
+- **`on_client_synced`** - This new [API trigger](/components/api/#on_client_synced-trigger) fires after a client
+  has received all initial states. An automation can then send events to Home Assistant at once
+  ([#21892](https://github.com/esphome/esphome/pull/21892)).
+- **Access point triggers** - [`on_ap_start` and `on_ap_stop`](/components/wifi/#on_ap_start--on_ap_stop-trigger)
+  fire when the fallback access point starts or stops, by [@git-xmu999](https://github.com/git-xmu999)
+  ([#22154](https://github.com/esphome/esphome/pull/22154)).
+- **Wi-Fi channel sensor** - The [wifi_info sensor](/components/sensor/wifi_info/) platform reports the channel of
+  the connected access point, by [@francescopace](https://github.com/francescopace)
+  ([#22142](https://github.com/esphome/esphome/pull/22142)).
+
+## Recover a lost configuration and rotate update keys
+
+The new opt-in [store_yaml](/components/store_yaml/) component stores your YAML files inside the firmware
+([#16445](https://github.com/esphome/esphome/pull/16445)). If you lose the configuration, you can download it again
+from the running device. The files are compressed with zstd when the firmware is built, and the device sends them
+directly from flash, so they use no RAM.
+
+```yaml
+store_yaml:
+  include_secrets: false
+```
+
+By default, `secrets.yaml` is stored as a file with empty values that you fill in again. Hiding passwords and keys
+in the other files is best effort, so treat the stored YAML as sensitive. For this reason the component requires
+API encryption unless you set `allow_unencrypted: true`.
+
+The new [`esphome recover-yaml`](/guides/cli/#recover-yaml-command) command downloads the stored files and writes
+them to a new folder ([#22536](https://github.com/esphome/esphome/pull/22536)). See
+[Recovering the configuration](/components/store_yaml/#recovering-the-configuration) for the steps.
+
+Two more changes improve security:
+
+- **Key rotation** - [`esphome rotate-key`](/guides/cli/#rotate-key-command) changes the OTA encryption key of a
+  running device in one command. It keeps the previous key as `old_key:`, so the device can still be reached if the
+  change is interrupted ([#19400](https://github.com/esphome/esphome/pull/19400)). Only a key that is unique to
+  the device is rotated.
+- **Replay protection** - The [bthome_mithermometer](/components/sensor/bthome_mithermometer/#replay-protection)
+  sensor gets an opt-in `replay_protection` option. It rejects a recorded encrypted advertisement that is sent
+  again later, by [@mtmatteo79](https://github.com/mtmatteo79)
+  ([#19957](https://github.com/esphome/esphome/pull/19957)).
+
+## Packet interface grows, and entities travel between devices
+
+Led by [@clydebarrow](https://github.com/clydebarrow), the [packet_interface](/components/packet_interface/)
+component gets new layers and new links. A packet interface is a stack of layers that carries packets between
+ESPHome devices over a link such as UART, UDP or a radio.
+
+The new [entity_transport](/components/entity_transport/) component uses it to send sensor and binary sensor
+states to other devices ([#21095](https://github.com/esphome/esphome/pull/21095)). A sensor state costs 6 bytes
+and a binary sensor state costs 2 bytes. Every packet is checked in full before it is used, so a damaged packet
+changes no state.
+
+**New layers:**
+
+- **Addressing** - Several devices can share one channel, such as an RS485 bus or a LoRa radio
+  ([#21101](https://github.com/esphome/esphome/pull/21101)).
+- **Fragmentation** - A packet that is larger than the link allows is split and joined again.
+- **Compression** - Each packet is compressed with LZSS and a preset dictionary that both devices hold. This suits
+  links that carry text such as JSON ([#22471](https://github.com/esphome/esphome/pull/22471)).
+
+**New links:**
+
+- [TCP](/components/packet_interface/tcp/) as a client or a server
+  ([#21119](https://github.com/esphome/esphome/pull/21119))
+- [ESP-NOW](/components/packet_interface/espnow/), plus a point-to-point mode for UDP
+  ([#21120](https://github.com/esphome/esphome/pull/21120)). A UDP link that sends to one address now accepts
+  packets only from that address, unless you set `point_to_point: false`
+- [SX126x](/components/packet_interface/sx126x/) and [SX127x](/components/packet_interface/sx127x/) radios, which
+  refuse to send while a packet is arriving ([#21110](https://github.com/esphome/esphome/pull/21110))
+- [SX1231](/components/packet_interface/sx1231/) radios
+
+## CANopen and CAN FD
+
+Built by [@mrk-its](https://github.com/mrk-its) across seven PRs, the new [canopen](/components/canopen/)
+component connects ESPHome to CANopen devices such as motor drives, sensors and I/O modules. CANopen is a
+device protocol that runs on a CAN bus. The component uses the CANopenNode library.
+
+- **SDO client** - The [`canopen.sdo_read`](/components/canopen/#canopen-sdo_read-action) and
+  [`canopen.sdo_write`](/components/canopen/#canopen-sdo_write-action) actions read and write values on other
+  devices ([#22410](https://github.com/esphome/esphome/pull/22410)). SDO is the CANopen service for access to one
+  value.
+- **CANopen node** - With `node_id`, the ESPHome device becomes a node. It sends a heartbeat, answers SDO requests
+  and follows commands from a network master ([#23299](https://github.com/esphome/esphome/pull/23299)).
+- **Monitoring** - `heartbeat_clients` and the
+  [`on_node_event`](/components/canopen/#on_node_event-trigger) trigger report when another node goes online,
+  goes offline or restarts ([#23327](https://github.com/esphome/esphome/pull/23327)).
+- **Network master** - The [`canopen.nmt`](/components/canopen/#canopen-nmt-action) action starts, stops or resets
+  other nodes.
+- **Block transfer** - `sdo_block_size` turns on SDO block transfer for large uploads and downloads
+  ([#23502](https://github.com/esphome/esphome/pull/23502)).
+
+The [CAN bus](/components/canbus/) component also supports CAN FD frames, which carry up to 64 data bytes, by
+[@jc2a](https://github.com/jc2a) ([#21950](https://github.com/esphome/esphome/pull/21950)). The new
+[mcp251xfd](/components/canbus/mcp251xfd/) platform supports the Microchip MCP2517FD, MCP2518FD and MCP251863
+controllers ([#21951](https://github.com/esphome/esphome/pull/21951)). The CAN FD code is only compiled when a
+CAN FD platform is configured. Received frames no longer use the heap
+([#22008](https://github.com/esphome/esphome/pull/22008)). A few rare `on_frame` lambda forms that need `x` to be
+a real `std::vector` no longer compile.
+
+## Sub-GHz radio improvements
+
+The new [sx1231](/components/sx1231/) component by [@kbx81](https://github.com/kbx81) supports the Semtech SX1231H
+and the RFM69 modules ([#23170](https://github.com/esphome/esphome/pull/23170)). These radios use FSK, GFSK and OOK
+modulation, and they suit 433, 868 and 915 MHz sensors such as weather stations. The options and actions have the
+same names as in `sx127x`.
+
+- **Long packets** - [cc1101](/components/cc1101/) and [sx127x](/components/sx127x/) can receive packets longer than
+  their 64-byte FIFO. A lambda can also return the packet length when it is not known in advance, by
+  [@hn](https://github.com/hn) ([#17578](https://github.com/esphome/esphome/pull/17578),
+  [#18547](https://github.com/esphome/esphome/pull/18547)). This allows full wM-Bus (wireless meter bus)
+  telegrams.
+- **Noise floor sensor** - [sx126x](/components/sx126x/#noise-floor-sensor) and
+  [sx127x](/components/sx127x/#noise-floor-sensor) report the power on the channel while no packet arrives
+  ([#22899](https://github.com/esphome/esphome/pull/22899)).
+- **Frequency changes at run time** - The new
+  [`sx126x.set_frequency`](/components/sx126x/#sx126x-set_frequency-action) and
+  [`sx127x.set_frequency`](/components/sx127x/#sx127x-set_frequency-action) actions move a running radio to
+  another frequency without a full reset ([#23359](https://github.com/esphome/esphome/pull/23359)).
+- **Send recovery on SX127x** - A received packet that waits when a send starts is now kept and no longer
+  overwritten ([#22733](https://github.com/esphome/esphome/pull/22733)).
+- **AFC bandwidth** - `afc_bandwidth` on `sx127x` sets the receiver bandwidth used during automatic frequency
+  correction, which wide signals need ([#22300](https://github.com/esphome/esphome/pull/22300)).
+- **CC1101 sleep** - New power-down and wake-up actions let the CC1101 sleep between transmissions, by
+  [@manuelm](https://github.com/manuelm) ([#22519](https://github.com/esphome/esphome/pull/22519)).
+
+## More Nordic chips, and the first steps toward STM32
+
+Led by [@tomaszduda23](https://github.com/tomaszduda23), the [nRF52](/components/nrf52/) platform now builds for
+the newer nRF54L chips.
+
+- **nRF54LM20 and nRF54L15** - Both chips build on their development kits, and a new `JLINK` upload target supports
+  boards with a SEGGER J-Link debugger ([#22173](https://github.com/esphome/esphome/pull/22173)). This PR is also
+  listed in the breaking changes.
+- **Seeed XIAO nRF54LM20A** - The board is supported, with upload over mcumgr or through its on-board debugger
+  ([#22599](https://github.com/esphome/esphome/pull/22599)). The new [npm1300](/components/npm1300/) component
+  controls the Nordic nPM1300 power management chip on this board
+  ([#22661](https://github.com/esphome/esphome/pull/22661)).
+- **nRF52832** - The chip and the Adafruit Feather nRF52832 board are supported
+  ([#22385](https://github.com/esphome/esphome/pull/22385)).
+- **Buses** - I²C works on the nRF54L chips ([#22642](https://github.com/esphome/esphome/pull/22642)), and the
+  [UART](/components/uart/) component gets a hardware UART on nRF52, by
+  [@clydebarrow](https://github.com/clydebarrow) ([#23375](https://github.com/esphome/esphome/pull/23375)).
+- **Zigbee endpoints** - [Zigbee](/components/zigbee/) entities on nRF52 accept an explicit `endpoint` number, so
+  endpoint IDs stay the same when you add or remove entities, by [@maniekes](https://github.com/maniekes)
+  ([#22788](https://github.com/esphome/esphome/pull/22788)).
+- **Bootloader entry without BLE** - The [adafruit_ble](/components/ota/adafruit_ble/) OTA platform can enter the
+  bootloader from an automation, by [@maniekes](https://github.com/maniekes). With `ble_trigger: false`, one
+  nRF52840 build saved about 82.8 kB of flash and 13.4 kB of RAM
+  ([#22790](https://github.com/esphome/esphome/pull/22790)).
+
+[@rwrozelle](https://github.com/rwrozelle) started work on STM32 support through Zephyr. The Zephyr install and
+build code is now shared between platforms, and the `stm32:` platform key exists
+([#23447](https://github.com/esphome/esphome/pull/23447)). STM32 configurations validate but do not compile yet.
+
+## Displays and touchscreens
+
+This release adds a new way to drive e-paper panels, plus several panel models.
+
+- **Parallel e-paper** - The new [epaper_parallel](/components/display/epaper_parallel/) platform drives parallel
+  e-paper panels that have no controller chip, by [@clydebarrow](https://github.com/clydebarrow)
+  ([#23531](https://github.com/esphome/esphome/pull/23531)). The first model is the LilyGo T5 E-Paper S3 Pro, with
+  960x540 pixels and 16 gray levels. The new [tps65185](/components/tps65185/) component controls the power chip
+  for these panels ([#23530](https://github.com/esphome/esphome/pull/23530)).
+- **SPI e-paper models** - [epaper_spi](/components/display/epaper_spi/) adds the Good Display GDEY0213B74,
+  GDEW029T5, GDEY0583T81 and GDEW075T7 panels, by [@jesserockz](https://github.com/jesserockz). It also adds the
+  Waveshare 7.5" HD (B) 3-color panel, by [@candrews](https://github.com/candrews). These models replace
+  `waveshare_epaper` models before that component is removed in 2027.5.0.
+- **Seeed reTerminal Sticky** - A new SSD2677 driver supports version 2 of the board
+  ([#22602](https://github.com/esphome/esphome/pull/22602)). The `seeed-reterminal-sticky` models now detect the
+  board version at setup and work on both versions
+  ([#23693](https://github.com/esphome/esphome/pull/23693)).
+- **LilyGO T-Display-P4 AMOLED** - [mipi_dsi](/components/display/mipi_dsi/) adds this 568x1232 panel
+  ([#22299](https://github.com/esphome/esphome/pull/22299)). A new [light platform](/components/light/mipi_dsi/)
+  sets the brightness of AMOLED panels, which have no backlight
+  ([#22303](https://github.com/esphome/esphome/pull/22303)).
+- **SPI displays** - [mipi_spi](/components/display/mipi_spi/) adds the JD9853 and ES3C28P models, by
+  [@mvoss96](https://github.com/mvoss96).
+- **Touchscreens** - New platforms support the Goodix [GT9895](/components/touchscreen/gt9895/), and the Hynitron
+  [CST3240](/components/touchscreen/cst3240/) by [@tpruvot](https://github.com/tpruvot).
+- **Faster backlight at boot** - Lights get `write_on_setup` and `setup_priority`, so a backlight can turn on
+  before slower components finish their setup ([#22579](https://github.com/esphome/esphome/pull/22579)).
+
+## Cameras, microphones and audio
+
+- **MIPI-CSI cameras on ESP32-P4** - The new [mipi_csi](/components/mipi_csi/) component supports camera sensors
+  on the ESP32-P4 through the existing camera platform, by [@Horstexplorer](https://github.com/Horstexplorer)
+  ([#19480](https://github.com/esphome/esphome/pull/19480)). MIPI-CSI is the camera interface of that chip.
+- **Microphone over HTTP** - The new [microphone_http_stream](/components/microphone_http_stream/) component
+  streams one microphone as raw audio over the web server, for up to three listeners, by
+  [@mbrudka](https://github.com/mbrudka) ([#21593](https://github.com/esphome/esphome/pull/21593)). PSRAM is
+  strongly recommended when the device uses Wi-Fi.
+- **Audio in RTSP streams** - [rtsp_server](/components/rtsp_server/) can add a microphone as a second track next
+  to the video, by [@miguelangel-nubla](https://github.com/miguelangel-nubla)
+  ([#22656](https://github.com/esphome/esphome/pull/22656)).
+- **PCM1863 audio input** - The new [pcm1863](/components/audio_adc/pcm1863/) platform supports this stereo ADC
+  for line and microphone input, by [@anabolyc](https://github.com/anabolyc)
+  ([#22794](https://github.com/esphome/esphome/pull/22794)). A select entity changes the input at run time.
+- **Wake word verification** - [voice_assistant](/components/voice_assistant/) can send the audio buffered
+  before a wake word detection, so Home Assistant can confirm or reject the detection, by
+  [@synesthesiam](https://github.com/synesthesiam) ([#21885](https://github.com/esphome/esphome/pull/21885)).
+- **FLAC for Sendspin** - The [Sendspin](/components/sendspin/) source gets a `codec` option, so microphone audio
+  can be sent as FLAC, by [@kahrendt](https://github.com/kahrendt)
+  ([#23649](https://github.com/esphome/esphome/pull/23649)).
+- **Speaker idle state** - The I2S, mixer, resampler, router and USB audio speakers now report idle only after all
+  written audio has played.
+
+## New sensors
+
+- **[GY-39](/components/sensor/gy39/)** by [@St0fF-NPL-ToM](https://github.com/St0fF-NPL-ToM) - Illuminance,
+  temperature, pressure, humidity and altitude from one I²C module
+  ([#21265](https://github.com/esphome/esphome/pull/21265)).
+- **[VL6180X](/components/sensor/vl6180x/)** by [@NonaSuomy](https://github.com/NonaSuomy) - Distance and ambient
+  light, with several sensors on one bus ([#22689](https://github.com/esphome/esphome/pull/22689)).
+- **[VL53L4CX](/components/sensor/vl53l4cx/)** - A time-of-flight distance sensor that reports several targets.
+  You can select the nearest, farthest or strongest target
+  ([#23215](https://github.com/esphome/esphome/pull/23215)).
+- **[LD2451](/components/sensor/ld2451/)** by [@poolski](https://github.com/poolski) - A 24 GHz radar that tracks
+  up to five vehicles at up to 100 m, with angle, distance, speed and signal quality
+  ([#23330](https://github.com/esphome/esphome/pull/23330)).
+- **[ADS131M0x](/components/sensor/ads131m0x/)** by [@Nawo](https://github.com/Nawo) - 24-bit ADCs that sample
+  all channels at the same time. The sensor reports the RMS or the mean of a channel
+  ([#23117](https://github.com/esphome/esphome/pull/23117)).
+- **[Derivative](/components/sensor/derivative/)** by [@angelnu](https://github.com/angelnu) - The rate of change
+  of any source sensor, the counterpart of the `integration` sensor
+  ([#23349](https://github.com/esphome/esphome/pull/23349)).
+
+Existing sensors also get new options: forced CO₂ recalibration for [sen6x](/components/sensor/sen6x/), a
+calibration target for [scd4x](/components/sensor/scd4x/), `senseair.abc_set_period` for
+[senseair](/components/sensor/senseair/), continuous measurement for [bmp3xx](/components/sensor/bmp3xx/), alert
+pin support for [ina226](/components/sensor/ina226/) and a weighted mean for
+[combination](/components/sensor/combination/).
+
+## Other notable features
+
+- **[rs485_frame](/components/rs485_frame/)** by [@b3nj1](https://github.com/b3nj1) - Receives and sends framed
+  packets on RS485 buses such as pool controllers, configured in YAML
+  ([#16758](https://github.com/esphome/esphome/pull/16758)).
+- **[virtual_uart](/components/virtual_uart/)** by [@Bascht74](https://github.com/Bascht74) - A UART that exists
+  only in YAML. Automations receive what a component writes and supply what it reads
+  ([#20428](https://github.com/esphome/esphome/pull/20428)).
+- **[Pioneer WT climate](/components/climate/pioneer_wt/)** by [@martinsah](https://github.com/martinsah) - Local
+  control of Pioneer mini split units that use the "WT" Wi-Fi module
+  ([#22865](https://github.com/esphome/esphome/pull/22865)).
+- **[BQ25820](/components/bq25820/)** by [@beforeyouknowit](https://github.com/beforeyouknowit) - A TI battery
+  charge controller for solar or adapter input ([#21881](https://github.com/esphome/esphome/pull/21881)).
+- **[BrizLabs LED string](/components/light/brizlabs_led_string/)** by [@TFenby](https://github.com/TFenby) - LED
+  strings that receive data over their two power wires
+  ([#22531](https://github.com/esphome/esphome/pull/22531)).
+- **Infrared receive on BK72xx** by [@bbbert](https://github.com/bbbert) - The new
+  [beken_irda](/components/beken_irda/) component uses the chip's hardware NEC decoder, and
+  [remote_receiver](/components/remote_receiver/) gets timer sampling on any pin
+  ([#21889](https://github.com/esphome/esphome/pull/21889)).
+- **[BLE switch](/components/switch/ble/)** - A switch that turns Bluetooth on and off, by
+  [@jesserockz](https://github.com/jesserockz) ([#23155](https://github.com/esphome/esphome/pull/23155)).
+- **Storage and file systems** - The new **storage**, **ram_disk** and **filesystem** components are the base for
+  SD card and file support in later releases, by [@clydebarrow](https://github.com/clydebarrow)
+  ([#23407](https://github.com/esphome/esphome/pull/23407),
+  [#23430](https://github.com/esphome/esphome/pull/23430)).
+- **Native GPS parser** - [gps](/components/gps/) reads NMEA sentences with its own parser and no longer needs the
+  TinyGPS++ library ([#23402](https://github.com/esphome/esphome/pull/23402)). The clock is now set only from a
+  valid fix. Lambdas that call `get_tiny_gps()` must change to `get_data()`.
+- **`esphome prune`** - The new [prune command](/guides/cli/#prune-command) removes SDK installs that this ESPHome
+  version no longer uses by default, by [@swoboda1337](https://github.com/swoboda1337)
+  ([#23394](https://github.com/esphome/esphome/pull/23394)).
+- **Several Z-Wave adapters** - [zwave_proxy](/components/zwave_proxy/) accepts a list of USB UARTs and uses the
+  first one that is connected, by [@kbx81](https://github.com/kbx81)
+  ([#23159](https://github.com/esphome/esphome/pull/23159)).
+- **HDMI-CEC over UART** - [hdmi_cec](/components/hdmi_cec/) can send frames through a UART, so a send no longer
+  blocks the main loop, by [@JosVanEijndhoven](https://github.com/JosVanEijndhoven)
+  ([#23316](https://github.com/esphome/esphome/pull/23316)).
+- **USB devices behind a hub on ESP32-P4** - `full_speed_only` in [usb_host](/components/usb_host/) makes
+  keyboards and other slow devices work behind an on-board hub, by
+  [@martijnbuts](https://github.com/martijnbuts) ([#23025](https://github.com/esphome/esphome/pull/23025)).
+- **WLED effect on ESP-IDF** - The [WLED effect](/components/light/#wled-effect) now uses ESPHome's own sockets, so
+  it builds on ESP-IDF. ESP32 Arduino builds save 11.5 KB of flash
+  ([#22509](https://github.com/esphome/esphome/pull/22509)).
+- **E1.31 source priority** - The [E1.31 effect](/components/light/#e1-31-effect) can follow the priority rules
+  of the standard when two sources send at the same time, by
+  [@docteurzoidberg](https://github.com/docteurzoidberg)
+  ([#23329](https://github.com/esphome/esphome/pull/23329)).
+- **Serial over TCP** - [tcp_uart](/components/tcp_uart/) accepts up to 8 clients on one port and can close a
+  quiet connection, by [@Bascht74](https://github.com/Bascht74)
+  ([#21040](https://github.com/esphome/esphome/pull/21040),
+  [#20097](https://github.com/esphome/esphome/pull/20097)).
+- **Infrared climate models** - [whirlpool](/components/climate/climate_ir/#whirlpool) adds the Hitachi
+  HCRA31NEWH and the 112-bit WLP models, and [gree](/components/climate/climate_ir/#gree) adds the YAA1FB8 model.
+  [haier](/components/climate/haier/) gets an `ECO` preset and diagnostic sensors for the hOn protocol. The `ECO`
+  preset is on by default and is tied to quiet mode.
+- **Denon remotes** - The new Denon protocol supports
+  [`remote_transmitter.transmit_denon`](/components/remote_transmitter/#remote_transmitter-transmit_denon-action),
+  by [@Tntdruid](https://github.com/Tntdruid) ([#23368](https://github.com/esphome/esphome/pull/23368)).
+- **Duco ventilation** - [duco](/components/duco/) adds CO₂ and humidity setpoints, more text sensors and support
+  for boxes with several zones, by [@w1ll14m](https://github.com/w1ll14m).
+- **`friendly_name_separator`** - This option sets the text between the friendly name and the MAC address suffix,
+  by [@adamsthws](https://github.com/adamsthws) ([#22163](https://github.com/esphome/esphome/pull/22163)).
+{/* FEATURE_HIGHLIGHTS_END */}
+
+## Thank you, contributors
+
+{/* CONTRIBUTORS_START */}
+This release includes 982 pull requests from over 100 contributors. A huge thank you to everyone who made 2026.12.0
+possible:
+
+- [@clydebarrow](https://github.com/clydebarrow) - 28 PRs including the new entity transport, packet interface
+  layers and links, storage and filesystem components, a native NMEA parser for GPS, and new touchscreen, AMOLED and
+  e-paper drivers
+- [@kahrendt](https://github.com/kahrendt) - 24 PRs including the speaker IDLE state and `drain()` call across the
+  audio pipeline, Sendspin updates, and Wi-Fi roaming suppression during HTTP audio streams
+- [@rwrozelle](https://github.com/rwrozelle) - 20 PRs including the shared Zephyr toolchain installer, the new
+  `stm32` platform, and OpenThread child timeout settings
+- [@jesserockz](https://github.com/jesserockz) - 18 PRs including new Good Display e-paper models, a BLE enable
+  switch platform, and CI checks for shared constants
+- [@Bascht74](https://github.com/Bascht74) - 17 PRs including the virtual UART base and `virtual_uart` component,
+  multiple connections in `tcp_uart`, and LP UART fixes
+- [@tomaszduda23](https://github.com/tomaszduda23) - 16 PRs including nRF54LM20 and nRF54L15 support, J-Link upload,
+  and the new nPM1300 PMIC component
+- [@swoboda1337](https://github.com/swoboda1337) - 15 PRs including the ESP-IDF 6.1.1 and Arduino 4.0.0 bump, the
+  `esphome prune` command, and removing ESP32 support from `neopixelbus`
+- [@kbx81](https://github.com/kbx81) - 13 PRs including the new SX1231 / RFM69 radio component, Wi-Fi connection
+  state fixes, and crash report retrieval over the API
+- [@marksmayo](https://github.com/marksmayo) - 12 PRs including faster component imports and config validation and
+  performance work in the scheduler, logger and API
+- [@mrk-its](https://github.com/mrk-its) - 11 PRs including the new CANopen component with SDO client and server,
+  NMT, heartbeat and PDO support
+- [@luar123](https://github.com/luar123) - 7 PRs including Zigbee battery reporting through the power config cluster
+  and Zigbee refactoring on ESP32
+- [@martijnbuts](https://github.com/martijnbuts) - 6 PRs including TLS 1.3 support for media fetching and
+  `full_speed_only` for USB host on the ESP32-P4
+- [@dwmw2](https://github.com/dwmw2) - 5 PRs including Tuya string datapoints for fan and select devices and a
+  `crc32` helper
+- [@w1ll14m](https://github.com/w1ll14m) - 5 PRs including Duco text sensors, multi-zone comfort temperature, and
+  CO2 and RH setpoints
+- [@labodj](https://github.com/labodj) - 4 PRs including VBus recovery from incomplete RX messages and receive-only
+  P2 datagram callbacks
+- [@fornellas](https://github.com/fornellas) - 4 PRs including runtime `jpeg_quality` and resolution changes for
+  `esp32_camera` and an LD2450 filter bypass button
+- [@paveldn](https://github.com/paveldn) - 4 PRs including Haier hOn state synchronization fixes, preset and airflow
+  control, and diagnostic reporting
+- [@hn](https://github.com/hn) - 3 PRs including long packet support for CC1101 and SX127x
+- [@candrews](https://github.com/candrews) - 3 PRs including the Waveshare 7.5" HD (B) 3-color e-paper model
+- [@mbrudka](https://github.com/mbrudka) - 3 PRs including the new `microphone_http_stream` component
+- [@francescopace](https://github.com/francescopace) - 3 PRs including a Wi-Fi channel sensor and ESPectre SDK
+  updates
+- [@knkaiser](https://github.com/knkaiser) - 3 PRs including MAX31855 SPI mode and invalid read fixes
+- [@miguelangel-nubla](https://github.com/miguelangel-nubla) - 3 PRs including a microphone audio track for the RTSP
+  server
+- [@martinsah](https://github.com/martinsah) - 3 PRs including the new Pioneer WT mini split climate component
+- [@Bl00d-B0b](https://github.com/Bl00d-B0b) - 3 PRs including the UART `set_tx_break` call
+- [@Horstexplorer](https://github.com/Horstexplorer) - 2 PRs including MIPI CSI camera sensor support on the ESP32-P4
+- [@nliaudat](https://github.com/nliaudat) - 2 PRs including the esp-tflite-micro 1.4.1 bump for `micro_wake_word`
+- [@jda03806](https://github.com/jda03806) - 2 PRs including a `data_rate` option for continuous BMP3xx measurement
+- [@puddly](https://github.com/puddly) - 2 PRs including a fix for claiming multiple USB interfaces on one device
+- [@jc2a](https://github.com/jc2a) - 2 PRs adding CAN FD frames and the MCP251xFD series of CAN FD SPI controllers
+- [@ReinoutHeeck](https://github.com/ReinoutHeeck) - 2 PRs updating the Toto remote protocol timings and byte order
+- [@tomwellnitz](https://github.com/tomwellnitz) - 2 PRs including a DS248x stale channel cache fix
+- [@PolarGoose](https://github.com/PolarGoose) - 2 PRs including the `dsmr_parser` v1.12.0 update
+- [@mvoss96](https://github.com/mvoss96) - 2 PRs adding the JD9853 and ES3C28P models to `mipi_spi`
+- [@leandropineda](https://github.com/leandropineda) - 2 PRs including MQTT connecting as soon as the network is up
+- [@n-IA-hane](https://github.com/n-IA-hane) - 2 PRs fixing `micro_wake_word` model reloads and `audio_http` idle
+  reporting
+- [@maniekes](https://github.com/maniekes) - 2 PRs including explicit Zigbee endpoint IDs on nRF52
+- [@chrisuthe](https://github.com/chrisuthe) - 2 PRs including an Ethernet backbone for OpenThread border routers
+- [@Nawo](https://github.com/Nawo) - 2 PRs including the new ADS131M0x component
+- [@youkorr](https://github.com/youkorr) - 2 PRs including high-performance Wi-Fi settings for an ESP32-C6
+  co-processor
+- [@piechade](https://github.com/piechade) - 2 PRs including SMT100 answer checking
+- [@angelnu](https://github.com/angelnu) - 2 PRs including the new derivative sensor platform
+- [@linkedupbits](https://github.com/linkedupbits) - 2 PRs including an Ethernet PHY power-down fix
+- [@b3nj1](https://github.com/b3nj1) - the new `rs485_frame` component for byte-stuffed framed serial buses
+- [@skipfire](https://github.com/skipfire) - HTTPS support for the shared web server
+- [@2asoft](https://github.com/2asoft) - MQTT TLS support on ESP8266
+- [@davidcoulson](https://github.com/davidcoulson) - IPv6-only network support with `enable_ipv4: false`
+- [@bbbert](https://github.com/bbbert) - IR receiving on BK72xx
+- [@functionpointer](https://github.com/functionpointer) - USB networking for RP2
+- [@poolski](https://github.com/poolski) - the new LD2451 radar component
+- [@NonaSuomy](https://github.com/NonaSuomy) - the new VL6180X sensor component
+- [@anabolyc](https://github.com/anabolyc) - the new PCM1863 stereo audio ADC component
+- [@St0fF-NPL-ToM](https://github.com/St0fF-NPL-ToM) - the new GY-39 environment sensor component
+- [@beforeyouknowit](https://github.com/beforeyouknowit) - the new BQ25820 battery charge controller component
+- [@TFenby](https://github.com/TFenby) - the new `brizlabs_led_string` light component
+- [@tpruvot](https://github.com/tpruvot) - the new Hynitron CST3240 touchscreen component
+
+Also thank you to
+[@bdraco](https://github.com/bdraco),
+[@msmarks](https://github.com/msmarks),
+[@alexspeller](https://github.com/alexspeller),
+[@jeroen85](https://github.com/jeroen85),
+[@mtmatteo79](https://github.com/mtmatteo79),
+[@SeByDocKy](https://github.com/SeByDocKy),
+[@exciton](https://github.com/exciton),
+[@synesthesiam](https://github.com/synesthesiam),
+[@ishai-levy](https://github.com/ishai-levy),
+[@kilianc](https://github.com/kilianc),
+[@j9brown](https://github.com/j9brown),
+[@git-xmu999](https://github.com/git-xmu999),
+[@adamsthws](https://github.com/adamsthws),
+[@fortuna](https://github.com/fortuna),
+[@kumalg](https://github.com/kumalg),
+[@1nuoiscute](https://github.com/1nuoiscute),
+[@andreashergert1984](https://github.com/andreashergert1984),
+[@elcaptain](https://github.com/elcaptain),
+[@progrmr](https://github.com/progrmr),
+[@awa21212](https://github.com/awa21212),
+[@mreditor97](https://github.com/mreditor97),
+[@ikruglov](https://github.com/ikruglov),
+[@Zedas030](https://github.com/Zedas030),
+[@manuelm](https://github.com/manuelm),
+[@flaviut](https://github.com/flaviut),
+[@dandjo](https://github.com/dandjo),
+[@osmeest](https://github.com/osmeest),
+[@nahumoded](https://github.com/nahumoded),
+[@huangkongsheng](https://github.com/huangkongsheng),
+[@Rodrigoah](https://github.com/Rodrigoah),
+[@carsten19](https://github.com/carsten19),
+[@arturpragacz](https://github.com/arturpragacz),
+[@skykingjwc](https://github.com/skykingjwc),
+[@torfbolt](https://github.com/torfbolt),
+[@kwirk](https://github.com/kwirk),
+[@elmystico](https://github.com/elmystico),
+[@HeMan](https://github.com/HeMan),
+[@ABrocksdorff](https://github.com/ABrocksdorff),
+[@bharvey88](https://github.com/bharvey88),
+[@swifty99](https://github.com/swifty99),
+[@muxiaozi](https://github.com/muxiaozi),
+[@auwardak](https://github.com/auwardak),
+[@JosVanEijndhoven](https://github.com/JosVanEijndhoven),
+[@docteurzoidberg](https://github.com/docteurzoidberg),
+[@Tntdruid](https://github.com/Tntdruid),
+[@delight-f](https://github.com/delight-f),
+[@MichaelMKKelly](https://github.com/MichaelMKKelly),
+[@CircuitSetup](https://github.com/CircuitSetup),
+[@ranse1](https://github.com/ranse1),
+[@NicolasLM](https://github.com/NicolasLM),
+[@geek5nan](https://github.com/geek5nan),
+[@felipecrs](https://github.com/felipecrs),
+[@jharris4](https://github.com/jharris4), and
+[@rishabmehta7](https://github.com/rishabmehta7)
+for their contributions, and to everyone who reported issues, tested pre-releases, and helped in the community.
+{/* CONTRIBUTORS_END */}
+
+## Breaking changes
+
+{/* BREAKING_CHANGES_USERS_START */}
+### Home Assistant compatibility
+
+- **Entity keys**: Update Home Assistant to 2026.9.0 or newer before you update your ESPHome devices. ESPHome now
+  builds the key of each entity from the entity name as you wrote it. With an older Home Assistant, every entity of an
+  updated device looks new on the first connection. Home Assistant then removes and recreates the entities, and
+  helpers built on them (statistics, trend, template helpers made in the UI) delete themselves. Stored entity values
+  move to the new key on the first boot and are kept. Configurations that use `mqtt` or `prometheus` still reject two
+  names that become the same object ID. [#23400](https://github.com/esphome/esphome/pull/23400)
+
+### Platform changes
+
+- **ESP32 preferences**: Downgrading from this release to 2026.11.x or older resets small stored values to their
+  defaults. ESP32 preferences of 8 bytes or less now use a new storage format in NVS (non-volatile storage, the flash
+  area that holds saved values). This affects switch restore states, number and select values, cover and valve
+  positions, and `globals` with `restore_value`. Updating keeps every value. Larger values, such as Wi-Fi credentials,
+  the API encryption key, light state and climate state, keep the old format and are not reset by a downgrade. Builds
+  pinned to ESP-IDF 5.4 are not affected. [#22127](https://github.com/esphome/esphome/pull/22127)
+- **ESP32 framework versions**: The oldest supported ESP-IDF version is now 5.4.3, and the oldest supported Arduino
+  version is 3.3. A configuration that pins an older `version` or a matching `platform_version` under
+  `esp32: framework:` fails validation. Remove the pin to use the recommended version, or set a supported version.
+  Wi-Fi builds on the older versions already failed to compile since 2026.4.
+  [#23520](https://github.com/esphome/esphome/pull/23520), [#23529](https://github.com/esphome/esphome/pull/23529),
+  [#23545](https://github.com/esphome/esphome/pull/23545)
+- **NeoPixelBus**: `neopixelbus` is no longer supported on ESP32 and now fails validation there. Use the
+  `esp32_rmt_led_strip` light platform instead. ESP8266 is not affected.
+  [#22796](https://github.com/esphome/esphome/pull/22796)
+- **ESP32 TLS**: ESP-IDF 6 builds no longer include the Brainpool and secp256k1 elliptic curves for TLS (the
+  encryption used by HTTPS and secure MQTT). Public servers do not use these curves. A private server or a client
+  certificate that uses one of them fails the connection. To keep a curve, set its option, for example
+  `CONFIG_MBEDTLS_ECP_DP_BP256R1_ENABLED: y`, in `sdkconfig_options`. Wi-Fi Enterprise builds keep the curves.
+  [#22993](https://github.com/esphome/esphome/pull/22993)
+- **WiFi**: ESP32 builds no longer include WPA3 SAE-PK by default. SAE-PK is a WPA3 feature that checks that an access
+  point holds a specific key. Devices still connect to SAE-PK access points with the same password, but they no longer
+  do this check. Set `enable_sae_pk: true` under `wifi:` to keep the check.
+  [#22994](https://github.com/esphome/esphome/pull/22994)
+- **ESP32 BLE**: ESPHome now rejects two BLE settings in `sdkconfig_options` that break a device. The first is
+  `CONFIG_BT_BLE_50_FEATURES_SUPPORTED: y` together with an active `bluetooth_proxy` or a `ble_client`. The second is
+  `CONFIG_BT_BLE_42_FEATURES_SUPPORTED: n` together with a BLE component that needs BLE 4.2. Remove the option in both
+  cases. An active `bluetooth_proxy` with a `connections:` list now also counts each entry toward `max_connections`.
+  [#23548](https://github.com/esphome/esphome/pull/23548)
+- **nRF52**: Pins that the chip does not have are now rejected: `P1.16` and above on the nRF52840, and every `P1.x` pin
+  on the micro:bit (nRF51822). `ESPHOME_VARIANT` on existing boards changes from `NRF52` to `NRF52840`, or to
+  `NRF51822` on the micro:bit. [#22173](https://github.com/esphome/esphome/pull/22173)
+
+### Component changes
+
+- **Cover**: The deprecated `on_open` trigger is removed. Rename it to `on_opened`.
+  [#23128](https://github.com/esphome/esphome/pull/23128)
+- **Combination**: The misspelled `coeffecient` option is removed. Rename it to `coefficient`.
+  [#23129](https://github.com/esphome/esphome/pull/23129)
+- **HM3301**: The built-in `aqi:` sensor is removed. Give the `pm_2_5` and `pm_10_0` sensors an `id` and add a separate
+  `platform: aqi` sensor that uses them. [#23130](https://github.com/esphome/esphome/pull/23130)
+- **Light**: Lambdas for `red`, `green`, `blue` and `white` in `light.addressable_set` must return 0.0 to 1.0. A value
+  above 1 now sets full brightness. Divide a 0 to 255 value by 255 (`return x / 255.0f;`) to keep the old result.
+  [#23136](https://github.com/esphome/esphome/pull/23136)
+- **MMC5983**: Field strength readings are now 1000 times larger. The driver reported millitesla in a sensor declared
+  as µT, and now reports µT. Remove any `multiply: 1000` filter you added, and update thresholds in automations and
+  lambdas. [#23241](https://github.com/esphome/esphome/pull/23241)
+- **Haier**: `ECO` is now in the default `supported_presets` for the hOn protocol, and it is linked to quiet mode.
+  With quiet mode on, the preset shows `ECO`. Selecting `BOOST`, `SLEEP` or `NONE` turns quiet mode off. To keep quiet
+  mode separate, set `supported_presets` without `ECO`. [#23021](https://github.com/esphome/esphome/pull/23021)
+- **OpenThread**: On an MTD (Minimal Thread Device), `poll_period` is limited to 2 hours. A larger value is reduced
+  to `2h` with a warning, and it fails validation from 2027.6.0. The `core_options` values
+  `OPENTHREAD_CONFIG_MLE_CHILD_TIMEOUT_DEFAULT`, `OPENTHREAD_CONFIG_CHILD_SUPERVISION_CHECK_TIMEOUT` and
+  `OPENTHREAD_CONFIG_CHILD_SUPERVISION_INTERVAL` must be whole numbers of seconds on an MTD. Write `"240"`, not
+  `"(4 * 60)"`. [#16387](https://github.com/esphome/esphome/pull/16387)
+- **Packet Interface (UDP)**: A UDP link whose `udp` component sends to one unicast IPv4 address now accepts packets
+  only from that address. Set `point_to_point: false` on the link to accept packets from every sender, as before.
+  [#21120](https://github.com/esphome/esphome/pull/21120)
+- **Remote Base (Toto)**: Toto codes are now one 16-bit `code`. The `rc_code_1`, `rc_code_2` and `command` options
+  still work but are deprecated, and they will be removed in 2027.6.0. The configuration warning prints the `code` to
+  use. In `on_toto` lambdas, read `x.code`. The log line is now `Received Toto code 0x37BB`.
+  [#22254](https://github.com/esphome/esphome/pull/22254)
+- **Native API**: `client_info` and `client_address` in `on_client_connected` and `on_client_disconnected` are now
+  `StringRef` values in automations that do not wait. Most lambdas compile unchanged. A lambda that needs a
+  `std::string &`, or that keeps the value for later use, must copy it first: `std::string info = client_info;`.
+  [#21892](https://github.com/esphome/esphome/pull/21892)
+- **CAN bus**: `x` in `on_frame` lambdas is now a `canbus::CanPayload`, a fixed-size buffer, and not a
+  `std::vector<uint8_t>`. Common forms such as `x[i]`, `x.size()`, `x.data()` and `return x;` still compile.
+  `x.at(i)`, `x.front()`, `x.back()`, `x == some_vector` and passing `x` to a function that takes a
+  `std::vector<uint8_t> &` do not. Make a vector first: `std::vector<uint8_t> data(x.begin(), x.end());`.
+  [#22008](https://github.com/esphome/esphome/pull/22008)
+- **SX126x, SX127x**: `x` in `on_packet` lambdas is now a read-only `ByteView` of the radio's receive buffer. A lambda
+  that changes `x` (`x.push_back(...)`, `x.clear()`) or calls `x.at(i)` no longer compiles. An automation that uses
+  `x` after a `delay` sees the newest buffer content, not the packet that started it. Copy the packet first in both
+  cases: `std::vector<uint8_t> data = x;`. [#23493](https://github.com/esphome/esphome/pull/23493)
+
+### Sensor unit and class changes
+
+These changes need no YAML update. Home Assistant starts new long-term statistics for the affected entities. To keep
+the old values for one entity, set `unit_of_measurement`, `device_class` or `state_class` on that sensor.
+
+- **Havells Solar**: The inverter temperature sensors now use `°C` and the temperature device class. They used `°`
+  with no device class. [#23073](https://github.com/esphome/esphome/pull/23073)
+- **TX20**: The wind direction sensor now uses the `wind_direction` device class and the `measurement_angle` state
+  class, so Home Assistant averages it as an angle. [#23081](https://github.com/esphome/esphome/pull/23081)
+{/* BREAKING_CHANGES_USERS_END */}
+
+### Undocumented API changes
+
+{/* UNDOCUMENTED_API_CHANGES_START */}
+These C++ methods are not part of the documented API, but lambdas and external components sometimes call them. Check
+this list if a lambda or an external component stops compiling after the update.
+
+**Trigger argument types**
+
+These triggers now pass a view of an internal buffer and no longer build a `std::string` or `std::vector` on the heap.
+Reading the value works as before. Copy the value before you change it.
+
+- **EZO**: `x` in `on_custom`, `on_slope`, `on_calibration`, `on_t` and `on_device_information` is a `StringRef` in
+  automations that do not wait. `x.c_str()` and comparisons such as `x == "?L,1"` still work. To change the text, copy
+  it first: `std::string s = x;`. [#22204](https://github.com/esphome/esphome/pull/22204)
+- **Remote Base**: `x.data` in `on_haier`, `on_aeha` and `on_mirage` is a fixed-size `RemoteBytes` buffer. Indexing,
+  `size()`, `data()`, `front()`, `back()`, range-for and `format_hex(x.data)` still work. `at()`, `insert()`,
+  `erase()`, `pop_back()` and binding to a `std::vector<uint8_t> &` do not. Use `x.data.data()` and `x.data.size()`
+  instead. [#22773](https://github.com/esphome/esphome/pull/22773)
+
+**Changed and removed methods**
+
+- **GPS**: `get_tiny_gps()` is replaced by `get_data()`. Sensors now publish `NaN` until their field has a value, and
+  the clock is set only from a sentence with a fix. [#23402](https://github.com/esphome/esphome/pull/23402)
+
+  ```cpp
+  // Before
+  id(my_gps).get_tiny_gps().location.lat();
+  id(my_gps).get_tiny_gps().speed.kmph();
+  id(my_gps).get_tiny_gps().satellites.value();
+  id(my_gps).get_tiny_gps().location.isValid();
+
+  // After
+  id(my_gps).get_data().latitude();
+  id(my_gps).get_data().speed_kmh();
+  id(my_gps).get_data().satellites;
+  id(my_gps).get_data().has(gps::GPS_FIELD_LOCATION);
+  ```
+
+- **SX126x**: `SX126x` no longer inherits from `spi::SPIDevice`, so raw SPI calls such as `enable()`,
+  `transfer_byte()` and `write_byte()` are gone. Use `transmit_packet()`, `start_transmit_async()`, the `set_mode_*()`
+  methods or `configure()`. Runtime setters take effect only after `configure()` succeeds. After cold sleep, call
+  `configure()` before you send or receive. [#22197](https://github.com/esphome/esphome/pull/22197)
+- **SX127x**: The error values are renamed. `SX127xError::NONE`, `TIMEOUT` and `INVALID_PARAMS` become
+  `SX127X_ERROR_NONE`, `SX127X_ERROR_TIMEOUT` and `SX127X_ERROR_INVALID_PARAMS`. Value 0 is still success.
+  [#22733](https://github.com/esphome/esphome/pull/22733)
+- **ESP32 Camera**: `set_jpeg_quality()` returns `bool`. It returns `false` and keeps the current value when the
+  quality is outside 6 to 63. Call `update_camera_parameters()` after it to apply the value.
+  [#22685](https://github.com/esphome/esphome/pull/22685)
+- **SX1509**: `get_clock()` is removed. It always returned `2000000`, so use that constant.
+  [#20285](https://github.com/esphome/esphome/pull/20285)
+- **AT581x**: The `i2c_write_reg()` and `i2c_read_reg()` helpers are removed. The switch now follows `restore_mode`.
+  [#22207](https://github.com/esphome/esphome/pull/22207)
+- **Qwiic PIR**: `set_debounce_mode()` and `set_debounce_time()` are removed. The values are constructor arguments.
+  The debounce time was also sent with its bytes swapped, so the real debounce time is now much shorter and matches
+  the configuration. [#22854](https://github.com/esphome/esphome/pull/22854)
+- **ADS1115, ADS1118**: The multiplexer, gain and sample rate enums, their setters and the `request_measurement()`
+  signatures changed. Both components now share the new `ads1xxx` base.
+  [#22399](https://github.com/esphome/esphome/pull/22399)
+- **ESP32 ADC**: The `ADC_ATTEN_DB_12_COMPAT` alias is removed. Use `ADC_ATTEN_DB_12`.
+  [#23520](https://github.com/esphome/esphome/pull/23520)
+- **Renamed methods**: Three misspelled public methods are renamed.
+  [#22568](https://github.com/esphome/esphome/pull/22568)
+  - `EZOSensor::add_device_infomation_callback()` → `add_device_information_callback()`
+  - `set_use_write_mutiple()` → `set_use_write_multiple()` (`modbus_controller` number, output, select and switch)
+  - `set_firware_version_text_sensor()` → `set_firmware_version_text_sensor()` (`seeed_mr24hpc1`)
+- **String helpers**: `spa06_base::oversampling_to_str()`, `spa06_base::meas_rate_to_str()` and
+  `adc::sampling_mode_to_str()` are removed. Use the string table of the component, for example
+  `SamplingModeStrings::get_log_str(mode)`. [#23011](https://github.com/esphome/esphome/pull/23011)
+
+**Application and API**
+
+- **Application**: `App.get_sensors()` and the other entity, device and area getters return an `AppList` view by value.
+  Range-for loops, indexing, `size()` and `empty()` still work. `auto &` bindings, `data()`, `capacity()` and `at()`
+  do not. `App.register_<entity>()`, `register_device()` and `register_area()` are removed, because only generated
+  code creates entities. [#23234](https://github.com/esphome/esphome/pull/23234)
+- **Native API**: `APIServer::get_client_connected_trigger()` and `get_client_disconnected_trigger()` are replaced by
+  `set_on_client_connected_callback()` and `set_on_client_disconnected_callback()`.
+  [#21892](https://github.com/esphome/esphome/pull/21892)
+- **Native API**: The `APIConnection::send_*_state()` methods are removed. Call `publish_state()` on the entity.
+  [#23482](https://github.com/esphome/esphome/pull/23482)
+- **Native API**: `execute_service()` has one form:
+  `execute_service(req, action_call_id, return_response)`. A class that derives from `UserServiceDescriptor` passes
+  its key to the protected constructor. `CustomAPIDevice::register_service` is unchanged.
+  [#23484](https://github.com/esphome/esphome/pull/23484)
+- **Native API**: `APIConnection::is_connection_setup()` is removed. Use `is_authenticated()`.
+  [#23486](https://github.com/esphome/esphome/pull/23486)
+- **Logger**: `Logger::set_uart_selection()` is removed. The console port is selected at build time.
+  [#22596](https://github.com/esphome/esphome/pull/22596)
+- **WiFi**: `init_sta()` is removed. The station list has a fixed size set at build time.
+  [#22340](https://github.com/esphome/esphome/pull/22340)
+
+**Storage setters used by generated code**
+
+Several components now receive their list or buffer storage from generated code. The setters that took a count are
+removed or take a `std::span`. This matters only for external code that creates these components itself.
+
+- **Combination, HTTP Request, LVGL table, Mixer, Packet Transport, Router, Template alarm control panel, UDP**: the
+  count setters (for example `set_source_count()`, `init_json()`, `set_sensor_count()`) are replaced by storage
+  setters such as `set_source_storage()` and `set_sensor_storage()`.
+  [#22341](https://github.com/esphome/esphome/pull/22341)
+- **TLC5947, TLC5971, MY9231, SM16716, SN74HC595, SN74HC165**: the buffer is a constructor argument and the count
+  setters are removed. [#22338](https://github.com/esphome/esphome/pull/22338)
+- **Sprinkler**: the constructor takes the valve storage, and `add_valve()` ignores calls past the configured number of
+  valves. [#22345](https://github.com/esphome/esphome/pull/22345)
+- **Deep Sleep (BK72xx), EmonTx**: `init_wakeup_pins()` and `init_sensors()` are removed.
+  [#22343](https://github.com/esphome/esphome/pull/22343), [#22344](https://github.com/esphome/esphome/pull/22344)
+
+**Sendspin**
+
+- **Group state**: `add_group_update_callback()` → `add_group_state_callback()`. Callbacks take `sendspin::GroupState`.
+  [#22935](https://github.com/esphome/esphome/pull/22935)
+- **Metadata**: `add_metadata_update_callback()` callbacks take `sendspin::TrackMetadata`. Its text fields are views,
+  so copy any text you keep after the call. Only the fields that a text sensor shows are stored. To keep a field
+  without showing it, add a text sensor of that type with `internal: true`.
+  [#22936](https://github.com/esphome/esphome/pull/22936), [#22937](https://github.com/esphome/esphome/pull/22937)
+- **Pairing**: `SendspinHub::get_pairing_token()` returns `std::optional<SendspinHub::PairingToken>`, a fixed-size
+  character array, not a `std::string`. [#22938](https://github.com/esphome/esphome/pull/22938)
+
+**Zigbee**
+
+- **Attributes**: `add_attr()` has new type and access parameters. Pass `0` as the access value to keep the old
+  behavior. [#21725](https://github.com/esphome/esphome/pull/21725)
+
+  ```cpp
+  // Before
+  attr.add_attr(value);
+  zb.add_attr(endpoint_id, cluster_id, role, attr_id, max_size, value);
+
+  // After
+  attr.add_attr(0, value);
+  zb.add_attr(endpoint_id, cluster_id, role, attr_id, max_size, attr_type, 0, value);
+  ```
+
+- **nRF52**: `ZigbeeComponent::add_callback()` is removed. Generated code now routes writes by endpoint.
+  [#22788](https://github.com/esphome/esphome/pull/22788)
+- **Setup priority**: The Zigbee setup priority on ESP32 changed from the default to `WIFI`. Code that needs Zigbee to
+  be set up must use `BEFORE_CONNECTION`. [#23051](https://github.com/esphome/esphome/pull/23051)
+- **Cluster helpers**: Each cluster and device type is compiled only when its define is set. Code that calls
+  `add_cluster()`, `create_default_cluster()` or the helpers in `zigbee_helpers_esp32.h` directly must add the defines
+  it needs. [#23565](https://github.com/esphome/esphome/pull/23565)
+{/* UNDOCUMENTED_API_CHANGES_END */}
+
+### Breaking changes for developers
+
+{/* BREAKING_CHANGES_DEVELOPERS_START */}
+- **Entity keys**: `get_object_id_hash()` is deprecated and no longer returns the key sent to API clients. Use
+  `get_entity_key()` for keys and `make_entity_preference<T>()` for preferences
+  [#23400](https://github.com/esphome/esphome/pull/23400)
+- **SX126x and SX127x listeners**: `on_packet()` takes `std::span<const uint8_t>`. The `std::vector` form still works
+  until 2027.6.0. Classes that derive from `RadioLink` must change now
+  [#23493](https://github.com/esphome/esphome/pull/23493)
+- **GPS listeners**: `GPSListener::on_update(TinyGPSPlus &)` → `on_update(const gps::GPSData &)`. The TinyGPS++ library
+  is removed [#23402](https://github.com/esphome/esphome/pull/23402)
+- **CAN bus**: `Canbus::add_callback()` is deprecated, use `add_frame_callback()`
+  [#22008](https://github.com/esphome/esphome/pull/22008). `CanStatus` no longer accepts designated initializers
+  [#23479](https://github.com/esphome/esphome/pull/23479)
+- **`YESNO`, `ONOFF`, `TRUEFALSE`, `ONOFFMAYBE`**: On ESP8266 these macros return a pointer into flash. Use the result
+  only as a log `%s` argument or with `*_P` functions [#22758](https://github.com/esphome/esphome/pull/22758)
+- **Logger console**: A component that reads the logger's port (USB Serial/JTAG on ESP32, UART0 on ESP8266) must call
+  `logger.request_console(rx_buffer_size)` in `to_code` [#23171](https://github.com/esphome/esphome/pull/23171),
+  [#23174](https://github.com/esphome/esphome/pull/23174)
+- **Sockets on nRF52**: A component that opens TCP sockets must register them with `socket.consume_sockets()`, or the
+  build has no TCP stack [#21910](https://github.com/esphome/esphome/pull/21910)
+- **SPI**: `spi::SPIBus`, `spi::ZephyrSPIBus` and `SPIComponent::get_bus()` are removed
+  [#22376](https://github.com/esphome/esphome/pull/22376)
+- **Remote Base**: `RemoteReceiveData::get_raw_data()` returns `RawTimingsView` (a span), not `const RawTimings &`
+  [#22269](https://github.com/esphome/esphome/pull/22269)
+- **Tuya**: The UART-only API (`TuyaInitState`, `get_init_state()`, `TuyaCommandType`) moved from `tuya::Tuya` to
+  `tuya::TuyaUART` in `tuya_uart.h` [#22291](https://github.com/esphome/esphome/pull/22291)
+- **Motion**: `MotionComponent::add_listener()`, `add_temperature_listener()` on the IMU hubs and
+  `BMI270Component::add_magnetometer_listener()` are removed. Use `motion.DATA_PUBLISHER`,
+  `motion.TEMPERATURE_PUBLISHER` and `bmi270.MAGNETOMETER_PUBLISHER`
+  [#22106](https://github.com/esphome/esphome/pull/22106), [#22107](https://github.com/esphome/esphome/pull/22107)
+- **Zephyr USB**: `zephyr::global_cdc_acm` is removed. Use the static `zephyr::CdcAcm::add_on_rate_callback()` and
+  `zephyr_enable_cdc_acm_rate_callback()` [#22233](https://github.com/esphome/esphome/pull/22233)
+- **Zigbee**: Zigbee configuration keys and classes moved to `esphome/components/zigbee/const.py`
+  [#22482](https://github.com/esphome/esphome/pull/22482)
+- **OpenThread**: `on_factory_reset()` takes a function pointer. A lambda with captures no longer compiles
+  [#23120](https://github.com/esphome/esphome/pull/23120)
+- **Config redaction**: `esphome config` no longer hides values by key name. Wrap secret fields in `cv.sensitive(...)`
+  [#23127](https://github.com/esphome/esphome/pull/23127)
+- **Audio**: `audio::scale_audio_samples()` is removed, use `esp_audio_libs::gain::apply()`
+  [#23131](https://github.com/esphome/esphome/pull/23131)
+- **DSMR**: `Dsmr::set_decryption_key()` is removed, use the `decryption_key` option
+  [#23132](https://github.com/esphome/esphome/pull/23132)
+
+For detailed migration guides and API documentation, see the
+[ESPHome Developers Documentation](https://developers.esphome.io/).
+{/* BREAKING_CHANGES_DEVELOPERS_END */}
+
+## Full list of changes
+
+For the complete list of every merged pull request in this release, see the
+[full 2026.12.0 changelog](/changelog/2026.12.0/).

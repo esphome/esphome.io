@@ -81,6 +81,8 @@ uart:
 - **stop_bits** (*Optional*, int): The number of stop bits to send. Options: 1, 2. Defaults to 1.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this UART hub if you need multiple UART hubs.
 - **debug** (*Optional*, mapping): Options for debugging communication on the UART hub, see [Debugging](#debugging).
+- **auto_baud_sync_byte** (*Optional*, int): ESP8266 software UART only, up to 19200 baud. Corrects for a
+  device whose baud rate is slightly off, see [Auto baud](#auto-baud).
 - **clock_source** (*Optional*): ESP32 only. The UART clock source. Options: `DEFAULT`, `APB`, `XTAL`, `RTC`,
   `REF_TICK`. Defaults to `DEFAULT`, which uses the chip's ESP-IDF default. Supported values vary by chip and an
   unsupported selection is rejected during configuration validation.
@@ -115,6 +117,14 @@ used for hardware sharing change accordingly.
 The original ESP32 has three UARTs. ESP32 variants (ESP32-C3, ESP32-S2, etc.) may have a different number of UARTs
 (usually between two to six). Any pair of GPIO pins can be used, as long as they support the proper output/input modes.
 
+> [!NOTE]
+> The last UART of the ESP32-C5, ESP32-C6 and ESP32-P4 is a low-power (LP) UART with a 16-byte FIFO, so
+> `rx_full_threshold` is capped at `10` there. `clock_source` does not apply to it: it runs from half the crystal
+> frequency, and below about 4900 baud (5900 with a 48 MHz crystal) from the internal RC oscillator, which is less
+> accurate. The startup log shows the `clock_source` value for it, not the clock it runs from.
+> The last UART of the ESP32-S31 is an LP UART too: the same applies, except that it always runs from the internal RC
+> oscillator.
+
 The ESP8266 has two UARTs; the second of which is TX-only. Only a limited set of pins can be used. `UART0` may
 use either `tx_pin: GPIO1` and `rx_pin: GPIO3`, or `tx_pin: GPIO15` and `rx_pin: GPIO13`. `UART1` must
 use `tx_pin: GPIO2`. Any other combination of pins will result in use of a software UART.
@@ -131,6 +141,18 @@ that the board assigns to it. The `Pin functions` table of the board in the
   the pin numbers that each UART can use. RTL8710B chips are the exception: they use a software UART for other pins.
 - Each hardware UART can only be used by one `uart` entry.
 
+On the [nRF52](/components/nrf52/), a hardware UART is supported only on the nRF52840, and only one `uart` entry
+with pins can be configured. It uses `UARTE1`; `UARTE0` stays available to the [logger](/components/logger/)
+(`hardware_uart: UART0`). Any pins can be used.
+
+- Supported baud rates: 1200, 2400, 4800, 9600, 14400, 19200, 28800, 31250, 38400, 56000, 57600, 76800, 115200,
+  230400, 250000, 460800, 921600 and 1000000.
+- `data_bits` must be 8, and `parity` must be `NONE` or `EVEN`. `stop_bits` can be 1 or 2.
+- The pins cannot be inverted or set to open drain.
+- With an `rx_pin`, `rx_buffer_size` must be above 0.
+- [MCUmgr OTA](/components/ota/zephyr_mcumgr/) cannot use `hardware_uart: UART1` for its transport at the same time.
+- Virtual UARTs, such as [BLE NUS](/components/ble_nus/) with `type: uart`, can be used in addition to it.
+
 > [!NOTE]
 > The Software UART is only available on the ESP8266 and on RTL8710B chips. It is not available on ESP32 and variants.
 
@@ -144,6 +166,27 @@ that the board assigns to it. The `Pin functions` table of the board in the
 > seconds and its uptime starts again from zero. To confirm the cause, add the [debug component](/components/debug/)
 > with a `reset_reason` text sensor. After this reset it reads `Hardware Watchdog`, and the debug info in the
 > device log shows `Reset Reason: Hardware Watchdog`.
+
+### Auto baud
+
+Some devices send at a rate several percent away from the configured baud rate, which corrupts bytes with long
+runs of equal bits. If every message from the device starts with a known byte after a pause, set
+`auto_baud_sync_byte` to that byte. After each pause the software UART times that first byte and uses the
+measured rate for the rest of the message; a message that starts with any other byte is read at the configured
+rate. The byte needs a level change at or after its last data bit, so `0x55` (alternating bits) is the best
+choice.
+
+The sync byte applies to every software UART in the configuration, so all UARTs that set
+`auto_baud_sync_byte` must use the same byte. Other software UARTs are unaffected unless their messages also start
+with that byte, in which case their real rate is measured too.
+
+```yaml
+uart:
+  tx_pin: GPIO5
+  rx_pin: GPIO4
+  baud_rate: 9600
+  auto_baud_sync_byte: 0x55
+```
 
 ## `uart.write` Action
 
@@ -294,8 +337,8 @@ Below are the methods to read current settings and modify them dynamically:
           - "38400"
           - "57600"
           - "115200"
-          - "256000"
-          - "512000"
+          - "230400"
+          - "460800"
           - "921600"
         initial_option: "115200"
         optimistic: true
