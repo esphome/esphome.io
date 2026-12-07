@@ -52,9 +52,9 @@ connection if the answer to its capabilities takes longer than 24 ms, so the rea
   longer for their turn while the bus is busy.
 - Do not run the bus slower than `50kHz`. At `50kHz` the answer takes up to about 18 ms with the default FreeRTOS tick
   of 1000 Hz. If you lower the tick with `sdkconfig_options`, use `400kHz` and keep the tick at 100 Hz or more.
-- Do not put the FUSB302B behind an I²C multiplexer such as the [TCA9548A](/components/tca9548a/). The component reads
-  the chip every few ms from its own task, and those reads can clash with transfers to devices on other channels of
-  the multiplexer.
+- Do not put the FUSB302B behind an I²C multiplexer such as the [TCA9548A](/components/tca9548a/). Reads from the
+  component's own task can clash with transfers to devices on other channels of the multiplexer, and without the pin
+  these reads come every 5 ms.
 
 ## Power Negotiation
 
