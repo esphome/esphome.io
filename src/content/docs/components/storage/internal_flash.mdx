@@ -21,8 +21,9 @@ storage:
 
 ## Configuration Variables
 
-- **partition** (*Optional*, string): The label of the partition, at most 16 characters. It cannot contain a comma,
-  start with `#`, or start or end with a space. Defaults to `storage`.
+- **partition** (*Optional*, string): The label of the partition, at most 16 characters. It cannot contain a comma or
+  a control character, start with `#`, or start or end with a space. Defaults to `storage`. An encrypted partition is
+  not supported, and the component is marked as failed at boot.
 - **size** (*Optional*, [size](/components/storage/#sizes)): Add a partition of this size to the partition table that
   ESPHome builds. It must be a multiple of `4KB`. The space comes from the two application partitions, so a large
   partition leaves less room for the firmware. Leave it out to use a data partition that is already in the table, for
@@ -31,9 +32,13 @@ storage:
 - All other options from [Storage](/components/storage/#base-storage-configuration).
 
 > [!IMPORTANT]
-> Adding `size` changes the partition table. A normal update over the air keeps the old table, so the partition will
-> not be found. Flash the device over USB or serial, or
+> Adding or changing `size` changes the partition table. A normal update over the air keeps the old table, so the
+> partition will not be found. Flash the device over USB or serial, or
 > [update the partition table over the air](/components/ota/esphome/#updating-the-partition-table-on-esp32).
+>
+> The new table moves the partitions that follow the application partitions, including the one that holds saved
+> settings and any other `internal_flash` partition. Their contents are not moved with them, so saved settings and
+> stored files are lost.
 
 ## See Also
 
