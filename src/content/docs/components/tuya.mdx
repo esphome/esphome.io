@@ -195,9 +195,9 @@ enables the service, and a warning is logged when it asks for none of the config
 
 A request for data (command `0x34`, subcommand `0x03`) is answered at most once per 20 minutes. An answer that left
 out a value or that the MCU did not acknowledge does not count. A request refused by that limit and a request that
-finds no value to send get the result `0x01`. A request within 5 seconds after another complete answer, or while one is on
-its way, gets the result `0x00` and no second frame: the MCU sends `0x20` and the request back to back. That answer
-then counts for the 20 minutes as the answer to the request. Enabling the
+finds no value to send get the result `0x01`. A request within 5 seconds after another complete answer, or while one
+is on its way, gets the result `0x00` and no second frame: the MCU sends `0x20` and the request back to back. That
+answer then counts for the 20 minutes as the answer to the request. Enabling the
 service (command `0x20`) is always answered. When no source has a value yet, or when the MCU does not acknowledge the
 values, they are sent again every 30 seconds, up to 10 times; a warning is logged when that ends without success.
 Values sent with `tuya.send_weather` outside a request do not end these tries. A warning is also logged once per
@@ -301,8 +301,8 @@ no state for most of the codes. Tuya has no code for wind alone, so `windy` and 
 
 This automation is triggered when the MCU enables the weather service, when it asks for weather data and the request
 is not refused by the 20 minute limit, at each `update_interval`, and at each of the 30 second tries after an answer
-that had no value or got no acknowledgement. A variable `x` of type `std::vector<std::string>` with the Tuya keys the MCU
-asked for is passed to the automation. Values sent with [`tuya.send_weather`](#tuya-send_weather) inside the
+that had no value or got no acknowledgement. A variable `x` of type `std::vector<std::string>` with the Tuya keys the
+MCU asked for is passed to the automation. Values sent with [`tuya.send_weather`](#tuya-send_weather) inside the
 automation go into the answer and take the place of a configured source of the same value. The answer is built when
 the automation returns, so actions that defer (`delay`, `wait_until`, `script.wait`) and `script.execute` are not
 allowed in it.
