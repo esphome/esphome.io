@@ -188,7 +188,7 @@ tuya:
 ```
 
 The first unanswered heartbeat is logged as a warning and sets the warning status of the component, both until the
-MCU answers again. The reboot is logged before it happens:
+MCU answers a heartbeat again. The reboot is logged before it happens:
 
 ```text
 [W][tuya]: MCU does not answer heartbeats
@@ -265,7 +265,8 @@ The component follows the serial timing of the original Tuya module firmware:
 - A WiFi status without a reply is sent again with each heartbeat reply of the MCU; after three of them the log shows
   `Initialization failed at init_state 3`.
 - A datapoint query without a reply is asked again alone with the next heartbeat reply, or every 3 seconds with
-  `heartbeat: false`, three times in all. After that the first datapoint report of the MCU ends the initialization.
+  `heartbeat: false`, three times in all. After that the first datapoint report of the MCU ends the initialization, and the component
+  has a warning status until then.
 - An extended services frame (`0x34`) without a sub-command is ignored.
 
 ## See Also
