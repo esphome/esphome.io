@@ -1,0 +1,39 @@
+---
+description: "Instructions for using a partition in the chip's own flash as a storage device in ESPHome."
+title: "Internal Flash"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `internal_flash` storage platform provides a [storage device](/components/storage/) on a data partition in the
+chip's own flash memory. The contents are kept when the device restarts or is updated. It is available on ESP32 only.
+
+Flash memory must be erased before it is written again, and each part of it can be erased a limited number of times,
+so use a filesystem made for flash on this device. The FAT filesystem does not accept it.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: internal_flash
+    partition: storage
+    size: 1MB
+```
+
+## Configuration Variables
+
+- **partition** (*Optional*, string): The label of the partition, at most 16 characters. Defaults to `storage`.
+- **size** (*Optional*, [size](/components/storage/#sizes)): Add a partition of this size to the partition table that
+  ESPHome builds. It must be a multiple of `4KB`. The space comes from the two application partitions, so a large
+  partition leaves less room for the firmware. Leave it out to use a data partition that is already in the table, for
+  example one listed under `partitions` in the [ESP32 platform](/components/esp32/) or in a custom partition table.
+  The component is marked as failed at boot if the partition is not found.
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+> [!IMPORTANT]
+> Adding `size` changes the partition table. A normal update over the air keeps the old table, so the partition will
+> not be found. Flash the device over USB or serial, or
+> [update the partition table over the air](/components/ota/esphome/#updating-the-partition-table-on-esp32).
+
+## See Also
+
+- <APIRef text="internal_flash.h" path="internal_flash/internal_flash.h" />
