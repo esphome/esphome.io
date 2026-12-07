@@ -96,8 +96,10 @@ lit; otherwise it is unknown and nothing is published.
   `max_framerate` can take longer than that.
 - When a digit is missing or unknown, or the crop contains more digits than `digit_count`, nothing is published and a
   warning reports how many digits were found.
-- The frame size is taken from the camera's `resolution`. A `camera_window` that makes the frames smaller is
-  supported as long as the crop still fits.
+- The frame size is taken from the camera's `resolution`. With a
+  [`window`](/components/esp32_camera/#reading-out-a-window) on an OV2640, the frames have the size of the window,
+  so measure the crop inside it. Validation warns about a crop that does not fit the configured window; a window
+  changed at run time is only checked when a frame arrives.
 
 ## See Also
 
