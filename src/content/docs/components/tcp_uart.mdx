@@ -20,7 +20,7 @@ To copy a hardware UART to a TCP socket instead, see [UART TCP](/components/uart
 > trusted network. `allowed_ips` filters by address but does not authenticate the peer. If it is omitted, any host
 > that can reach the port is accepted. With `max_connections` above `1`, every client that may connect can also close
 > the quietest other client by connecting. With `encryption`, a host without the key can neither read nor send data,
-> but it is still accepted and can hold the one connection.
+> but it is still accepted and can hold the one connection until its handshake fails or times out after 60 seconds.
 
 > [!NOTE]
 > While the connection is down or, with `encryption`, until the handshake has succeeded, or while its 1024-byte send
@@ -123,7 +123,7 @@ that a component holds until its reply, so a client whose request waits for its 
   is accepted as soon as this connection is closed; with several connections, see
   [Several Connections](#several-connections).
 - **encryption** (*Optional*): Encrypt the connection with a key that both ends hold. The other end must be an
-  ESPHome device with the same key, so other programs cannot connect. A server with `encryption` takes one client
+  ESPHome device with the same key, so other programs fail the handshake. A server with `encryption` takes one client
   at a time, so `max_connections` must be `1`. A connection whose handshake fails or does
   not finish within 60 seconds is closed and logged; `timeout` also applies while the handshake waits. After a
   failed handshake, a client waits `reconnect_interval` before it tries again, then twice as long after each
@@ -181,8 +181,8 @@ sensor:
 
 - **tcp_uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the TCP UART component. Required when
   more than one is configured.
-- **disconnects** (*Optional*): A sensor that counts how many times an open connection, with `encryption` one whose
-  key both ends confirmed, has closed. It starts at
+- **disconnects** (*Optional*): A sensor that counts how many times an open connection has closed. With `encryption`,
+  a connection is open only once its handshake has succeeded. It starts at
   `0` on boot and does not increase again while the connection stays down. All options from
   [Sensor](/components/sensor/#config-sensor) are supported.
 
