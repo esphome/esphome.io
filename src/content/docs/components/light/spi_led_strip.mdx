@@ -60,7 +60,6 @@ Where an LED's strongest channel is near full level the output is the same as wi
 ```yaml
 light:
   - platform: spi_led_strip
-    num_leds: 60
     name: "SK9822 Strip"
     use_global_brightness: true
 ```
@@ -72,7 +71,8 @@ How smooth the result is depends on the LED:
 - **APA102**: The global brightness is applied as a second, slower PWM (about 580 Hz) on top of the fast colour
   PWM. Low levels can flicker on camera, and may flicker to the eye. Other APA102-type LEDs, such as the HD107S,
   vary, so check their datasheet.
-- **P9813**: Not supported. The P9813 uses this byte as a flag and checksum, not a brightness.
+- **P9813**: Do not enable. The P9813 uses this byte as a flag and checksum, so the LEDs will show wrong colours
+  or none.
 
 > [!NOTE]
 > `use_global_brightness` cannot be combined with `max_current_ma` in
