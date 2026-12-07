@@ -97,10 +97,16 @@ text_sensor:
 - **current** (*Optional*): A sensor that reports the maximum current of the current power contract in amperes. All
   options from [Sensor](/components/sensor/#config-sensor).
 - **vbus_voltage** (*Optional*): A sensor that reports the measured voltage on VBUS in volts. No measurement is made
-  while a power contract is being negotiated. It reports `NaN` when communication with the FUSB302B fails, or when
-  VBUS is above the measuring range of about 26.9 V.
+  while a power contract is being negotiated. It also measures right after the source is removed and after each new
+  power contract. After the source is removed, VBUS can take a few seconds to fall, so it measures again about once a
+  second until it reads 0 V, at most five more times. It reports `NaN` when communication with the FUSB302B fails, or
+  when VBUS is above the measuring range of about 26.9 V. When you use this sensor, do not run the I²C bus slower than
+  its default `50kHz`. A measurement step that is running when the source sends its offer delays the answer by about
+  3 ms, or about 5.5 ms behind a TCA9548A multiplexer. The source waits only 24 ms for the answer. With a measurement
+  step running and seven offers, the answer behind a multiplexer at `50kHz` takes about 23 ms, so on a slower bus the
+  answer can come too late and the source resets the connection.
   - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval between measurements.
-    Defaults to `60s`.
+    At least `1s`. Defaults to `60s`.
   - All other options from [Sensor](/components/sensor/#config-sensor).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
