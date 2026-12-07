@@ -2,40 +2,32 @@
 description: "Instructions for reading seven-segment displays from an ESP32 camera in ESPHome."
 title: "SSOCR Reader"
 ---
-import { Image } from 'astro:assets';
+import Figure from '@components/Figure.astro';
 
 The `ssocr_reader` component reads a seven-segment display, such as the counter of an energy or water meter, out of
 frames from an [ESP32 Camera](/components/esp32_camera/). It decodes each frame once, crops the configured rectangle
 out of that image and reads the digits with `seven_segment_ocr`. No trained model is involved: the crop is thresholded
 and every digit is recognised from its seven segments, so a clean, tightly cropped and evenly lit display is needed.
 
-<Image src="/images/7_segment_display.png" width={350} height={350} layout="constrained"
-  alt="A seven-segment display with the segments labelled A to G and the decimal point DP" />
+<div class="dark-invert">
+  <Figure
+    src="/images/7_segment_display.png"
+    alt="A seven-segment display with the segments labelled A to G and the decimal point DP"
+    caption="A seven-segment display draws each digit from the seven segments labelled A to G."
+    layout="constrained"
+    width={350}
+    height={350}
+  />
+</div>
 
-A seven-segment display draws each digit from the seven segments labelled A to G.
+The reader needs a `camera_decoder` with `output_type` set to `GRAYSCALE` or `RGB888`:
 
 ```yaml
-camera_decoder:
-  id: meter_decoder
-  output_type: GRAYSCALE
-
 ssocr_reader:
-  id: meter_reader
   camera_id: my_camera
   decoder_id: meter_decoder
-  crop_x: 100
-  crop_y: 200
   crop_w: 300
   crop_h: 80
-  digit_count: 6
-
-sensor:
-  - platform: ssocr_reader
-    ssocr_reader_id: meter_reader
-    value:
-      name: "Water meter"
-    confidence:
-      name: "Water meter confidence"
 ```
 
 ## Configuration Variables
@@ -66,13 +58,13 @@ The reading and its confidence are entities of the reader, so they are configure
 ```yaml
 sensor:
   - platform: ssocr_reader
-    ssocr_reader_id: meter_reader
     value:
       name: "Water meter"
     confidence:
       name: "Water meter confidence"
 ```
 
+- **ssocr_reader_id** (*Optional*, [ID](/guides/configuration-types/#id)): The reader that provides the readings.
 - **value** (*Optional*, [Sensor](/components/sensor/)): The reading, shown as a whole number.
 - **confidence** (*Optional*, [Sensor](/components/sensor/)): How confident the recognition is, from 0 to 100 %.
 
