@@ -90,6 +90,11 @@ The camera captures at most one frame per `max_framerate` period. If that period
 is not shorter than `timeout`, validation logs a warning. A frame that arrives
 after its request timed out is dropped and reported in a debug log message.
 
+A frame is decoded, cropped and rotated as soon as the camera delivers it, on
+the main loop, so nothing else runs until that is done. Larger images take
+longer: with a large camera `resolution`, set `resize`, and avoid a very short
+`update_interval`.
+
 ## Automations
 
 - **on_image** (*Optional*, [Automation](/automations/)): Runs after a frame has
