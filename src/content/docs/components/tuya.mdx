@@ -167,7 +167,8 @@ unsent until the MCU transmits again, so every reply and every report reaches th
 stop following the device, commands seem to be ignored and heartbeat replies arrive seconds late. The MCU does not leave
 this state by itself.
 A reboot of the module ends it, as with the original Tuya module firmware, which resets the module after unanswered
-heartbeats. The MCU itself is not reset and keeps its settings.
+heartbeats. On the BHT-002 thermostat MCU a low TX line ends it as well, which is what `action: reset` does. Neither
+restarts the MCU, which keeps its settings.
 
 The component counts heartbeats that the MCU does not answer. A heartbeat is unanswered when no reply arrives within
 1 second and none within 1 second after it was sent once more. A reply that arrives later does not count. Two
@@ -178,17 +179,17 @@ time after some more. The action runs when the count reaches `missed_heartbeats`
 
 ### Reboot
 
-With `mcu_watchdog` configured the module reboots after `missed_heartbeats` unanswered heartbeats, 6 by default, which
-are sent 15 seconds apart, as the original Tuya module firmware does. Without it the module never reboots for this
-reason. The MCU is not reset and keeps its settings. As in the original firmware, the module does not reboot before
-the MCU has answered the working mode query, so an MCU that never answers does not cause a reboot loop. Heartbeats
-left unanswered before that reply do not count towards the reboot. This action is available on all platforms.
+With `action: reboot` the module reboots after `missed_heartbeats` unanswered heartbeats, 6 by default, which are
+sent 15 seconds apart, as the original Tuya module firmware does. Without `mcu_watchdog` the module never reboots for
+this reason. The MCU is not restarted and keeps its settings. As in the original firmware, the module does not reboot
+before the MCU has answered the working mode query, so an MCU that never answers does not cause a reboot loop.
+Heartbeats left unanswered before that reply do not count towards the reboot. This action is available on all
+platforms.
 
 ```yaml
 tuya:
   mcu_watchdog:
     action: reboot
-    missed_heartbeats: 6
 ```
 
 The first unanswered heartbeat is logged as a warning and sets the warning status of the component, both until the
@@ -210,15 +211,14 @@ configuration dump says that the watchdog is not armed yet:
 ### Reset
 
 `action: reset` holds the TX pin of the UART bus low for `reset_time` and then releases it. On the BHT-002 thermostat
-MCU this ends the stall, and the module keeps running: WiFi and the API connection stay up. The MCU keeps running and
-keeps its settings. The pin is the `tx_pin` of the [UART bus](/components/uart/), there is no pin option of its own.
+MCU this ends the stall without a reboot of the module: WiFi and the API connection stay up. The MCU is not restarted
+and keeps its settings. The pin is the `tx_pin` of the [UART bus](/components/uart/); there is no pin option of its
+own.
 
 ```yaml
 tuya:
   mcu_watchdog:
     action: reset
-    missed_heartbeats: 6
-    reset_time: 500ms
 ```
 
 - It needs a UART bus of the microcontroller itself with an `rx_pin` and a `tx_pin` that is not inverted, on ESP32,
@@ -231,9 +231,10 @@ tuya:
 - Unlike `reboot` it also runs before the MCU has answered the working mode query.
 - While the pin is held low nothing is sent and nothing is read. Afterwards the datapoints are queried again, ahead
   of the commands that waited.
-- After a reset the warning status of the component stays until the MCU answers a heartbeat at the first send again. A late reply or a
-  reply to the second send does not end it, and a reply without its status byte counts as a missed heartbeat. When the MCU still leaves `missed_heartbeats` heartbeats unanswered after
-  a reset, the pin is held low again.
+- After a reset the warning status of the component stays until the MCU answers a heartbeat at the first send
+  again. A late reply or a reply to the second send does not end it, and a reply without its status byte counts as
+  a missed heartbeat. When the MCU still leaves `missed_heartbeats` heartbeats unanswered after a reset, the pin is
+  held low again.
 - After three resets in a row that were skipped or brought no answer the module reboots, under the rule of
   `reboot`: not before the MCU has answered the working mode query. Until then the resets go on.
 - The module also reboots, under the same rule, when the UART bus refuses to hold the pin low at run time, and it
@@ -299,8 +300,9 @@ The component follows the serial timing of the original Tuya module firmware:
   once, then brings the entities to the state the MCU reports. After three unanswered queries in a row a warning is
   logged and a query follows once in 10 minutes at most, until a query is answered or the MCU restarts. A write
   dropped without a query, or one whose query gets no reply or no report of that datapoint within 1 second of the
-  reply, gives the entities of its datapoint the last value the MCU reported, as a write dropped by a full queue does. A report of either kind
-  (`0x07` or `0x22`) that holds the written datapoint is the reply to a datapoint write.
+  reply, gives the entities of its datapoint the last value the MCU reported, as a write dropped by a full queue
+  does. A report of either kind (`0x07` or `0x22`) that holds the written datapoint is the reply to a datapoint
+  write.
 - A datapoint write that still waits behind another command is replaced by a newer write of the same datapoint, so
   a slow MCU gets the last value. Raw and string values and forced writes, such as the open, stop and close
   commands of a cover, are all sent in their order. With 32 commands waiting a further datapoint
