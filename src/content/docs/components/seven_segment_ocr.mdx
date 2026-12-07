@@ -2,15 +2,22 @@
 description: "Instructions for reading seven-segment displays in ESPHome."
 title: "Seven Segment OCR"
 ---
-import { Image } from 'astro:assets';
 import APIRef from '@components/APIRef.astro';
+import Figure from '@components/Figure.astro';
 
 The `seven_segment_ocr` component reads the digits of a seven-segment display out of a grayscale image. It is a
 developer-facing library component: it has no YAML configuration of its own, and a consumer crops the display out of a
 frame and feeds the crop to it.
 
-<Image src="/images/7_segment_display.png" width={350} height={350} layout="constrained"
-  alt="A seven-segment display with the segments labelled A to G and the decimal point DP" />
+<div class="dark-invert">
+  <Figure
+    src="/images/7_segment_display.png"
+    alt="A seven-segment display with the segments labelled A to G and the decimal point DP"
+    layout="constrained"
+    width={350}
+    height={350}
+  />
+</div>
 
 The seven segments are labelled A to G, and the component reads them in that order: `A` top, `B` top right,
 `C` bottom right, `D` bottom, `E` bottom left, `F` top left and `G` middle.
@@ -45,9 +52,12 @@ so a crop with extra digits is not complete. `value` is only meaningful when `co
 
 A run narrower than a third of the image height is a single bar and is read as a `1` when both of its halves are lit.
 
+The decimal point is not read: a point that stands apart from the digits is ignored as a mark, and `value` holds the
+digits as one integer. A display showing `12.5` gives `125`, so the consumer applies the scale itself.
+
 ## Recognition
 
-1. **Threshold**: pixels above `threshold_level` are lit.
+1. **Threshold**: pixels above the level set with `set_threshold_level()` are lit.
 2. **Column projection**: each column counts its lit pixels.
 3. **Digit runs**: consecutive columns with more lit pixels than `height / 40` (rounded down, at least 1) form one
    run. A run narrower than `height / 30` pixels (rounded down, at least 2), or whose tallest column has fewer than
