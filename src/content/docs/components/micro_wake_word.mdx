@@ -123,14 +123,23 @@ spotting or anomaly detection models, can run too when they match what this comp
   wake word models.
 - A `[1, classes]` output of probabilities in `int8` or `uint8`, as a softmax or sigmoid layer produces them.
   `output_index` selects the class to detect.
-- Only the operators the wake word models use, or `SOFTMAX`.
+- Only these operators: `ADD`, `ASSIGN_VARIABLE`, `AVERAGE_POOL_2D`, `CALL_ONCE`, `CONCATENATION`, `CONV_2D`,
+  `DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, `LOGISTIC`, `MAX_POOL_2D`, `MEAN`, `MUL`, `PACK`, `PAD`, `QUANTIZE`,
+  `READ_VARIABLE`, `RESHAPE`, `SOFTMAX`, `SPLIT_V`, `STRIDED_SLICE` and `VAR_HANDLE`.
 
 A model without internal state sees one window of `slices` feature slices at a time. By default the windows follow
 each other, so a sound that spans two of them may be missed. With `inference_interval` the model runs every that
 many slices on the latest window, once the first window has filled. An interval shorter than the window makes
 the windows overlap, and a longer one skips the slices in between. Each inference processes the whole window, so
-a small interval costs more processing time. The detection, its `sliding_window_size` and `on_wake_word_detected` work as for a wake word.
-Each model still needs a [model JSON](#model-json) file.
+a small interval costs more processing time. The detection, its `sliding_window_size` and `on_wake_word_detected`
+work as for a wake word.
+
+Do not set `inference_interval` on a streaming model. Its internal state expects every feature slice exactly once,
+so overlapping or skipped slices degrade its results.
+
+Each model still needs a [model JSON](#model-json) file. Its `wake_word` is the name of what the model detects, such
+as `glass break`. `on_wake_word_detected` receives it as `wake_word`, so an automation can tell it apart from a
+spoken wake word. `trained_languages` can be an empty list for a sound that is not speech.
 
 ```yaml
 micro_wake_word:
