@@ -310,8 +310,9 @@ The component follows the serial timing of the original Tuya module firmware:
   value the MCU reported again, without running `on_datapoint_update`. A fan or select with `optimistic: true`
   keeps its own value. Before the MCU has reported the datapoint, or
   when it is in `ignore_mcu_update_on_datapoints`, a warning says that its entities keep the value that was not sent.
-- Heartbeats and the acknowledgements of `datapoint_ack` go out ahead of the commands that wait. At most 64
-  acknowledgements wait; a report beyond that is not acknowledged and the log shows `report not acknowledged` once.
+- Heartbeats and the acknowledgements of `datapoint_ack` go out ahead of the commands that wait. One heartbeat
+  waits at most. At most 64 acknowledgements wait; a report beyond that is not acknowledged and the log shows
+  `report not acknowledged` once.
 - An incomplete frame of the MCU is dropped after 400 ms without a new byte.
 - An initialization that failed starts again with the next heartbeat reply of the MCU, and the WiFi status is sent
   again in it. With `heartbeat: false` the open step is tried again every 3 seconds.
