@@ -491,9 +491,10 @@ esp32:
   [Espressif's documentation](https://docs.espressif.com/projects/esp-idf/en/v5.3.3/esp32/api-reference/kconfig.html#config-lwip-esp-lwip-assert)
   for more information.
 
-- **execute_from_psram** (*Optional*, boolean): Can be set to `true` on ESP32-S3, ESP32-S31, and ESP32-P4 to enable executing code from PSRAM.
-  With octal or hex PSRAM this can be faster than executing from FLASH memory, and enables code such as display drawing
-  to execute normally when writing to FLASH, e.g. during an OTA update. The default is `false`.
+- **execute_from_psram** (*Optional*, boolean): Can be set to `true` on ESP32-S2, ESP32-S3, ESP32-S31, ESP32-C5,
+  ESP32-C61, ESP32-H4 and ESP32-P4 to enable executing code from PSRAM. With octal or hex PSRAM this can be faster than
+  executing from FLASH memory. On every chip it lets code such as display drawing run normally while FLASH is being
+  written, e.g. during an OTA update. The default is `false`.
 
 - **nvs_cache_in_psram** (*Optional*, boolean): Keep the NVS page cache and key hash lists in PSRAM instead of
   internal RAM; preference values stay in flash. Frees about 10 KB of internal heap on ESPHome's default NVS
@@ -661,9 +662,9 @@ The following options disable unused VFS features to save flash memory:
   bundle. By default, ESPHome uses the CMN (common CAs) bundle which includes only Certificate Authorities with
   greater than 1% market share. This covers approximately 99% of websites including Let's Encrypt, DigiCert, Google Trust
   Services, Amazon Trust Services, and other major CAs. The CMN bundle is sufficient for most use cases including GitHub
-  (commonly used for OTA updates via [HTTP Request](/components/http_request/)), Home Assistant Cloud, and typical HTTPS
-  endpoints. Set to `true` only if connecting to services that use uncommon Certificate Authorities. Defaults to `false`
-  (CMN bundle saves ~51 KB flash).
+  (commonly used for OTA updates via [HTTP Request](/components/http_request/)), Home Assistant Link (formerly known as
+  Home Assistant Cloud), and typical HTTPS endpoints. Set to `true` only if connecting to services that use uncommon
+  Certificate Authorities. Defaults to `false` (CMN bundle saves ~51 KB flash).
 
 - **disable_mbedtls_peer_cert** (*Optional*, boolean): Disable keeping the peer certificate after TLS handshake completion.
   This saves approximately 4 KB of heap memory per TLS connection, but prevents inspecting the peer's certificate after the
