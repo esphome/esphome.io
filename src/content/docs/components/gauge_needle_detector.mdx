@@ -2,32 +2,38 @@
 description: "Instructions for detecting the needle angle of analog gauges in an image in ESPHome."
 title: "Gauge Needle Detector"
 ---
-import { Image } from 'astro:assets';
 import APIRef from '@components/APIRef.astro';
+import Figure from '@components/Figure.astro';
 
 The `gauge_needle_detector` component finds the needle angle in a grayscale
 image of an analog dial. It is a developer-facing library component: it has no
 YAML configuration of its own, and a consumer instantiates it and feeds it dial
 crops.
 
-<Image src="/images/gauge_needle_detector.png" width={135} height={124} layout="constrained" alt="A dial crop with the crop box, the ignored centre circle and the detected needle" />
+<Figure
+  src="/images/gauge_needle_detector.png"
+  alt="A dial crop with the crop box, the ignored centre circle and the detected needle"
+  caption="Orange: the dial crop the consumer passes in. Cyan: `deadzone_diameter`. Red: the detected needle."
+  width={135}
+  height={124}
+/>
 
-The picture shows the three things the caller controls: the orange box is the
-dial crop the consumer passes in, the cyan circle is `deadzone_diameter` and the
-red line is the needle the detector found.
-
-## How a consumer uses it
+## How a Consumer Uses It
 
 The detector keeps its working buffers between frames, so a consumer creates one
 instance, calls `reserve()` once at setup, and then calls `detect()` for each
 crop:
 
 ```cpp
-gauge_needle_detector::NeedleDetector detector;
-if (!detector.reserve(crop_width, crop_height)) {  // once, in setup()
-  // not enough memory for the preprocessing buffers
+gauge_needle_detector::NeedleDetector detector;  // a member of the component
+
+// once, in setup()
+if (!detector.reserve(crop_width, crop_height)) {
+  this->mark_failed(LOG_STR("Could not allocate the detector buffers"));
+  return;
 }
 
+// for each crop
 gauge_needle_detector::DetectorConfig config;
 config.id = "dial_1";
 config.algorithm = gauge_needle_detector::ALGORITHM_RADIAL_PROFILE;
@@ -36,7 +42,12 @@ config.needle_type = gauge_needle_detector::NEEDLE_TYPE_DARK;
 auto result = detector.detect(grayscale_crop, crop_width, crop_height, config);
 // result.angle: degrees, 0 = East, clockwise
 // result.confidence: 0 to 1
+if (result.confidence <= 0.0f)
+  return;  // no needle or a failed call: the angle is not a reading
 ```
+
+`detect()` has no error code. A failed call returns zero confidence, so check it
+before using the angle.
 
 `DetectorConfig` also says whether the needle is dark or light (`needle_type`),
 carries the scan window (`min_scan_radius`, `max_scan_radius`, both fractions of
@@ -52,7 +63,9 @@ zero-confidence result for every algorithm, `legacy` included, so nothing is rea
 past the reserved buffers.
 
 An oversize crop, an empty scan window and a missing algorithm are each logged
-once, for the first dial that hits the problem, not once per frame.
+once, for the first dial that hits the problem, not once per frame. A crop under
+six pixels wide or high has no scan radius and returns zero confidence without a
+log message.
 
 The crop is one byte per pixel. The detector does not crop, rotate or scale, and
 it does not publish anything; the consumer owns the entities and the value
@@ -63,10 +76,10 @@ mapping.
 | `algorithm` | Behaviour |
 | --- | --- |
 | `radial_profile` | Traces rays from the centre and keeps the longest bright run. Good default. |
-| `legacy` | Scores each ray of the raw crop by how many needle-coloured pixels it crosses. Smallest and fastest. |
-| `hough_transform` | Votes edge pixels into a radial histogram, weighted by edge magnitude. Best for broken or cluttered needles. |
+| `legacy` | Sums how strongly each ray of the raw crop matches the needle brightness. Smallest and fastest. |
+| `hough_transform` | Votes edge pixels into a radial histogram, by edge strength. Best for broken needles. |
 | `template_match` | Searches ray angles for the brightest average line. Slowest, useful as a cross-check. |
-| `auto` | Runs the compiled-in filtered algorithms and keeps the most confident result. |
+| `auto` | Keeps the most confident filtered result. Uses `legacy` only if no filtered algorithm is built. |
 
 All algorithms except `legacy` work on a preprocessed image (a clipped contrast
 stretch and a top-hat filter sized from the dial radius); `legacy` works on the
@@ -83,7 +96,7 @@ favour and its confidence is not comparable with the others. It still weighs the
 best ray against the average one, but `auto` leaves it out when a filtered
 algorithm is built and uses it only when nothing else is.
 
-## Compile-time selection
+## Compile-Time Selection
 
 Each algorithm is a separate translation unit behind its own define, so a build
 only carries the algorithms it uses. A consumer lists the component in
