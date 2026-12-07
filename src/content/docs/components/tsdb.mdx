@@ -6,7 +6,7 @@ import APIRef from '@components/APIRef.astro';
 import Figure from '@components/Figure.astro';
 
 The `tsdb` component stores a persistent history of the device's own sensor readings in a time-series
-database on a LittleFS partition. Because the data lives on the board itself, a reading taken while Home
+database on a filesystem of the device. Because the data lives on the board itself, a reading taken while Home
 Assistant or the whole network is unreachable is still available afterwards.
 
 <Figure
@@ -19,10 +19,9 @@ Assistant or the whole network is unreachable is still available afterwards.
 
 The storage engine is [esp_tsdb](https://github.com/zakery292/esp_tsdb) (MIT): columnar storage with one row
 of `int16_t` values per sample, a sparse time index and a ring buffer that overwrites the oldest row once
-the configured capacity is reached. The filesystem is
-[esp_littlefs](https://github.com/joltwallet/esp_littlefs) (MIT). Both are fetched from the ESP-IDF
-component registry at build time and pinned to the version this component was written against, because the
-on-disk format of the database belongs to the engine.
+the configured capacity is reached. The engine is fetched from the ESP-IDF component registry at build time and
+pinned to the version this component was written against, because the on-disk format of the database belongs
+to it. The filesystem is ESPHome's own: `tsdb` uses a `filesystem` that you declare, on a `storage` device.
 
 > [!WARNING]
 > The history is a **local copy** of the measurement, not a substitute for it: the stored values have the
@@ -31,52 +30,58 @@ on-disk format of the database belongs to the engine.
 
 > [!NOTE]
 > This component is only available on the ESP32, ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C6, ESP32-H2 and
-> ESP32-P4 and requires the `esp-idf` framework, because both engines are ESP-IDF components. It also needs
-> a flash partition of its own, and a partition table change can only be delivered over USB - so the first
-> install of a configuration with this component needs a cable, and so does any later change to
-> `partition_size` or `partition`. See [Changing the configuration later](#changing-the-configuration-later).
+> ESP32-P4 and requires the `esp-idf` framework, because the engine is an ESP-IDF component. Keeping the history
+> in the chip's own flash uses the `internal_flash` storage platform. It needs a flash partition, and a partition
+> table change can only be delivered over USB, so the first install needs a cable. See
+> [Changing the configuration later](#changing-the-configuration-later).
 
 ```yaml
 # Example configuration entry
+storage:
+  - platform: internal_flash
+    id: history_flash
+    size: 512KB
+
+filesystem:
+  - platform: littlefs
+    id: history_fs
+    storage_id: history_flash
+    vfs_path: /history
+    format_if_mount_failed: true
+
 tsdb:
   id: history
+  filesystem_id: history_fs
   time_id: my_time
   columns:
     - sensor: h2_mq8
       name: h2_mq8_ppm
 ```
 
+Give `tsdb` a filesystem of its own. Writing a large history takes seconds, and anything else using the same
+filesystem waits for it, including on the main loop. `format_if_mount_failed` only formats blank media: a damaged
+filesystem is left as it is. A `ram_disk` storage device also works, but its history is lost on every restart.
+
 ## Configuration Variables
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the component,
   which is used by the [actions](#actions) and to [call it from a lambda](#lambdas).
 - **columns** (**Required**, list): The columns of the database, one to 16 entries. See [Columns](#columns).
-- **file** (*Optional*, string): File name of the database inside `mount_point`. Defaults to `history.tsdb`.
-  Must be a plain file name without path separators and at most 64 bytes long. The engine keeps small
-  sidecar files with its header slots next to it (`.h0`, `.h1`, `.d/h0` and `.d/h1` appended to the file
-  name).
-- **mount_point** (*Optional*, string): Absolute VFS path the partition is mounted on, without a trailing
-  slash, at most 32 bytes long. Defaults to `/littlefs`.
-- **partition** (*Optional*, string): Partition label, at most 15 characters. Defaults to `littlefs`. The
-  label is registered with ESPHome, so the partition appears in `partitions.csv` next to the existing `nvs`
-  partition - see
-  [Partitions](/components/esp32/#partitions).
-- **partition_size** (*Optional*, size): Size of that partition. Defaults to `512KB`; must be a multiple of
-  4 KB and at least `64KB`. The size is taken out of the two OTA slots, so each of them shrinks by half of
-  it. See [Partition sizing](#partition-sizing). A later change needs a full flash over USB, see
-  [Changing the configuration later](#changing-the-configuration-later).
-- **format_on_first_boot** (*Optional*, boolean): Format the partition when it is *blank*, meaning every byte
-  of it reads `0xFF`. Defaults to `true`. The whole partition is scanned before formatting, so a partition
-  that holds data but does not mount - or whose head happens to be erased - is never reformatted: that
-  would throw the history away.
+- **filesystem_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `filesystem` the database is kept
+  on. Only needed when more than one is configured. That filesystem must set `vfs_path`, because the engine reads
+  and writes through the C library.
+- **file** (*Optional*, string): File name of the database in the root of the filesystem. Defaults to
+  `history.tsdb`. Must be a plain file name without path separators and at most 64 bytes long. Small files are
+  kept next to it: the engine's header slots (`.h0`, `.h1`, `.d/h0` and `.d/h1` appended to the file name) and
+  `.enc`, which records the `scale_factor` and `offset` of the columns.
 - **recreate_on_schema_change** (*Optional*, boolean): Delete the database and start an empty one when the
-  file was written with other columns - another count, name or order (see [Columns](#columns)). Defaults to
-  `false`. An open failure for any other reason (heap, filesystem, I/O) keeps the file for the next boot -
-  only a proven schema change discards the stored records. Enable this where a column change should be
-  deliverable by an OTA update alone.
+  file was written with other columns - another count, name or order, or another `scale_factor` or `offset` (see
+  [Columns](#columns)). Defaults to `false`. An open failure for any other reason (heap, filesystem, I/O) keeps
+  the file for the next boot - only a proven schema change discards the stored records. Enable this where a column
+  change should be deliverable by an OTA update alone.
 - **max_file_size** (*Optional*, size): Data budget of the database file. Defaults to `224KB`. The record
   capacity is derived from it, and the file never grows beyond it - the ring buffer overwrites the oldest
-  records instead. The partition has to hold it twice, see [Partition sizing](#partition-sizing). The
+  records instead. The filesystem has to hold it twice, see [Filesystem sizing](#filesystem-sizing). The
   capacity is written into the file when it is created, so a later change needs the history recreated, see
   [Changing the configuration later](#changing-the-configuration-later).
 - **index_stride** (*Optional*, integer): Number of records between two entries of the sparse time index.
@@ -96,9 +101,9 @@ tsdb:
 - **sync_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the header inside the
   database file is folded back into it. Defaults to `15min`; `0s` folds after every record. See
   [Durability and flash wear](#durability-and-flash-wear).
-- **min_free_bytes** (*Optional*, size): Free-space guard. Defaults to `32KB`; `0` disables it. Must be
-  smaller than `partition_size`. The engine caps its capacity early and starts evicting the oldest records
-  when the free space on the partition drops below this value.
+- **min_free_bytes** (*Optional*, size): Free-space guard. Defaults to `32KB`; `0` disables it. The engine caps
+  its capacity early and starts evicting the oldest records when the free space on the filesystem drops below
+  this value.
 - **require_time** (*Optional*, boolean): Refuse to write while the clock is invalid (a date before
   2001-09-09). Defaults to `true`. A board that boots offline writes nothing until the first SNTP sync - the
   log says so once per boot. Set it to `false` on a board without a time source to record the readings anyway:
@@ -123,7 +128,7 @@ tsdb:
   to `1000`. Setting it compiles the dump code in, so `request_dump()` is available from a lambda; a
   [`tsdb.dump`](#actions) action does the same. See [CSV dump](#csv-dump).
 
-The diagnostics (record count, partition usage, record ages, evictions, errors and the log) are configured on
+The diagnostics (record count, filesystem usage, record ages, evictions, errors and the log) are configured on
 the `sensor` and `text_sensor` platforms, see [Diagnostic sensors](#diagnostic-sensors).
 
 Sizes are written as a plain byte count or with a `B`, `KB`/`KiB` or `MB`/`MiB` suffix, e.g. `512KB`, `2MB`,
@@ -154,11 +159,13 @@ The engine stores `int16_t` values, so pick a `scale_factor` that keeps the expe
 clamped, not wrapped, and never silently turned into `-32768`.
 
 - At most **16** columns - the base-parameter limit of the V3 file format.
-- The column names and their order are part of the stored schema: a file written with other columns is not
-  used, so adding, removing, renaming or reordering a column needs `recreate_on_schema_change: true`, which
-  deletes the file and starts an empty one - the old records are lost. Without it the component stays failed
-  until the original columns are restored. A failed open for any other reason (heap, filesystem, I/O) keeps
-  the file.
+- The column names, their order, `scale_factor` and `offset` are part of the stored schema: a file written with
+  other values is not used, so changing any of them, or adding or removing a column, needs
+  `recreate_on_schema_change: true`, which deletes the file and starts an empty one - the old records are lost.
+  Without it the component stays failed until the original columns are restored. A failed open for any other
+  reason (heap, filesystem, I/O) keeps the file.
+- If the `.enc` file is damaged, the component does not open the database and does not recreate it. Delete that
+  file to keep the history and read it with the configured `scale_factor` and `offset`.
 - The per-column aggregates (`average`, `min` and `max`) are configured under
   [Diagnostic sensors](#diagnostic-sensors) and are ordinary `sensor:`s (for example a
   [template sensor](/components/sensor/template/)) that the component publishes to. They report `unknown` -
@@ -213,52 +220,46 @@ history has gaps. An interval in which nothing was written costs no commit at al
 Every write costs one LittleFS metadata commit, which is why the default `update_interval` is `60s` and not
 a few seconds. Lower values trade flash wear for a smaller loss window.
 
-## Partition Sizing
+## Filesystem Sizing
 
-`partition_size` is split between the two OTA slots: each of them shrinks by half of it. The capacity of the
-database comes from `max_file_size`. LittleFS is copy-on-write and a fold rewrites the file, so the partition
-has to hold a second copy of it, plus the free-space reserve and 16 KB of filesystem metadata. A
-configuration that does not satisfy this is rejected:
+The capacity of the database comes from `max_file_size`. LittleFS is copy-on-write and a fold rewrites the file,
+so the filesystem has to hold a second copy of it, plus the free-space reserve and 16 KB of filesystem metadata:
 
 ```text
-2 * max_file_size + min_free_bytes + 16KB <= partition_size
+2 * max_file_size + min_free_bytes + 16KB <= filesystem size
 ```
 
-The suggested values leave room for the default `min_free_bytes` of `32KB`:
+The size is only known on the device, so this is checked at boot: the component is marked failed and the log
+gives both numbers. The suggested values leave room for the default `min_free_bytes` of `32KB`:
 
-| `partition_size` | Each OTA slot | Suggested `max_file_size` |
-| --- | --- | --- |
-| `256KB` | 1.625 MB | `96KB` |
-| `512KB` (default) | 1.5 MB | `224KB` (default) |
-| `1MB` | 1.25 MB | `480KB` |
+| `size` of the storage device | Suggested `max_file_size` |
+| --- | --- |
+| `256KB` | `96KB` |
+| `512KB` | `224KB` (default) |
+| `1MB` | `480KB` |
 
-The OTA slot values assume a 4 MB flash with the auto-generated partition table, which provides every app
-slot with 1.75 MB (see [Partitions](/components/esp32/#partitions)); on a board with less flash, check that
-the remaining slots still fit the firmware.
+An `internal_flash` partition added with `size` is taken out of the app slots, so check that the remaining slots
+still fit the firmware (see [Partitions](/components/esp32/#partitions)).
 
 ## Changing the Configuration Later
 
 An OTA update writes the application images only, so what a change needs depends on where the value lives:
 
-- **In `partitions.csv` - `partition_size` and `partition`**: a change here needs a **full flash over USB**
-  (`esphome run` with a cable); OTA cannot rewrite the partition table. A new `partition_size` moves or
-  resizes the data region, so the stored history is lost and the partition is formatted again on the next
-  boot. A pure `partition` (label) change keeps the same region and its records, but still needs the cable.
-  Plan the partition once: growing it later costs a cable, not an OTA.
-- **In the database file - `max_file_size`, `index_stride` and the columns**: the header stores the
-  capacity, the index stride and the column names, and the engine keeps them when it reopens an
-  existing file. `max_file_size` and `index_stride` therefore apply to a new file only; the boot log reports
-  the mismatch (`saved capacity is N records, the configured budget asks for M - recreate the history to
-  change it`). A column change is handled by `recreate_on_schema_change: true`, which deletes the file
-  over OTA. To apply a new budget or stride, recreate the file the same way - change a column name twice,
-  or erase the flash over USB (which also clears the saved Wi-Fi credentials) - and keep the sizing rule
-  above in mind: a file that no longer fits the partition cannot be folded.
+- **In the partition table - the `size` and `partition` of the `internal_flash` device**: a change needs a
+  **full flash over USB** (`esphome run` with a cable), because OTA cannot rewrite the partition table. A new
+  size can move or resize the data region, so expect the stored history to be lost. Plan the size once.
+- **In the database file - `max_file_size`, `index_stride` and the columns**: the file keeps the capacity, the
+  index stride and the column names, and the engine keeps them when it reopens an existing file.
+  `max_file_size` and `index_stride` therefore apply to a new file only; the boot log reports the mismatch
+  (`saved capacity is N records, the configured budget asks for M - recreate the history to change it`). A column
+  change is handled by `recreate_on_schema_change: true`, which deletes the file over OTA. To apply a new budget
+  or stride, recreate the file the same way - change a column name twice - or erase the flash over USB (which
+  also clears the saved Wi-Fi credentials).
 - **Read at boot**: everything else (`update_interval`, `sync_interval`, `on_missing`, `require_time`,
   `aggregate_window`, `aggregate_interval`, `dump_rows`, `buffer_pool_size`, `memory`, `paged_allocation`,
-  `page_size`, `min_free_bytes`, `format_on_first_boot`, `mount_point` and `file`) takes effect on the next
-  boot and can be changed over OTA. `mount_point` and `file` only change where the database is looked for: a
-  new `file` name starts an empty database and leaves the old file on the partition, where it keeps taking
-  space until it is deleted.
+  `page_size`, `min_free_bytes`, `filesystem_id` and `file`) takes effect on the next boot and can be changed
+  over OTA. `filesystem_id` and `file` only change where the database is looked for: a new `file` name starts an
+  empty database and leaves the old file on the filesystem, where it keeps taking space until it is deleted.
 
 ## Diagnostic Sensors
 
@@ -301,7 +302,7 @@ text_sensor:
   from.
 - **records** (*Optional*, [Sensor](/components/sensor/)): Number of records currently stored.
 - **used** and **free** (*Optional*, [Sensor](/components/sensor/)): Number of bytes used and still free on
-  the LittleFS partition.
+  the filesystem.
 - **oldest_age** and **newest_age** (*Optional*, [Sensor](/components/sensor/)): Age of the oldest and the
   newest stored record, in seconds. They report `unknown` while the database holds no records or the clock is
   not valid.
@@ -335,7 +336,7 @@ Each action takes the `id` of the `tsdb` component and is carried out at the sta
 
 - `tsdb.flush`: Commit the database, for example before a planned power-off.
 - `tsdb.dump`: Print the newest `dump_rows` stored records to the log, see [CSV dump](#csv-dump).
-- `tsdb.clear`: Delete every stored record. The file, the partition and the column configuration stay.
+- `tsdb.clear`: Delete every stored record. The file and the column configuration stay.
 
 ```yaml
 button:
@@ -356,9 +357,9 @@ The following methods are available from [lambdas](/automations/templates/#confi
   [CSV dump](#csv-dump). Pass a count to print that many records instead: `id(history).request_dump(200)`.
   The dump code is only compiled in when the configuration sets `dump_rows` or has a `tsdb.dump` action, so
   this method is not available without one.
-- `id(history).request_clear()`: Delete every stored record. The file, the partition and the column
+- `id(history).request_clear()`: Delete every stored record. The file and the column
   configuration stay.
-- `id(history).is_ready()`: `true` once the partition is mounted and the database is open.
+- `id(history).is_ready()`: `true` once the database is open.
 - `id(history).get_records()`: Number of records currently stored (`0` until the first statistics pass).
 
 `request_flush()`, `request_dump()` and `request_clear()` are carried out at the start of the next
@@ -409,5 +410,4 @@ There is no file download: the CSV dump over the log is the export path that nee
 - [Logger Component](/components/logger/)
 - [Automations and Templates](/automations)
 - [esp_tsdb](https://github.com/zakery292/esp_tsdb) (MIT) - the time-series engine
-- [esp_littlefs](https://github.com/joltwallet/esp_littlefs) (MIT) - the LittleFS VFS component
 - <APIRef text="tsdb.h" path="tsdb/tsdb.h" />
