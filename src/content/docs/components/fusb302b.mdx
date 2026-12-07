@@ -10,7 +10,8 @@ USB Type-C and Power Delivery (PD) controller. It acts as a PD sink: when a USB-
 negotiates a power contract for a fixed supply voltage of up to 20 V.
 
 The FUSB302B communicates over [I²C](/components/i2c/), so an I²C bus must be configured. The component is
-only supported on ESP32. Do not put the FUSB302B behind an I²C multiplexer such as the
+only supported on ESP32. Do not run the I²C bus slower than its default `50kHz`, or the answer to the source can come
+too late and the source resets the connection. Do not put the FUSB302B behind an I²C multiplexer such as the
 [TCA9548A](/components/tca9548a/). Reads from the component's own task can clash with transfers to devices on other
 channels of the multiplexer.
 
@@ -46,17 +47,18 @@ fusb302b:
 
 ## Polling Without the Interrupt Pin
 
-Without `interrupt_pin`, the component reads the chip while a source is attached and waits 5 ms between reads. The
-source resets the connection if the answer to its capabilities takes longer than 24 ms, so the reads have to be fast
-enough:
+Without `interrupt_pin`, the component reads the chip while a source is attached and waits 5 ms between reads. USB PD
+asks the sink to answer the capabilities of the source within 15 ms. The source itself resets the connection only when
+the answer takes longer than 24 ms.
 
+- At the default `50kHz` and the default FreeRTOS tick of 1000 Hz, the answer takes up to about 18 ms while the
+  FUSB302B is alone on the bus. This stays within the 24 ms of the source, but not within the 15 ms. With the pin it
+  takes about 14 ms, and without the pin at `400kHz` about 7 ms.
 - Set the [I²C bus](/components/i2c/) `frequency` to `400kHz` if the other devices on the bus allow it. The reads then
-  use about 5% of the bus time, compared to about 30% at the default `50kHz`. Other devices on the same bus wait
-  longer for their turn while the bus is busy.
-- Do not run the bus slower than `50kHz`. At `50kHz` the answer takes up to about 18 ms with the default FreeRTOS tick
-  of 1000 Hz, while the FUSB302B is alone on the bus. Each of its transfers can first wait for a transfer of another
-  device, so use `400kHz` when other devices keep the bus busy, a display for example. If you lower the tick with
-  `sdkconfig_options`, use `400kHz` and keep the tick at 100 Hz or more.
+  use about 5% of the bus time, compared to about 30% at `50kHz`. Other devices on the same bus wait longer for their
+  turn while the bus is busy.
+- Each transfer of the answer can first wait for a transfer of another device, so use `400kHz` when other devices keep
+  the bus busy, a display for example. If you lower the FreeRTOS tick with `sdkconfig_options`, use `400kHz`.
 
 ## Power Negotiation
 
@@ -71,8 +73,9 @@ The component stays at 5 V Type-C default power when:
 - The source rejects the request, does not answer it in time, or does not report the new supply as ready in time.
 
 The negotiation runs in a dedicated FreeRTOS task, so replies to the source meet the PD timing requirements even
-while the main loop is busy. The first measurement of the CC lines is made 2 seconds after boot, to give the source
-time to settle.
+while the main loop is busy. Without `interrupt_pin`, this needs an I²C bus at `400kHz` (see
+[Polling Without the Interrupt Pin](#polling-without-the-interrupt-pin)). The first measurement of the CC lines is
+made 2 seconds after boot, to give the source time to settle.
 
 > [!WARNING]
 > The requested voltage appears on VBUS. Make sure that everything connected to VBUS, such as the voltage regulator
