@@ -77,7 +77,7 @@ uart_tcp:
   the bus even if the peer has stopped. On a client, the next connection waits for `reconnect_interval`. On a
   server, the next client is accepted as soon as this connection is closed.
 - **encryption** (*Optional*): Encrypt the connection with a key that both ends hold. The other end must be an
-  ESPHome [TCP UART](/components/tcp_uart/) or UART TCP with the same key, so other programs cannot connect. A
+  ESPHome [TCP UART](/components/tcp_uart/) or UART TCP with the same key, so other programs fail the handshake. A
   connection whose handshake fails or does not finish within 60 seconds is closed and logged; `timeout` also applies
   while the handshake waits. After a failed handshake, a client waits `reconnect_interval` before it tries again,
   then twice as long after each further failure, up to 5 minutes; each wait varies at random by up to 20%. A
@@ -126,8 +126,8 @@ sensor:
 
 - **uart_tcp_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the UART TCP component. Required when
   more than one is configured.
-- **disconnects** (*Optional*): A sensor that counts how many times an open connection, with `encryption` one whose
-  key both ends confirmed, has closed. It starts at
+- **disconnects** (*Optional*): A sensor that counts how many times an open connection has closed. With `encryption`,
+  a connection is open only once its handshake has succeeded. It starts at
   `0` on boot and does not increase again while the connection stays down. All options from
   [Sensor](/components/sensor/#config-sensor) are supported.
 
