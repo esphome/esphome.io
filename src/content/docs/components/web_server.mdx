@@ -5,7 +5,6 @@ title: "Web Server Component"
 
 import { Image } from 'astro:assets';
 import Figure from '@components/Figure.astro';
-import webServerImg from './images/web_server.png';
 import webServerV2Img from './images/web_server-v2.png';
 import webServerV3Img from './images/web_server-v3.png';
 import numberSliderPopupImg from './images/number-slider-popup.png';
@@ -22,13 +21,6 @@ through any browser and a simple [REST API](/web-api/#api-rest). The component s
 flash, though significantly less than in older releases, and it has been heavily optimized to be much
 cheaper to include, including on the ESP8266; each connected client uses some memory, so check your
 device's free heap if you combine it with many other features on a memory-constrained board.
-
-<Figure
-  src={webServerImg}
-  alt=""
-  caption="Web server version 1"
-  layout="constrained"
-/>
 
 <Figure
   src={webServerV2Img}
@@ -56,21 +48,22 @@ web_server:
 ## Configuration variables
 
 - **port** (*Optional*, int): The port the web server should open its socket on.
-- **css_url** (*Optional*, url): The URL that should be used for the CSS stylesheet. Defaults
-  to [https://oi.esphome.io/v1/webserver-v1.min.css](https://oi.esphome.io/v1/webserver-v1.min.css) (updates will go to `v2`, `v3`, etc). Can be set to empty string.
+- **css_url** (*Optional*, url): The URL that should be used for the CSS stylesheet. Defaults to an empty
+  string, which loads no extra stylesheet.
 
 - **css_include** (*Optional*, local file): Path to local file to be included in web server index page.
   Contents of this file will be served as `/0.css` and used as CSS stylesheet by internal webserver.
   Useful when building device without internet access, where you want to use built-in AP and webserver.
 
 - **js_url** (*Optional*, url): The URL that should be used for the JS script. Defaults
-  to [https://oi.esphome.io/v1/webserver-v1.min.js](https://oi.esphome.io/v1/webserver-v1.min.js). Can be set to empty string.
+  to [https://oi.esphome.io/v2/www.js](https://oi.esphome.io/v2/www.js) on version 2 and
+  [https://oi.esphome.io/v3/www.js](https://oi.esphome.io/v3/www.js) on version 3. Can be set to empty string.
 
 - **js_include** (*Optional*, local file): Path to local file to be included in web server index page.
   Contents of this file will be served as `/0.js` and used as JS script by internal webserver.
   Useful when building device without internet access, where you want to use built-in AP and webserver.
-  On version 2 and 3 the page loads the file as a JavaScript module, so it can also `import` add-ons by URL
-  while the main script keeps rendering the interface. The version 1 page does not load it.
+  The page loads the file as a JavaScript module, so it can also `import` add-ons by URL
+  while the main script keeps rendering the interface.
   See [Loading Add-on Modules](#loading-add-on-modules).
 
 - **auth** (*Optional*): Enables HTTP authentication with a username and password.
@@ -119,17 +112,16 @@ web_server:
 - **local** (*Optional*, boolean): Include the supporting JavaScript locally, allowing it to work without
   internet access.
   Defaults to `false`, except when the [WiFi](/components/wifi/) configuration has only an access point
-  (`ap:` and no `ssid`/`networks`), where it defaults to `true` on version 2 and 3 (version 1 has no
-  local mode); see [Access point mode](#access-point-mode).
+  (`ap:` and no `ssid`/`networks`), where it defaults to `true`; see [Access point mode](#access-point-mode).
 
 - **compression** (*Optional*, string): The compression algorithm used for embedded web assets when `local` is enabled.
   Options are `gzip` or `br` (Brotli). Brotli provides smaller embedded web assets (~10% smaller than gzip), but some
   browsers only support Brotli over HTTPS connections. Since ESPHome devices typically serve over HTTP, gzip
   is recommended for maximum compatibility. Defaults to `gzip`.
 
-- **version** (*Optional*, string): `1`, `2` or `3`. Version 1 displays as a table. Version 2 uses web components
-  and has more functionality. Version 3 uses HA-Styling. Defaults to `2`. Version 1 is deprecated and will be removed
-  in 2027.1.0; please migrate to version 2 (the default) or version 3.
+- **version** (*Optional*, string): `2` or `3`. Version 2 uses web components. Version 3 uses HA-Styling.
+  Defaults to `2`. Version 1 was removed in 2027.1.0; a configuration with `version: 1` fails validation, so
+  change it to `2` or `3`.
 
 - **sorting_groups** (*Optional*, list): Available only on `version: 3`. A list of group ID's and names to group the
   entities. See [Webserver Entity Grouping](#config-webserver-grouping).
@@ -230,18 +222,6 @@ web_server:
 > [!IMPORTANT]
 > Always enable authentication when using the web server. See the [Security Best Practices](/guides/security_best_practices/#web-server-authentication) guide for recommendations.
 
-Use version 1 user interface:
-
-> [!WARNING]
-> Version 1 is deprecated and will be removed in 2027.1.0; please migrate to version 2 (the default) or version 3.
-
-```yaml
-# Example configuration entry
-web_server:
-  port: 80
-  version: 1
-```
-
 No internet/intranet required on the clients (all assets are inlined, compressed and served from flash):
 
 ```yaml
@@ -327,7 +307,7 @@ web_server:
   js_include: "addons.js"
 ```
 
-The device serves `addons.js` as `/0.js`. On version 2 and 3 the page loads it with `<script type="module">`, so it
+The device serves `addons.js` as `/0.js`. The page loads it with `<script type="module">`, so it
 can import the add-on by URL:
 
 ```js
@@ -335,10 +315,10 @@ can import the add-on by URL:
 import "https://example.com/my-addon.js";
 ```
 
-Module scripts run after the page has been parsed. On version 2 and 3 the main script has therefore defined
+Module scripts run after the page has been parsed. The main script has therefore defined
 `<esp-app>` by the time `addons.js` runs. Each further add-on is one more `import` line in the same file.
 
-With `local: true`, version 2 and 3 serve the embedded interface in place of this page. The device still serves
+With `local: true`, the device serves the embedded interface in place of this page. The device still serves
 `/0.js`, but the embedded interface does not load it, so the add-on never runs.
 
 > [!WARNING]
