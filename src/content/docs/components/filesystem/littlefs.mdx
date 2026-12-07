@@ -1,0 +1,44 @@
+---
+description: "Instructions for setting up a LittleFS filesystem in ESPHome."
+title: "LittleFS Filesystem"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `littlefs` filesystem platform keeps files on a [storage device](/components/storage/) in the
+[LittleFS](https://github.com/littlefs-project/littlefs) format. Files that were being written when the power failed
+keep their last saved contents, and writes are spread over the whole device so that flash memory wears evenly. It
+suits flash memory, such as [Internal Flash](/components/storage/internal_flash/), and also works on other storage
+devices.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: internal_flash
+    id: my_storage
+    size: 256KB
+
+filesystem:
+  - platform: littlefs
+    storage_id: my_storage
+    format_if_mount_failed: true
+```
+
+## Configuration Variables
+
+- All options from [Filesystem](/components/filesystem/#configuration-variables).
+
+## Notes
+
+- A new device, or one that holds no LittleFS filesystem, does not mount. Set `format_if_mount_failed: true` to
+  create an empty filesystem on it the first time.
+- The storage device must have blocks of at least 128 bytes, and at least 2 blocks.
+- File times are not recorded.
+- A file or directory name can be at most 255 bytes long.
+- Renaming a file onto one that already exists fails with `filesystem::FsError::FS_ERROR_EXISTS`.
+- Each open file uses up to 512 bytes of RAM for its cache, and the filesystem uses about 1 KB more.
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- <APIRef text="littlefs.h" path="littlefs/littlefs.h" />
