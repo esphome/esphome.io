@@ -365,12 +365,13 @@ Each endpoint has the following options:
     - **type** (**Required**, enum): One of `bool`, `map8`, `uint8`, `uint16`, `uint32`, `int8`, `int16`, `enum8`,
       `enum16`, `string`, `single`, or `double`. If this is a standard attribute defined in ZCL the type needs to
       align.
-    - **value** (*Optional*): Initial attribute value. Its type must match `type`. If omitted, ESPHome uses a
-      type-specific default value, usually `N/A` or `NAN`.
+    - **value** (*Optional*): Initial attribute value. Its type must match `type`. If omitted, ESPHome uses a type-specific
+      default: `false` for `bool`, `0` for `map8`, `NaN` for `single`/`double`, the maximum value for unsigned
+      integer and enum types, the minimum value for signed integer types, and an empty string for `string`.
     - **access** (*Optional*, enum): `READ`, `WRITE`, or `READ_WRITE`. Required for every custom attribute in a standard
       or custom cluster. Can be set to overwrite the ZCL definition for standard attributes.
-    - **report** (*Optional*, enum): `default`, `enable`, or `force`. Can only be used together with `access` and `enable`
-      and `force` add the reporting access flag.
+    - **report** (*Optional*, enum): `default`, `enable`, or `force`. Can be used without `access`; `access` is required for
+      `enable` and `force`, which add the reporting access flag.
 
 The following limitations apply:
 
