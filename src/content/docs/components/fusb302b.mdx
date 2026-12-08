@@ -53,7 +53,7 @@ the answer takes longer than 24 ms.
 
 - At the default `50kHz` and the default FreeRTOS tick of 1000 Hz, the answer takes up to about 18 ms while the
   FUSB302B is alone on the bus. This stays within the 24 ms of the source, but not within the 15 ms. With the pin it
-  takes about 14 ms, and without the pin at `400kHz` about 7 ms.
+  takes about 13 to 15 ms, and without the pin at `400kHz` about 7 ms.
 - Set the [I²C bus](/components/i2c/) `frequency` to `400kHz` if the other devices on the bus allow it. The reads then
   use about 5% of the bus time, compared to about 30% at `50kHz`. Other devices on the same bus wait longer for their
   turn while the bus is busy.
@@ -73,7 +73,8 @@ The component stays at 5 V Type-C default power when:
 - The source rejects the request, does not answer it in time, or does not report the new supply as ready in time.
 
 The negotiation runs in a dedicated FreeRTOS task, so replies to the source meet the PD timing requirements even
-while the main loop is busy. Without `interrupt_pin`, this needs an I²C bus at `400kHz` (see
+while the main loop is busy. Without `interrupt_pin`, the reply stays within the 24 ms of the source at `50kHz` while
+the FUSB302B is alone on the bus, but within the 15 ms that USB PD asks of the sink only at `400kHz` (see
 [Polling Without the Interrupt Pin](#polling-without-the-interrupt-pin)). The first measurement of the CC lines is
 made 2 seconds after boot, to give the source time to settle.
 
