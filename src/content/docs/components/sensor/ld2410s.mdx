@@ -17,16 +17,8 @@ The [UART](/components/uart/) is required to be set up in your configuration for
 > Do not connect the radar to the UART pins of the logger or of the board's USB bridge. On the ESP32 the logger and
 > the boot messages use UART0 (GPIO1 and GPIO3) at 115200 baud, the radar's own speed. After every reset of the ESP,
 > and during a flash over USB, they send a long burst of bytes to the radar, which can lock it up until its power is
-> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own UART on
-> two other free pins:
->
-> ```yaml
-> uart:
->   id: uart_bus
->   tx_pin: GPIOXX  # to the radar's RX
->   rx_pin: GPIOXX  # to the radar's TX (OT1)
->   baud_rate: 115200
-> ```
+> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own
+> [UART](/components/uart/) on two other free pins: its TX pin to the radar's RX, its RX pin to the radar's TX (OT1).
 >
 > Keep objects at least about 0.7 m away from the front of the radar.
 
@@ -41,17 +33,19 @@ ld2410s:
   [UART Component](/components/uart/), which is necessary if you have multiple UARTs defined in your configuration.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this component.
 
-At start the component reads the module's firmware version and settings, then switches it to its minimal output
-mode, in which the module only reports presence and distance. The module ignores commands for 3 s after it gets
+At start the component reads the module's firmware version and settings, then switches it to the output mode
+set with the `standard_output` switch; without it, the module gets its minimal output mode, in which it only reports
+presence and distance. The module ignores commands for 3 s after it gets
 power, so the setup starts with the first data from the module, or 3.5 s after boot. If the module stops sending data
 for five seconds the component raises a warning and runs the setup again. When the setup fails four times in a row
 (about a minute), the component logs an error and sets its error status: the module has locked up, and only switching
 its power off and on brings it back. When the module prints an error message on its serial line before it stops
 (for example `========= Error State =========`), the component logs it once as an error.
 
-The settings can only be read and changed on firmware 1.1.1, the version they are known for. With any other version
-the component logs a warning and reports presence and distance only; the numbers and the select stay without a
-value.
+The settings can only be read and changed on firmware 1.1.1, the version they are known for. With any other version the
+component logs a warning and reports presence and distance only. The numbers and the `response_speed` select that show
+the module's settings stay without a value; `scan_time`, which the ESP keeps, still has its value. The `standard_output`
+switch keeps its saved state, but the mode is not sent to the module.
 
 ## Binary Sensor
 
@@ -88,7 +82,8 @@ sensor:
 - **calibration_progress** (*Optional*): The progress of an automatic calibration in %, as the module reports it.
   See [Automatic Calibration](#automatic-calibration). All options from [Sensor](/components/sensor/).
 - **detection_state** (*Optional*): The module's detection state: `0` clear, `1` presence check, `2` presence,
-  `3` absence check.
+  `3` absence check. The module reports `2` during the absence check, and `3` only after it found the target
+  again there.
   Unlike `has_target`, it is not held after a settings change.
   All options from [Sensor](/components/sensor/).
 - **target_gate** (*Optional*): The gate (0.7 m each) of the detected target, from standard frames, so only while
@@ -114,10 +109,11 @@ text_sensor:
 - **version** (*Optional*): The firmware version of the module, read at start and whenever the module is set up again.
   All options from [Text Sensor](/components/text_sensor/).
 - **serial_number** (*Optional*): The serial number stored in the module, read at start and whenever the module is set
-  up again. A module whose serial number was never set shows `ICL_LP`.
+  up again. A module whose serial number was never set shows `ICL_LP`. Needs firmware 1.1.1.
   All options from [Text Sensor](/components/text_sensor/).
 - **detection_state** (*Optional*): The module's detection state as text: `Clear`, `Presence check`, `Presence` or
-  `Absence check`. All options from [Text Sensor](/components/text_sensor/).
+  `Absence check`, with the same meaning as the `detection_state` sensor. All options from
+  [Text Sensor](/components/text_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -228,14 +224,16 @@ button:
 
 ### Configuration Variables
 
-- **factory_reset** (*Optional*): Restores the module's factory settings: every stored parameter (the distance
-  range, the no-delay time, both reporting frequencies, the response speed and the calibration settings) and the
-  gate thresholds of all four detection states. The state lock, which only a test from Hi-Link's tool sets, is not
-  changed. These are the values the module uses after a firmware
-  update. The module has no reset command of its own, so the component writes all of them in one configuration
-  session and reads the settings back; if the session is interrupted, it starts again from the beginning, three
-  times at most. Needs firmware 1.1.1. Each press wears the module's flash memory once, so do not press it from an
-  automation. All options from [Button](/components/button/).
+- **factory_reset** (*Optional*): Restores the module's factory settings: every parameter the module stores (the
+  distance range, the no-delay time, both reporting frequencies, the response speed, the wake-up range extension
+  (`wake_up_range_extension`), the absence check time (`absence_check_time`), and the four calibration factors and the
+  calibration scan time) and the gate thresholds of all four detection states. A calibration from ESPHome sends its own
+  trigger and hold factors and `scan_time`, which are ESPHome settings and stay as they are. The state lock, which only
+  a test from Hi-Link's tool sets, is not changed. These are the values the module uses after a firmware update. The
+  module has no reset command of its own, so the component writes all of them in one configuration session and reads the
+  settings back; if the session is interrupted, it starts again from the beginning, three times at most. Needs firmware
+  1.1.1. Each press writes the module's flash memory five times (the parameters and the four threshold tables), so do
+  not press it from an automation. All options from [Button](/components/button/).
 - **auto_calibration** (*Optional*): Starts an automatic calibration, see
   [Automatic Calibration](#automatic-calibration). Needs firmware 1.1.1. All options from [Button](/components/button/).
   - **trigger_factor** (*Optional*, int): Added to the highest energy seen during the scan to make the trigger
