@@ -161,10 +161,10 @@ sx127x:
 ## Actions
 
 > [!NOTE]
-> Mode actions (`sx127x.run_image_cal` and `sx127x.set_mode_*`) are ignored, with a warning in the log, while a packet
-> is being sent, or while a received packet that a send found waiting is held for delivery. If the radio does not
-> enter a requested mode, its configuration is applied again every second until it succeeds, and mode actions are
-> ignored until then. `sx127x.send_packet` logs the reason when a packet cannot be sent.
+> Mode actions (`sx127x.run_image_cal`, `sx127x.set_frequency` and `sx127x.set_mode_*`) are ignored, with a warning in
+> the log, while a packet is being sent, or while a received packet that a send found waiting is held for delivery. If
+> the radio does not enter a requested mode, its configuration is applied again every second until it succeeds, and mode
+> actions are ignored until then. `sx127x.send_packet` logs the reason when a packet cannot be sent.
 
 ### `sx127x.run_image_cal` Action
 
@@ -215,6 +215,43 @@ on_...:
   - sx127x.set_mode_standby
 ```
 
+### `sx127x.set_frequency` Action
+
+This [action](/automations/actions/#all-actions) moves the radio to another frequency without configuring it again,
+then puts it back in RX or sleep, as `rx_start` says. A later configuration, such as after a failed mode change, keeps
+the new frequency. It is much quicker than a full configuration, so it suits frequency hopping or a change of channel
+from an automation.
+
+```yaml
+on_...:
+  - sx127x.set_frequency: 434.5MHz
+```
+
+The frequency can come from a lambda:
+
+```yaml
+on_...:
+  - sx127x.set_frequency:
+      frequency: !lambda return 917000000 + id(channel).state * 400000;
+```
+
+The image calibration is not run again: it covers the band the radio started in. After a move to another band, run
+`sx127x.run_image_cal` and then `sx127x.set_mode_rx`, as the calibration leaves the radio in standby:
+
+```yaml
+on_...:
+  - sx127x.set_frequency: 868.1MHz
+  - sx127x.run_image_cal
+  - sx127x.set_mode_rx
+```
+
+A frequency from a lambda outside 137 to 1020&nbsp;MHz is ignored, with a warning in the log.
+
+#### Configuration Variables
+
+- **frequency** (**Required**, frequency, [templatable](/automations/templates/)): The new frequency, from 137 to
+  1020&nbsp;MHz.
+
 ### `sx127x.send_packet` Action
 
 This [action](/automations/actions/#all-actions) sends a packet, the `sx127x` needs to be in packet mode.
@@ -230,6 +267,44 @@ on_...:
 - **data** (**Required**, list, [templatable](/automations/templates)): The packet to send, length should match the configured
   payload_length. Sending (including `sx127x.set_mode_tx`) is not supported when `payload_length` is above
   64 or a lambda, and neither `packet_transport` nor `packet_interface` can be used with such a configuration.
+
+## Noise Floor Sensor
+
+The `sx127x` sensor platform reports the noise floor: the power on the channel while the radio listens with no
+packet arriving. It samples the radio's instantaneous RSSI at the sample interval, skips samples taken while a packet
+is being received, or while the radio is sending or asleep, and publishes the median of each update interval. A
+noise floor well above the radio's own (with a 50 ohm load in place of the antenna) shows interference that limits
+range. The radio reports the power in steps of 1 dB in LoRa mode, 0.5 dB in FSK/OOK mode.
+
+The radio can tell a packet apart from noise only once it has detected the packet's preamble, a few symbols in.
+Samples taken before then, and samples during packets with another sync word, count as power on the channel. On a busy
+channel the published value rises toward the level of that traffic.
+
+Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the
+`sx127x.set_mode_rx` action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: sx127x
+    noise_floor:
+      name: "Noise floor"
+```
+
+### Configuration Variables
+
+- **sx127x_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `sx127x` component, if there is
+  more than one.
+
+- **sample_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the channel is sampled; at
+  least 20ms. Defaults to `100ms`.
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the median of the samples is
+  published. At most 1000 samples are kept, so this may be at most 1000 times `sample_interval`. Defaults to `10s`.
+
+- **noise_floor** (**Required**): The noise floor in dBm.
+
+  - All options from [Sensor](/components/sensor/).
 
 ## LoRa
 
