@@ -55,6 +55,8 @@ The examples below assume `id: cec`.
   Defaults to `false`: only broadcasts and messages for this device's address are seen.
 - **monitor_mode** (*Optional*, boolean): Listen without taking part in the bus: no acknowledge is sent for
   messages addressed to this device, and `hdmi_cec.send` does nothing. Defaults to `false`.
+- **decode_messages** (*Optional*, boolean): Decode bus messages to text in log output. Defaults to 'true'.
+  Can be disabled for a system with scarce resources.
 - **on_message** (*Optional*, [Automation](/automations/)): Automations to run for received messages, each
   with optional filters:
   - **source** (*Optional*, int): Only messages from this logical address.
@@ -328,5 +330,5 @@ available under the ESPHome licence.
 - Palakis' [Native HDMI-CEC component](https://github.com/Palakis/esphome-native-hdmi-cec) made it
   self-contained and added the interrupt driven receiver.
 
-This component continues Palakis' code with a transmit queue, retries spread over loop passes, and the
-collision detection the standard asks for.
+This component continues Palakis' code with UART support, a transmit queue, retries spread over loop passes, and bus
+collision detection.
