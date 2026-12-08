@@ -66,8 +66,7 @@ Lines logged before the file is set up at boot are not written. With
 `boot_log_buffer_size` set on the [logger](/components/logger/), the
 [`logger.replay_boot_logs` action](/components/logger/#logger-replay_boot_logs-action) in `on_boot` writes them too.
 When the filesystem is busy with another call, as when a log line comes from inside a filesystem call, the line is
-lost. Changing the path with `file.set_path` takes effect when the log file is next opened, which is after the media
-changes or after the file reaches `max_size`.
+lost. After the path changes, with `file.set_path` or `file.rename`, the next line is written to the new path.
 
 ## `file.exists` Condition
 
@@ -116,8 +115,9 @@ The lambda equivalent for this is `id(config_file).is_directory()`.
 
 ## `file.set_path` Action
 
-This [Action](/automations/actions/#all-actions) changes the path. A path that does not start with `/`, or is longer
-than `max_path_length`, is refused with a warning in the log, and the old path is kept.
+This [Action](/automations/actions/#all-actions) changes the path. A fixed path longer than `max_path_length` fails
+the build. A path from a lambda that does not start with `/`, or is too long, is refused with a warning in the log, and
+the old path is kept.
 
 ```yaml
 on_...:
@@ -210,7 +210,8 @@ Configuration variables:
   is configured.
 - **to** (**Required**, string, [templatable](/automations/templates/)): The new path.
 - **update_path** (*Optional*, boolean): After the rename, change the path to the new one, so the file is still
-  found. When `false`, the path is kept, and names nothing until a new file is made there. Defaults to `true`.
+  found. A fixed new path longer than `max_path_length` then fails the build. When `false`, the path is kept, and
+  names nothing until a new file is made there. Defaults to `true`.
 
 The lambda equivalent for this is `id(data_file).rename("/archive/data-1.csv", false)`.
 
