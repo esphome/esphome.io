@@ -34,14 +34,15 @@ file:
   later with the `file.set_path` action.
 - **max_path_length** (*Optional*, int): The longest path, in bytes, that the file can hold, from `1` to `255`. The
   memory for it is allocated at boot. Defaults to `64`.
-- **logger** (*Optional*): Also write the device's log to this file. See [Log file](#log-file). Needs `path`.
+- **logger** (*Optional*): Also write the device's log to this file. See [Log File](#log-file). Needs `path` and the
+  [logger](/components/logger/) component.
 
-## Log file
+## Log File
 
 With the `logger` option, every log line at or below a level is added to the file, with the time in front. Color codes
 are left out, and text that the log marks as secret is written as `[redacted]`. The file stays open, and what was
 written is stored on the media once a second, and when the device restarts. Missing directories in the path are
-created.
+created. The [logger](/components/logger/) component must be configured too.
 
 ```yaml
 file:
@@ -292,7 +293,7 @@ binary_sensor:
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to check. Defaults to `10s`.
 - All other options from [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
 
-## Use in lambdas
+## Use in Lambdas
 
 - `get_path()`: the path, or an empty string when it was never set.
 - `set_path(path)`: change the path, as the action does. Returns `false` when the path is refused.
