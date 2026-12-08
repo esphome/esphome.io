@@ -17,8 +17,8 @@ The ESP32 is always the side that connects. It looks up the SPP channel of the d
 connects again after `reconnect_interval` whenever the connection fails or drops.
 
 > [!IMPORTANT]
-> Bluetooth Classic is only available on the original ESP32. The ESP32-S3, ESP32-C3 and the other variants support
-> Bluetooth Low Energy only.
+> Bluetooth Classic is only available on the original ESP32. The other variants support Bluetooth Low Energy only,
+> like the ESP32-S3 and ESP32-C3, or have no Bluetooth at all, like the ESP32-S2.
 >
 > This component uses the Bluetooth controller in Bluetooth Classic only mode, so it cannot be combined with
 > [ESP32 BLE](/components/esp32_ble/), the [ESP32 BLE Tracker](/components/esp32_ble_tracker/) or the
@@ -33,7 +33,6 @@ connects again after `reconnect_interval` whenever the connection fails or drops
 bt_spp:
   id: obd_adapter
   mac_address: "8C:DE:52:CF:1C:4F"
-  pin_code: "1234"
 ```
 
 ## Pairing
@@ -43,6 +42,14 @@ Most SPP devices ask for pairing before they accept a connection. The ESP32 pair
 - **Legacy pairing** with a PIN code: set `pin_code`. Many devices use `1234` or `0000`; see the manual of your
   device. Without `pin_code`, a PIN request is refused and a warning is logged.
 - **Secure Simple Pairing** in "Just Works" mode is accepted automatically.
+
+```yaml
+# Example for a device that asks for a PIN code
+bt_spp:
+  id: obd_adapter
+  mac_address: "8C:DE:52:CF:1C:4F"
+  pin_code: "1234"
+```
 
 Pairing that needs a passkey to be entered or shown on a display is not supported. The pairing keys are stored in
 flash, so the device is paired only once.
@@ -70,11 +77,11 @@ flash, so the device is paired only once.
 - **baud_rate** (*Optional*, int): The baud rate reported to consuming components. The Bluetooth connection has no
   baud rate; this only satisfies components that check it. Defaults to `9600`.
 - **data_bits** (*Optional*, int): The number of data bits reported to consuming components. Defaults to `8`.
-- **parity** (*Optional*): The parity reported to consuming components. One of `NONE`, `EVEN`, `ODD`. Defaults to
+- **parity** (*Optional*, enum): The parity reported to consuming components. One of `NONE`, `EVEN`, `ODD`. Defaults to
   `NONE`.
 - **stop_bits** (*Optional*, int): The number of stop bits reported to consuming components. One of `1`, `2`.
   Defaults to `1`.
-- **debug** (*Optional*): Log the sent and received bytes. The options are the same as for the
+- **debug** (*Optional*, mapping): Log the sent and received bytes. The options are the same as for the
   [UART debug option](/components/uart/#debugging).
 
 ## Binary Sensor
