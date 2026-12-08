@@ -126,8 +126,10 @@ interval:
           auto file = id(log_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
           if (!file)
             return;
-          file.write("tick\n", 5);
-          file.close();
+          if (file.write("tick\n", 5) != 5 || file.close() != filesystem::FsError::FS_ERROR_NONE) {
+            ESP_LOGW("file", "Write failed");
+            return;
+          }
           ESP_LOGI("file", "%s is %u bytes", id(log_file).get_path(), (unsigned) id(log_file).get_size());
 ```
 
