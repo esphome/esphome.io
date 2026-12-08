@@ -6,19 +6,19 @@ description: "Send a P2 datagram from an ESPHome automation on a RESOL VBus."
 ## Optional Transmission
 
 To send a command, connect a [transmit-capable VBus interface](/components/vbus/#hardware-connection) and
-configure the controller address under `transmit`. Each automation chooses the command and parameter to send.
-ESPHome waits for that controller to grant access, sends the datagram on the same bus, and handles release.
+enable `transmit: {}` on the hub. Each automation chooses a command and parameter.
+By default ESPHome sends the request to the controller that granted access. Set `destination` on an action to
+address another device on the same bus. ESPHome returns the bus to the controller that granted it in either case.
 Receiving broadcasts requires only the [receive configuration](/components/vbus/#receive-only).
 
 These two buttons read the system scheme and temperature unit on a DeltaSol CS Plus running firmware 1.11.
-Use the address and parameter IDs documented for your own controller and firmware.
+Use the parameter IDs documented for your own controller and firmware.
 
 ```yaml
 vbus:
   id: solar_bus
   uart_id: resol_uart
-  transmit:
-    destination: 0x2211
+  transmit: {}
 
 button:
   - platform: template
@@ -28,6 +28,14 @@ button:
           id: solar_bus
           command: 0x0300
           value_id: 1
+          on_response:
+            - logger.log:
+                format: "System scheme: %u"
+                args: ["static_cast<unsigned>(value)"]
+          on_error:
+            - logger.log:
+                format: "Could not read the scheme: %s"
+                args: [reason]
   - platform: template
     name: "Read Temperature Unit"
     on_press:
@@ -40,7 +48,7 @@ button:
 Each hub holds one request at a time. If you press the second button while the first request is waiting or in flight,
 ESPHome rejects the second request with a warning and keeps the first. Press the second button again after the exchange
 finishes. The echo of its release can arrive while the next request is waiting.
-Use the [`on_datagram` trigger](/components/vbus/receive/#p2-datagram-automation) to handle controller replies.
+Use `on_response` to handle the reply to a particular request. The hub’s [`on_datagram` trigger](/components/vbus/receive/#p2-datagram-automation) observes all valid P2 datagrams.
 
 To make two requests from one script, use `vbus.can_request` with `wait_until`:
 
@@ -65,7 +73,7 @@ script:
 ```
 
 The condition is true when the hub can accept a new request, including after a timeout.
-Use `on_datagram` to check the controller’s reply. On a receive-only hub the condition is always false.
+On a receive-only hub the condition is always false.
 
 Set both `rx_pin` and `tx_pin` on the [serial UART](/components/uart/) used by the VBus hub. Use 9600 baud,
 8 data bits, no parity, and 1 stop bit. For UART debugging leave `dummy_receiver` disabled so VBus receives every byte. TCP and USB serial bridges can buffer traffic long enough for a grant to expire.
@@ -76,9 +84,9 @@ Give VBus a dedicated UART. Move serial logging to another port or disable it wi
 
 ### Transmit Configuration
 
-- **destination** (**Required**, integer): VBus address of the controller offering the grant.
+- **grant_source** (*Optional*, integer): Only accept grants from this controller address. By default any controller on this bus can grant access.
 - **source** (*Optional*, integer): Client address. Defaults to `0x0020`. Choose an unused address distinct from
-  `destination`. Addresses must be nonzero with the high bit of each byte clear.
+  other devices on this bus. Addresses must be nonzero with the high bit of each byte clear.
 - **lease_duration** (*Optional*, Time): Maximum time from receipt of a grant, including the 100 ms contention
   period. Defaults to `500ms`; accepts `200ms` to `1000ms`. The transmitter accounts for buffered RX and reserves time to release the bus.
   It skips a grant when there is too little time left to send safely. Choose a value shorter than your controller’s bus timeout.
@@ -88,17 +96,23 @@ Give VBus a dedicated UART. Move serial logging to another port or disable it wi
 The action accepts these fields and evaluates templated values when the automation calls it.
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): VBus hub for this request.
+- **destination** (*Optional*, integer, templatable): Address to send this request to. Omit it to address the controller granting the bus.
 - **command** (**Required**, integer, templatable): P2 command with the high bit of each byte clear.
   ESPHome manages the grant (`0x0500`) and release (`0x0600`) commands internally.
 - **value_id** (*Optional*, integer, templatable): 16-bit parameter identifier. Defaults to `0`.
 - **value** (*Optional*, integer, templatable): 32-bit raw data field. Defaults to `0`.
 - **expect_reply** (*Optional*, boolean, templatable): Wait for a reply before releasing the bus. Defaults to `true`.
   Standard requests (`0x0200`, `0x0300`, `0x0400`) require `true`. Use `false` for documented one-way commands.
+- **on_response** (*Optional*, automation): Runs once for a matching reply. Lambdas can use `command`, `source`,
+  `value_id` (16-bit), and `value` (32-bit). One-way commands have no reply.
+- **on_error** (*Optional*, automation): Runs once if the request fails. The string `reason` is `busy` if another
+  request is active, `invalid_request` for invalid arguments, `grant_timeout` if no grant arrives, `reply_timeout`
+  if the lease runs out while waiting for the reply, `bus_lost` if bus access is lost, or `stopped` on shutdown.
 
 The action returns immediately. The hub waits up to 10 seconds for a fresh grant. Before sending, it checks that
-the line is quiet. On UART drivers that report free TX space, it also checks that a full frame will fit. For standard requests it then waits for a valid `0x0100` reply from the controller
+the line is quiet. On UART drivers that report free TX space, it also checks that a full frame will fit. For standard requests it then waits for a valid `0x0100` reply from the addressed device
 to its own address with the matching parameter ID. For other commands with `expect_reply` enabled it waits for a
-valid P2 reply from the controller to its own address. A local echo does not qualify. A raw write needs a separate
+valid P2 reply from the addressed device to its own address. A local echo does not qualify. A raw write needs a separate
 readback if you want to verify that the controller applied the value.
 
 Use one transmitting client on the bus and dedicate the UART to VBus. If the lease expires or the controller
