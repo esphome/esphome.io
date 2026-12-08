@@ -296,6 +296,30 @@ The device must be running a firmware with `allow_partition_access: true` config
 Can't be combined with `--partition-table`.
 
 
+**`--factory`**
+: Only on ESP32 with the `esp-idf` framework, over OTA with the `esphome` platform. Upload the complete factory
+image — the bootloader, the partition table and the app — over the air in that order, waiting for each step to
+reboot the device before the next one starts. Every image is checked before the first write. The device must be
+running a firmware with `allow_partition_access: true` configured on the
+[ESPHome OTA platform](/components/ota/esphome/#updating-the-partition-table-on-esp32). This rebuilds a device over
+Wi-Fi the way a USB flash writes the bootloader and the partition table together with the app; existing NVS data is
+retained when the new partition layout leaves the `nvs` partition in place, so unlike a USB `erase_flash` it is not
+a factory reset.
+
+```shell
+esphome upload --factory my-device.yaml
+```
+
+Needs a configuration, since the three images come from the build, and can't be combined with `--bootloader`,
+`--partition-table` or `--file`. A serial upload already flashes the complete image, so `--factory` is ignored for
+a serial `--device`. A configuration that signs OTA images outside the build
+([`signed_ota_verification`](/components/esp32/#signed-ota-verification) without a `signing_key`) is refused,
+because the build's app image would be unsigned; send the bootloader and the partition table with `--bootloader`
+and `--partition-table`, then the signed app with `--file`. With `verification_keys` configured the device also
+verifies the bootloader over OTA, so the unsigned build bootloader that `--bootloader` would send is rejected
+there: sign and 4 KiB-pad the bootloader, then send it with `--bootloader --file` instead.
+
+
 **`--prompt-ota-key`**
 : Also accepted by [`run`](#run-command). Ask for the OTA encryption key to present to the device instead of using
 the one in the configuration. A device that requires [OTA encryption](/components/ota/esphome/#encryption) only
