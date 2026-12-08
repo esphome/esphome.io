@@ -7,7 +7,6 @@ sidebar:
 
 import APIRef from '@components/APIRef.astro';
 import Figure from '@components/Figure.astro';
-import layersImg from './images/packet_interface_layers.svg';
 
 A packet interface sends and receives packets of bytes over a communication channel, such as a serial port or a
 UDP network connection. It does not know what the bytes mean. Other components use a packet interface to carry
@@ -26,6 +25,8 @@ Each channel type is a platform of this component. The platforms currently avail
 - [SX126x](/components/packet_interface/sx126x/) and [SX127x](/components/packet_interface/sx127x/): each packet is
   sent as one LoRa or FSK radio packet, using an [SX126x](/components/sx126x/) or [SX127x](/components/sx127x/)
   radio.
+- [SX1231](/components/packet_interface/sx1231/): each packet is sent as one FSK or OOK radio packet, using an
+  [SX1231 or RFM69](/components/sx1231/) radio.
 
 The [Entity Transport](/components/entity_transport/) component uses a packet interface to send sensor and binary
 sensor states between devices. The [Packet Transport](/components/packet_transport/) component can also use any
@@ -75,10 +76,12 @@ Some platforms do the job of a layer themselves, and then that layer cannot be c
 connection already joins two devices and resends lost data. The page for each platform says which layers it provides.
 
 <Figure
-  src={layersImg}
+  src="/images/packet_interface_layers.svg"
   alt="Two devices, each with a stack of layers from the application down to the link, joined by a channel"
   caption="The layers of a packet interface. A packet passes down through each layer, and up on the other device."
   layout="constrained"
+  width={720}
+  height={624}
 />
 
 See the page for each platform for the options it adds.
@@ -465,6 +468,7 @@ binary_sensor:
 - [ESP-NOW Packet Interface](/components/packet_interface/espnow/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
 - [SX127x Packet Interface](/components/packet_interface/sx127x/)
+- [SX1231 Packet Interface](/components/packet_interface/sx1231/)
 - [Entity Transport Component](/components/entity_transport/)
 - [Packet Transport Component](/components/packet_transport/)
 - <APIRef text="packet_interface.h" path="packet_interface/packet_interface.h" />
