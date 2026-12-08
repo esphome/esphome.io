@@ -60,9 +60,10 @@ the answer takes longer than 24 ms.
 - Each transfer of the answer can first wait for a transfer of another device, so use `400kHz` when other devices keep
   the bus busy, a display for example. If you lower the FreeRTOS tick with `sdkconfig_options`, use `400kHz`.
 
-A failed I²C read counts as a communication error, so `on_error` and `on_disconnect` fire and the contract comes back
-after about 5 s. Because the component reads the chip often without the pin, a bus with transfer errors shows these as
-short drops, while the supply from the source stays the same.
+If a read of the status registers of the chip fails, the component treats it as a communication error. `on_error` and
+`on_disconnect` fire, and the component connects again right away. The sensors then show the 5 V default contract for
+about 5 to 8 s, until the requested voltage is negotiated again. The supply from the source stays the same during this
+time. Because the component reads the chip often without the pin, a bus with transfer errors shows this more often.
 
 ## Power Negotiation
 
@@ -77,10 +78,9 @@ The component stays at 5 V Type-C default power when:
 - The source rejects the request, does not answer it in time, or does not report the new supply as ready in time.
 
 The negotiation runs in a dedicated FreeRTOS task, so replies to the source meet the PD timing requirements even
-while the main loop is busy. Without `interrupt_pin`, the reply stays within the 24 ms of the source at `50kHz` while
-the FUSB302B is alone on the bus, but within the 15 ms that USB PD asks of the sink only at `400kHz` (see
-[Polling Without the Interrupt Pin](#polling-without-the-interrupt-pin)). The first measurement of the CC lines is
-made 2 seconds after boot, to give the source time to settle.
+while the main loop is busy. Without `interrupt_pin`, the reply time depends on the I²C bus speed, see
+[Polling Without the Interrupt Pin](#polling-without-the-interrupt-pin). The first measurement of the CC lines is made
+2 seconds after boot, to give the source time to settle.
 
 > [!WARNING]
 > The requested voltage appears on VBUS. Make sure that everything connected to VBUS, such as the voltage regulator
