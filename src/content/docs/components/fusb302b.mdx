@@ -60,6 +60,10 @@ the answer takes longer than 24 ms.
 - Each transfer of the answer can first wait for a transfer of another device, so use `400kHz` when other devices keep
   the bus busy, a display for example. If you lower the FreeRTOS tick with `sdkconfig_options`, use `400kHz`.
 
+A failed I²C read counts as a communication error, so `on_error` and `on_disconnect` fire and the contract comes back
+after about 5 s. Because the component reads the chip often without the pin, a bus with transfer errors shows these as
+short drops, while the supply from the source stays the same.
+
 ## Power Negotiation
 
 USB PD sources offer a list of fixed supply voltages, chosen from 5, 9, 12, 15 and 20 V. The component requests the
