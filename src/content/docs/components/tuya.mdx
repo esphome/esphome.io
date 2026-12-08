@@ -233,8 +233,8 @@ tuya:
   of the commands that waited.
 - After a reset the warning status of the component stays until the MCU answers a heartbeat at the first send
   again. A late reply or a reply to the second send does not end it, and a reply without its status byte counts as
-  a missed heartbeat. When the MCU still leaves `missed_heartbeats` heartbeats unanswered after a reset, the pin is
-  held low again.
+  a missed heartbeat; after a skipped reset, which did not restart the MCU, such a reply is an answer. When the MCU
+  still leaves `missed_heartbeats` heartbeats unanswered after a reset, the pin is held low again.
 - After three resets in a row that were skipped or brought no answer the module reboots, under the rule of
   `reboot`: not before the MCU has answered the working mode query. Until then the resets go on.
 - The module also reboots, under the same rule, when the UART bus refuses to hold the pin low at run time, and it
