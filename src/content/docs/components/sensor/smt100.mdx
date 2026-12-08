@@ -21,7 +21,8 @@ must therefore have a `uart:` entry in your configuration with both the TX and R
 and the baud rate set to 9600.
 
 The sensor uses 8 data bits, no parity and 1 stop bit (9600 8N1). These are the defaults of the `uart:` component, so
-only `baud_rate` has to be set. With any other value this component reports a configuration error.
+only `baud_rate` has to be set. If `baud_rate`, `data_bits`, `parity` or `stop_bits` differ from 9600 8N1, this
+component reports a configuration error.
 
 ## Supported Sensor Versions
 
@@ -63,6 +64,8 @@ The sensor runs on 3 V internally, so its UART signals have 3 V levels. The UART
 so the 3.3 V logic of your board is fine. UART is not meant for long cables; for more than 10 m TRUEBNER recommends
 the RS-485 or SDI-12 version.
 
+## Configuration
+
 ```yaml
 # Example configuration entry
 uart:
@@ -72,16 +75,10 @@ uart:
 
 sensor:
   - platform: smt100
-    counts:
-        name: "Counts"
-    permittivity:
-        name: "Permittivity"
-    temperature:
-        name: "Temperature"
     moisture:
-        name: "Moisture"
-    voltage:
-        name: "Voltage"
+      name: "Moisture"
+    temperature:
+      name: "Temperature"
 ```
 
 ## Configuration Variables
@@ -109,9 +106,8 @@ sensor:
 
   - All options from [Sensor](/components/sensor/).
 
-- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART
-  Component](/components/uart/) if you want
-  to use multiple UART buses.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [UART Component](/components/uart/) if you want to use multiple UART buses.
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to poll the sensor. Defaults
   to `60s`.
