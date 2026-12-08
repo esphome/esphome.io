@@ -17,16 +17,8 @@ The [UART](/components/uart/) is required to be set up in your configuration for
 > Do not connect the radar to the UART pins of the logger or of the board's USB bridge. On the ESP32 the logger and
 > the boot messages use UART0 (GPIO1 and GPIO3) at 115200 baud, the radar's own speed. After every reset of the ESP,
 > and during a flash over USB, they send a long burst of bytes to the radar, which can lock it up until its power is
-> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own UART on
-> two other free pins:
->
-> ```yaml
-> uart:
->   id: uart_bus
->   tx_pin: GPIOXX  # to the radar's RX
->   rx_pin: GPIOXX  # to the radar's TX (OT1)
->   baud_rate: 115200
-> ```
+> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own
+> [UART](/components/uart/) on two other free pins: its TX pin to the radar's RX, its RX pin to the radar's TX (OT1).
 >
 > Keep objects at least about 0.7 m away from the front of the radar.
 
