@@ -71,7 +71,8 @@ Set both `rx_pin` and `tx_pin` on the [serial UART](/components/uart/) used by t
 8 data bits, no parity, and 1 stop bit. For UART debugging leave `dummy_receiver` disabled so VBus receives every byte. TCP and USB serial bridges can buffer traffic long enough for a grant to expire.
 On ESP32, VBus defaults the UART’s `rx_full_threshold` to `1` so the first byte of another
 transmission becomes visible promptly. If you set it explicitly, use `1`. The default ESPHome loop interval works
-with VBus. If you customize `esphome.loop_interval`, keep it at or below `50ms` when transmitting.
+with VBus. If you customize `esphome.loop_interval`, keep it at or below `25ms` when transmitting.
+Give VBus a dedicated UART. Move serial logging to another port or disable it with `logger.baud_rate: 0`.
 
 ### Transmit Configuration
 
@@ -79,7 +80,8 @@ with VBus. If you customize `esphome.loop_interval`, keep it at or below `50ms` 
 - **source** (*Optional*, integer): Client address. Defaults to `0x0020`. Choose an unused address distinct from
   `destination`. Addresses must be nonzero with the high bit of each byte clear.
 - **lease_duration** (*Optional*, Time): Maximum time from receipt of a grant, including the 100 ms contention
-  period. Defaults to `500ms`; accepts `200ms` to `1000ms`. Choose a value shorter than your controller’s bus timeout.
+  period. Defaults to `500ms`; accepts `200ms` to `1000ms`. The transmitter accounts for buffered RX and reserves time to release the bus.
+  It skips a grant when there is too little time left to send safely. Choose a value shorter than your controller’s bus timeout.
 
 ### `vbus.send_datagram` Action
 
@@ -137,9 +139,10 @@ The component then waits for a fresh grant and sends the stored request on that 
 
 ### Transaction Configuration
 
-- **response_timeout** (*Optional*, Time): Maximum wait per reply or verification-send phase. Accepts `40ms` to
+- **response_timeout** (*Optional*, Time): Maximum wait for each controller reply. Accepts `40ms` to
   `1000ms` and defaults to `100ms`. At 9600 baud, a request and its reply take about 33 ms on the wire.
-  The remaining lease can limit how long an exchange takes.
+  After a write acknowledgement, ESPHome waits up to one RX service window (50 ms, or the response timeout if shorter)
+  for UART space to send the verification read. The remaining lease can limit how long an exchange takes.
 - **on_result** (*Optional*, [Automation](/automations/)): Runs on completion of an accepted operation, except at
   shutdown. It provides the request `command` and `value_id` (both `uint16_t`), returned `value` (`uint32_t`),
   `status` (`vbus::TransactionStatus`), and the numeric lease identifier `grant_id` (`uint32_t`, zero before
