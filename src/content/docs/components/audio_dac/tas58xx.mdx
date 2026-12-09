@@ -125,10 +125,19 @@ Configuration variables for each entry:
 - **channel** (*Optional*, enum): The channel a raw biquad applies to: `left`, `right` or `both`. Defaults to `both`.
   A filter that boosts any frequency (by more than `0.1dB`) must set `channel`, otherwise validation fails: a boost
   meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
+- **always_on** (*Optional*, boolean): Keep the filter on when the [EQ mode switch](#switch) is OFF; `false` lets
+  the switch turn it off. Defaults to `true`.
+- **ignore_eq_protection_checks** (*Optional*, boolean): Allow a filter to be turned off by EQ OFF even though it may
+  protect a speaker, such as a crossover high pass. Every build then shows a warning. Defaults to `false`.
 
 Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
 rate, regardless of the input audio sample rate. A filter that is not stable, for example one with the textbook signs
 for a1 and a2, or one with b0, b1 and b2 all zero, fails validation.
+
+A filter that blocks 0 Hz or 48 kHz (a gain below `-60dB` there), such as a high pass or low pass of a crossover,
+can protect a speaker. `always_on: false` on such a filter fails validation, unless the entry sets
+`ignore_eq_protection_checks: true`. `always_on: false` on a filter that cuts 0 Hz or 48 kHz by more than 6 dB, such
+as a shelf, gives a warning, as EQ OFF raises the gain at that end of the range.
 
 The biquads of each channel are filled in the order listed, up to 15 per channel. With `dac_mode: pbtl` only the
 left channel is output: `both` only applies to the left channel and `right` fails validation.
@@ -225,13 +234,16 @@ class and the `diagnostic` entity category.
 ## Switch
 
 The `activate` switch activates the amplifier or puts it into deep sleep. Turning the switch ON does the
-`tas58xx.activate` action, and turning it OFF does `tas58xx.deactivate`.
+`tas58xx.activate` action, and turning it OFF does `tas58xx.deactivate`. The `eq_mode` switch turns the
+[raw biquads](#raw-biquads) on and off.
 
 ```yaml
 switch:
   - platform: tas58xx
     activate:
       name: "Amplifier"
+    eq_mode:
+      name: "EQ"
 ```
 
 ### Switch Configuration Variables
@@ -241,11 +253,18 @@ switch:
 - **activate** (*Optional*): ON activates the amplifier, OFF puts it into deep sleep. All options from
   [Switch](/components/switch/), except `restore_mode`, `restore_state` and `initial_state`. Defaults to the `config`
   entity category.
+- **eq_mode** (*Optional*): ON runs every raw biquad. OFF turns off the raw biquads with `always_on: false`. Requires
+  `raw_biquads` on the amplifier. All options from [Switch](/components/switch/), except `restore_mode`,
+  `restore_state` and `initial_state`. Defaults to the `config` entity category.
 
-The switch shows whether the amplifier is active, and changes only after the amplifier accepted the command, whether
-it came from the switch or from the `tas58xx.activate` and `tas58xx.deactivate` actions. At every boot the amplifier
-starts in play mode, which is activated, so the switch is always ON after a boot. The restore options have no effect,
-so `restore_mode`, `restore_state` and `initial_state` are not supported and fail validation.
+At every boot both switches start ON, and the switch restore options have no effect, so `restore_mode`, `restore_state`
+and `initial_state` are not supported and fail validation. The activate switch shows whether the amplifier is active,
+and changes only after the amplifier accepted the command, whether it came from the switch or from the
+`tas58xx.activate` and `tas58xx.deactivate` actions.
+
+When the EQ mode switch is turned ON or OFF, the EQ changes are written with the output muted, so the filters never
+change while sound is playing. The EQ mode switch also changes only after the amplifier accepted the mute, and a change
+made while no audio is playing is written when audio starts.
 
 ## Select
 
