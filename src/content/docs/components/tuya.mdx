@@ -55,18 +55,21 @@ Here is another example output for a Tuya ME-81H thermostat:
 
 ## Configuration variables
 
+- **protocol** (*Optional*, string): The serial protocol the MCU uses. One of `standard` or `low_power`.
+  Defaults to `standard`. Use `low_power` for battery-powered devices, see [Low power protocol](#tuya-low_power).
+
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): Some Tuya devices support obtaining local time from ESPHome.
   Specify the ID of the [Time](/components/time/) which will be used.
 
 - **force_time_sync** (*Optional*, boolean): Send the local time to the MCU once a minute, on top of the replies to
   its own time requests and the resend after each time source sync. Use it for MCUs whose display clock drifts
-  between updates. Requires `time_id`. Defaults to `false`.
+  between updates. Requires `time_id`. Defaults to `false`. Not available with `protocol: low_power`.
   A Tuya MCU asks for time in one of two ways: a local time request (command `0x1C`, time zone applied) or a GMT
   request (command `0x0C`). This option only sends local time, so it has no effect on an MCU that asks for GMT. With
   the logger at `DEBUG`, the line "Sending local time" or "Sending gmt time" shows which one your MCU uses.
 
 - **status_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Some Tuya devices support WiFi status reporting ONLY
-  through gpio pin.
+  through gpio pin. Not available with `protocol: low_power`.
   Specify the pin reported in the config dump or leave empty otherwise.
   More about this on the [Tuya Developer Documentation](https://developer.tuya.com/docs/iot/tuya-cloud-universal-serial-port-access-protocol?id=K9hhi0xxtn9cb#title-7-Query%20working%20mode).
 
@@ -75,15 +78,17 @@ Here is another example output for a Tuya ME-81H thermostat:
 
 - **heartbeat** (*Optional*, boolean): Set to `false` for an MCU that does not answer the heartbeat. The
   initialization then starts at the product query and the working mode is not queried. `mcu_watchdog` cannot be
-  used. See [MCU Without Heartbeat](#mcu-without-heartbeat). Defaults to
-  `true`.
+  used. See [MCU Without Heartbeat](#mcu-without-heartbeat). Defaults to `true`. Cannot be set to `false` with
+  `protocol: low_power`.
 
 - **datapoint_ack** (*Optional*, boolean): Answers each datapoint of a report of the MCU with an acknowledgement. Some
-  MCUs repeat a report until they get one. Defaults to `false`.
+  MCUs repeat a report until they get one. Defaults to `false`. Not available with `protocol: low_power`, which
+  acknowledges reports itself.
 
 - **mcu_watchdog** (*Optional*, mapping): Acts when the MCU stops answering heartbeats, which ends a stall of the
   serial transmitter of the MCU. Off when not configured. A block that comes from a package is removed with
-  [`!remove`](/components/packages/#remove). See [MCU Watchdog](#mcu-watchdog).
+  [`!remove`](/components/packages/#remove). See [MCU Watchdog](#mcu-watchdog). Not available with
+  `protocol: low_power`.
 
   - **action** (**Required**, string): What is done after `missed_heartbeats` unanswered heartbeats.
 
@@ -93,9 +98,46 @@ Here is another example output for a Tuya ME-81H thermostat:
     Range `1` to `20`. Defaults to `6`, the value of the original Tuya module firmware (TuyaOS 3.11): six 15 second
     heartbeats.
 
+- **mcu_wake_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Only with `protocol: low_power`.
+  An output that wakes the MCU before the module sends to it. Use `inverted: true` when the MCU wakes on a low level.
+
 Automations:
 
 - **on_datapoint_update** (*Optional*): An automation to perform when a Tuya datapoint update is received. See [`on_datapoint_update`](#tuya-on_datapoint_update).
+- **on_mcu_ready** (*Optional*): Only with `protocol: low_power`. An automation to perform once after boot, when the
+  MCU has answered and sent its first complete status, so it takes writes. See [Automation](/automations).
+
+<span id="tuya-low_power"></span>
+
+## Low power protocol
+
+Battery-powered Tuya devices, such as thermostatic radiator valves, do not use the standard protocol. Their MCU wakes
+the Wi-Fi module, reports its datapoints and then asks the module to go back to sleep. Set `protocol: low_power` for
+these devices. The MCUs use one of two frame versions, and the component picks the right one from the MCU's product
+info:
+
+- **Version 0**: the older low-power command set, used for example by HC32-based thermostats.
+- **Version 3**: the standard Tuya framing, with a sleep handshake added.
+
+The Wi-Fi module itself does not sleep: the component answers every sleep request of the MCU with "busy", so the
+module stays awake. The device works, but uses more battery than with its original firmware. Set the baud rate of the
+[UART bus](/components/uart) to the one of the MCU, usually 9600 or 115200.
+
+```yaml
+uart:
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+  baud_rate: 9600
+
+tuya:
+  id: tuya_mcu
+  protocol: low_power
+  mcu_wake_pin:
+    number: GPIO12
+    inverted: true
+  on_mcu_ready:
+    - logger.log: "MCU ready"
+```
 
 ## Tuya Automation
 
