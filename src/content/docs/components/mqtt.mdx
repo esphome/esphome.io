@@ -145,11 +145,17 @@ mqtt:
 > [!TIP]
 > For MQTT security recommendations including TLS configuration, see the [Security Best Practices](/guides/security_best_practices/#mqtt) guide.
 
-- **idf_send_async** (*Optional*, bool): Only on ESP32. If true publishing the message happens from a separate mqtt task.
-  The client only enqueues the message. Defaults to `false`.
-  The advantage of asynchronous publishing is that it doesn't block the esphome main thread for potentially tens of seconds.
-  The disadvantage is additional memory usage for the thread.
-  Set this to true if you need to ensure that mqtt does not block the main thread, especially if you have poor network conditions.
+- **idf_send_async** (*Optional*, bool): Only on ESP32. If true, publishing only adds the message to a queue and a
+  separate MQTT task sends it. Defaults to `false`.
+
+  With the default, a publish first checks that the connection can take more data. When it cannot, the publish is
+  skipped and the entity sends its current state again on a later loop, so a slow or lossy network does not block
+  the main loop. Log lines, triggers, the `mqtt.publish` and `mqtt.publish_json` actions and `publish()` calls from
+  lambdas are dropped when skipped. This needs ESP-IDF 5.5.1 or later (Arduino 3.3.1 or later), and the `socket`
+  component's `implementation` must not be `lwip_tcp`.
+
+  Setting it to `true` works with older versions and with `lwip_tcp`, but uses 3 to 8 KB more heap for the task and
+  queue, and drops updates when the queue is full.
 
 - **reboot_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time to wait before rebooting when no
   MQTT connection exists. Can be disabled by setting this to `0s`. Defaults to `15min`.
