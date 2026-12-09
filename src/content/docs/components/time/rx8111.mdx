@@ -131,9 +131,9 @@ remains set until explicitly cleared, and `on_alarm` runs only once per newly ob
 next matching event to trigger. A flag latched before boot (including one that woke the device) is reported once;
 an alarm already latched when a runtime action reprograms the alarm is not treated as a new event.
 
-With `preserve_aie: true`, an enabled interrupt can fire while the alarm registers are being updated. An I²C error
-can leave a partially programmed alarm with the interrupt still enabled. This setting does not retain the previous
-matching fields or override an explicit `alarm_enabled: false`.
+With `preserve_aie: true` and AIE already set, a temporary match while the registers are being updated can assert
+`/INT` and cause `on_alarm` to run. An I²C error can leave a partially programmed alarm with the interrupt still
+enabled. This setting does not retain the previous matching fields or override an explicit `alarm_enabled: false`.
 
 ```yaml
 time:
