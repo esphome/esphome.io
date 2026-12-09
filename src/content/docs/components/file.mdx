@@ -156,6 +156,11 @@ on_...:
       text:
         format: "%.1f,%.1f\n"
         args: [id(temperature).state, id(humidity).state]
+  # The time, as in an LVGL text
+  - file.write:
+      id: data_file
+      text:
+        time_format: "%Y-%m-%d %H:%M,"
   # Replace what the file holds
   - file.write:
       id: data_file
@@ -168,10 +173,16 @@ Configuration variables:
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
   is configured.
 - **text** (*Optional*, string, [templatable](/automations/templates/)): The text to write. Nothing is added after it,
-  so end a line with `\n`. Instead of a string or lambda, give:
-  - **format** (**Required**, string): A [printf-style](https://en.cppreference.com/w/cpp/io/c/fprintf) format, as in
+  so end a line with `\n`. Instead of a string or lambda, give either `format` or `time_format`:
+  - **format** (*Optional*, string): A [printf-style](https://en.cppreference.com/w/cpp/io/c/fprintf) format, as in
     [logger.log](/components/logger/#logger-log-action). The formatted text is cut to 255 bytes.
-  - **args** (*Optional*, list of [lambda](/automations/templates/#config-lambda)): The values for the format.
+  - **args** (*Optional*, list of [lambda](/automations/templates/#config-lambda)): The values for `format`.
+  - **time_format** (*Optional*, string): A [strftime](/components/time/#strftime) format for the time, as in the
+    [LVGL text property](/components/lvgl/widgets/#text-property). The text is at most 127 bytes; a longer one is
+    written as `ERROR`. Until the time source has the time, the time written is near the start of 1970.
+  - **time** (*Optional*, [ID](/guides/configuration-types/#id) or [lambda](/automations/templates/#config-lambda)):
+    The [time source](/components/time/) for `time_format`, or a lambda that returns an `ESPTime`. Defaults to the
+    only time source configured.
 - **data** (*Optional*, list of bytes, [templatable](/automations/templates/)): The bytes to write. A lambda returns a
   `std::vector<uint8_t>`.
 - **append** (*Optional*, boolean): Add to the end of the file. When `false`, the file is emptied first. Defaults to
