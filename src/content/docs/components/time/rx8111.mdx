@@ -116,6 +116,11 @@ time:
   matching field is set, and `false` otherwise. Set to `true` when only using runtime alarm actions; `on_alarm`
   requires the alarm to be enabled. Explicit `false` disables a battery-backed alarm interrupt without clearing AF;
   omitting this setting leaves a retained interrupt alone.
+- **preserve_aie** (*Optional*, boolean): Keep the current alarm interrupt enable bit (AIE) while writing the alarm
+  registers. Defaults to `false`, which temporarily disables the interrupt during programming. With `true`, an
+  already-enabled alarm interrupt stays enabled, so programming does not release an alarm-asserted `/INT` pin.
+  If AIE starts clear, it is enabled only after the alarm registers are written successfully. This setting applies
+  to startup alarms and runtime alarm programming.
 - **on_alarm** (*Optional*, [Automation](/automations/)): Run when an alarm flag is observed during event polling.
 
 Only the specified fields are matched. For example, `alarm_hour: 7` and `alarm_minute: 30` match every day at 07:30.
@@ -125,6 +130,10 @@ independently of calendar updates; choose an interval appropriate for your respo
 remains set until explicitly cleared, and `on_alarm` runs only once per newly observed event. Clear AF to allow the
 next matching event to trigger. A flag latched before boot (including one that woke the device) is reported once;
 an alarm already latched when a runtime action reprograms the alarm is not treated as a new event.
+
+With `preserve_aie: true`, an enabled interrupt can fire while the alarm registers are being updated. An I²C error
+can leave a partially programmed alarm with the interrupt still enabled. This setting does not retain the previous
+matching fields or override an explicit `alarm_enabled: false`.
 
 ```yaml
 time:
@@ -231,12 +240,15 @@ Use `rx8111.set_alarm` to replace the matching fields at runtime. Supply at leas
 (`0`–`59`), `hour` (`0`–`23`), `weekday` (`1`–`7`, Sunday first), or `day` (`1`–`31`). Omitted fields do not participate
 in matching; `weekday` and `day` cannot be used together. These fields also accept [templatable
 values](/automations/templates/). Enable the alarm with `alarm_enabled: true` if no fixed alarm fields are configured.
+The optional, templatable `preserve_aie` boolean overrides the component setting for this call. Omit it to inherit
+the component setting, or pass `false` to temporarily disable AIE even if the component is configured to preserve it.
 
 `rx8111.schedule_alarm_in` programs an alarm relative to the RTC's current UTC time. Its `duration`
 ([Time](/guides/configuration-types/#time), [templatable](/automations/templates/)) must be at least one second and
 less than 28 days; a template returns the number of seconds and is checked at runtime. The RTC must contain valid
 time. The action matches the target second, minute, hour and day of month; after it fires, use `rx8111.unset_alarm`
 to disable it if you do not want the same day-of-month match later.
+This action inherits the component's `preserve_aie` setting.
 
 `rx8111.clear_alarm_flag` clears AF without disabling the alarm. `rx8111.unset_alarm` disables the alarm interrupt
 and removes all matching fields; it does not clear AF. Each action accepts an RX8111 `id` in the same way as
