@@ -66,8 +66,8 @@ audio_dac:
 - **address** (*Optional*, int): The I²C address of the amplifier. The address is selected with a resistor on the
   `ADR` pin (see the datasheet). Defaults to `0x2D` for `tas5805m` and `0x4C` for `tas5825m`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the fault and power state
-  registers are read. With `raw_biquads` a failed filter write is also retried at each read, so this must be a time
-  period rather than `never`. Defaults to `1s`.
+  registers are read. With `raw_biquads` configured, `never` is not allowed since a failed filter write is also
+  retried each update, so this must be a time period rather than `never`. Defaults to `1s`.
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the
   amplifier is connected to.
 - **raw_biquads** (*Optional*, list): Biquad filters loaded into the equalizer of the amplifier's DSP. Only available
