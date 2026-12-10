@@ -48,8 +48,8 @@ The Unit only populates `channel_0`. The 4-channel Module13.2 can use `channel_0
   configured.
 
   - **current** (*Optional*): The loop current in mA. All options from [Sensor](/components/sensor/).
-  - **adc** (*Optional*): The raw ADC value. The firmware uses 16-bit oversampling, so the value
-    is normally in the range 0-65535. All options from [Sensor](/components/sensor/).
+  - **adc** (*Optional*): The raw 16-bit ADC register value. All options from
+    [Sensor](/components/sensor/).
 
 - **channel_1** / **channel_2** / **channel_3** (*Optional*): Same options as `channel_0`; used by
   the 4-channel Module13.2. The Unit does not populate these channels.
@@ -61,7 +61,7 @@ usable range is approximately 0-22 mA; do not connect a voltage source directly 
 ## Calibration
 
 The device stores a one-point V/A calibration factor in its own flash. Apply a known, stable
-current and call the `m5stack_ain4_20ma.calibrate` action with that current in mA:
+current and press the calibration button with that current in mA:
 
 ```yaml
 sensor:
@@ -71,9 +71,10 @@ sensor:
       current:
         name: "Loop Current"
 
-interval:
-  - interval: 60s
-    then:
+button:
+  - platform: template
+    name: "Calibrate Loop Current"
+    on_press:
       - m5stack_ain4_20ma.calibrate:
           id: ain
           channel: 0
