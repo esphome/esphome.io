@@ -13,7 +13,8 @@ The platform needs:
 
 - an ESP32-S3, as it uses the S3's LCD peripheral,
 - [PSRAM](/components/psram/), which holds the image and the frames sent to the panel,
-- a [TPS65185](/components/tps65185/) component, which powers the panel during each update.
+- on boards with a [TPS65185](/components/tps65185/), that component, which powers the panel during each update. The
+  LilyGo T5-ePaper-S3 has no such chip: the platform powers its panel itself.
 
 The platform sets the ESP32-S3 data cache to 64 KB with 64-byte lines; with the default cache size the panel data
 cannot be copied out of PSRAM fast enough.
@@ -28,9 +29,10 @@ display:
 
 ## Supported Models
 
-| Model              | Board                       | Panel    | Size    |
-| ------------------ | --------------------------- | -------- | ------- |
-| `lilygo-t5-s3-pro` | LilyGo T5 E-Paper S3 Pro    | ED047TC1 | 960x540 |
+| Model                 | Board                                  | Panel    | Size    |
+| --------------------- | -------------------------------------- | -------- | ------- |
+| `lilygo-t5-s3-pro`    | LilyGo T5 E-Paper S3 Pro               | ED047TC1 | 960x540 |
+| `lilygo-t5-epaper-s3` | LilyGo T5-ePaper-S3 (board v2.3, v2.4) | ED047TC1 | 960x540 |
 
 A model sets the size and all LCD pins, which can each be changed in the configuration.
 
@@ -63,11 +65,11 @@ lvgl:
 
 - **model** (**Required**): The model of the panel. See the table above.
 - **tps65185_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
-  [TPS65185](/components/tps65185/) that powers the panel.
+  [TPS65185](/components/tps65185/) that powers the panel. Only for `lilygo-t5-s3-pro`.
 - **oe_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin that enables the panel's
-  driver outputs. It is high during an update.
+  driver outputs. It is high during an update. Only for `lilygo-t5-s3-pro`.
 - **mode_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The panel's MODE pin. It is high
-  during an update.
+  during an update. Only for `lilygo-t5-s3-pro`.
 - **full_update_every** (*Optional*, int): The number of updates from one full update to the next, from 1 to
   1000. Defaults to `10`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to redraw the screen.
@@ -90,10 +92,13 @@ Advanced options, set by the model:
   from 32 to 2048, and the height from 8 to 1004.
 - **data_pins** (*Optional*, list of 8 pins): The panel's D0 to D7 data lines.
 - **pclk_pin** (*Optional*, internal pin): The source driver clock (CKH, XCL).
-- **le_pin** (*Optional*, internal pin): The source driver latch (LE, XLE).
+- **le_pin** (*Optional*, internal pin): The source driver latch (LE, XLE). Only for `lilygo-t5-s3-pro`.
 - **sph_pin** (*Optional*, internal pin): The source driver start pulse (SPH, XSTL).
 - **ckv_pin** (*Optional*, internal pin): The gate driver clock (CKV).
-- **stv_pin** (*Optional*, internal pin): The gate driver start pulse (STV, SPV).
+- **stv_pin** (*Optional*, internal pin): The gate driver start pulse (STV, SPV). Only for `lilygo-t5-s3-pro`.
+- **config_data_pin**, **config_clock_pin** and **config_strobe_pin** (*Optional*, internal pins): The data, clock and
+  strobe inputs of the shift register that holds LE, STV, OE, MODE and the panel power on the LilyGo T5-ePaper-S3.
+  Only for `lilygo-t5-epaper-s3`.
 - **pclk_frequency** (*Optional*, frequency): The pixel clock, from `1MHz` to `40MHz`. Defaults to `20MHz`.
 - **ckv_high_clocks** (*Optional*, int): How long, in pixel clocks, each row is driven in each frame. A larger value
   makes gray levels darker. A multiple of 4, at most a quarter of the width minus 4; defaults to `60`.
@@ -128,6 +133,39 @@ display:
       number: 9
     lambda: |-
       it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
+```
+
+## LilyGo T5-ePaper-S3
+
+This is the 4.7" board with an ESP32-S3 and no TPS65185, board versions 2.3 and 2.4. A 74HCT4094 shift register holds
+the panel's LE, STV, OE and MODE lines and the switch for its power supply; the platform writes it over the same bus
+as the pixel data, so the board needs no other component for the panel.
+
+- Use [PSRAM](/components/psram/) with `mode: octal`.
+- The panel power switch also powers the board's blue LED, which lights while the panel power is on. The platform
+  keeps it on between updates and turns every register output off before [deep sleep](/components/deep_sleep/).
+- The battery voltage is on `GPIO14` through a 1:2 divider, and a user button is on `GPIO21`.
+- The configuration register strobe is on `GPIO0`, which is also the BOOT button, so ESPHome warns about it as a
+  strapping pin.
+
+```yaml
+psram:
+  mode: octal
+
+display:
+  - platform: epaper_parallel
+    id: my_display
+    model: lilygo-t5-epaper-s3
+    lambda: |-
+      it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
+
+sensor:
+  - platform: adc
+    pin: GPIO14
+    name: "Battery"
+    attenuation: 12db
+    filters:
+      - multiply: 2
 ```
 
 ## Forcing a Full Update
