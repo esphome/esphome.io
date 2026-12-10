@@ -68,11 +68,56 @@ cover:
   This will make the Home Assistant frontend show buttons for both OPEN and CLOSE actions, instead
   of hiding or disabling one of them. Defaults to `true`.
 
+- **position_calibration** (*Optional*, list): Points for a cover that does not move at a constant
+  speed, such as a roller shutter that rolls up on a drum. See [Position calibration](#position-calibration).
+
 - All other options from [Cover](/components/cover/#config-cover).
 
 > [!NOTE]
 > The stop button on the UI is always enabled even when the cover is stopped and each press
 > on the button will cause the `stop_action` to be performed.
+
+## Position calibration
+
+The cover works out its position from how long it has been moving, and by default it assumes that the
+cover moves at a constant speed. Many covers do not. A roller shutter rolls up on a drum, so it moves
+faster as the roll grows. Its slats also spend the first part of the opening pulling apart, while the
+bottom of the shutter does not move yet.
+
+`position_calibration` corrects this with a few measured points. Each point is written
+`time -> position`: after this share of the full travel time, counted from fully closed, the cover is
+at this position.
+
+```yaml
+cover:
+  - platform: time_based
+    # ...
+    position_calibration:
+      - 10% -> 2%   # the slats pull apart
+      - 50% -> 30%
+      - 75% -> 58%
+```
+
+- `0% -> 0%` and `100% -> 100%` are always part of the calibration, so list only the points in between.
+- Both the times and the positions must rise from one point to the next. Where the cover barely moves,
+  use a small step such as `2%`.
+- Opening and closing use the same points, each scaled to its own duration: the cover is at 30% after
+  half of `open_duration` when opening from fully closed, and after half of `close_duration` when
+  closing from fully open.
+- The same option is available on the [Feedback](/components/cover/feedback/),
+  [Endstop](/components/cover/endstop/) and [Current Based](/components/cover/current_based/) covers.
+
+To measure the points:
+
+1. Set `open_duration` and `close_duration`, and leave out `position_calibration`.
+2. Close the cover fully.
+3. Set the cover to 25%. Without a calibration, this runs the motor for a quarter of `open_duration`.
+   Measure how far the cover has really opened, as a share of its full travel.
+4. Do the same for 50% and 75%. Close the cover fully before each step for the best accuracy.
+5. Add the points, for example `- 25% -> 12%` when the cover was 12% open after the 25% step.
+
+For a roller shutter on a drum, three points at 25%, 50% and 75% follow its movement to within about
+1%. A single point at 50% already corrects most of the error.
 
 ## Handle stop_action
 
