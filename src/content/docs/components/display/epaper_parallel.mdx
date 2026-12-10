@@ -144,28 +144,18 @@ as the pixel data, so the board needs no other component for the panel.
 - Use [PSRAM](/components/psram/) with `mode: octal`.
 - The panel power switch also powers the board's blue LED, which lights while the panel power is on. The platform
   keeps it on between updates and turns every register output off before [deep sleep](/components/deep_sleep/).
-- The battery voltage is on `GPIO14` through a 1:2 divider, and a user button is on `GPIO21`.
+- The battery voltage is on `GPIO14` through a 1:2 divider: read it with an [ADC sensor](/components/sensor/adc/)
+  with `attenuation: 12db` and a `multiply: 2` filter. A user button is on `GPIO21`.
 - The configuration register strobe is on `GPIO0`, which is also the BOOT button, so ESPHome warns about it as a
   strapping pin.
 
 ```yaml
-psram:
-  mode: octal
-
 display:
   - platform: epaper_parallel
     id: my_display
     model: lilygo-t5-epaper-s3
     lambda: |-
       it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
-
-sensor:
-  - platform: adc
-    pin: GPIO14
-    name: "Battery"
-    attenuation: 12db
-    filters:
-      - multiply: 2
 ```
 
 ## Forcing a Full Update
