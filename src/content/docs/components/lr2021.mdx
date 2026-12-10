@@ -8,7 +8,7 @@ import APIRef from '@components/APIRef.astro';
 <span id="lr2021"></span>
 
 The LR2021 component allows you to configure the Semtech LR2021 transceiver in ESPHome. The transceiver is
-connected via the [SPI Bus](/components/spi). The component uses the sub-GHz path, from 150 MHz to 1090 MHz, which
+connected via the [SPI Bus](/components/spi/). The component uses the sub-GHz path, from 150 MHz to 1090 MHz, which
 covers the 433 MHz, 868 MHz and 915 MHz ISM bands. The LR2021's 2.4 GHz path is not supported.
 Supported modulations are LoRa and FSK (including GFSK). LoRa packets interoperate with SX126x and SX127x radios
 that use the same settings. The LR2021 component may be used as a platform for the
@@ -36,7 +36,7 @@ lr2021:
   pa_power: 22
 ```
 
-## Configuration variables
+## Configuration Variables
 
 - **busy_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Busy pin.
 - **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): SPI chip select pin.
@@ -64,7 +64,7 @@ lr2021:
   should be set to `NONE`. Values can be `1_6V`, `1_7V`, `1_8V`, `2_2V`, `2_4V`, `2_7V`, `3_0V`, `3_3V` or `NONE`.
   Defaults to `NONE`.
 
-### LoRa configuration variables
+### LoRa Configuration Variables
 
 - **bandwidth** (*Optional*, enum): Bandwidth can be `7_8kHz`, `10_4kHz`, `15_6kHz`, `20_8kHz`, `31_3kHz`,
   `41_7kHz`, `62_5kHz`, `83_3kHz`, `101_6kHz`, `125_0kHz`, `203_1kHz`, `250_0kHz`, `406_3kHz`, `500_0kHz`,
@@ -80,7 +80,7 @@ lr2021:
   read as an SX126x sync word, so `[0x14, 0x24]` (private networks) gives `0x12` and `[0x34, 0x44]` (LoRaWAN) gives
   `0x34`, which lets the LR2021 talk to an SX126x with the same `sync_value`. Defaults to `0x12`.
 
-### FSK configuration variables
+### FSK Configuration Variables
 
 - **bandwidth** (*Optional*, enum): Receiver bandwidth can be `4_8kHz`, `5_8kHz`, `7_4kHz`, `9_7kHz`, `12_0kHz`,
   `14_9kHz`, `19_2kHz`, `23_1kHz`, `29_8kHz`, `38_5kHz`, `46_3kHz`, `59_5kHz`, `76_9kHz`, `92_6kHz`, `119_0kHz`,
@@ -183,9 +183,9 @@ on_...:
       cold: true
 ```
 
-#### Configuration variables
+#### Configuration Variables
 
-- **cold** (*Optional*, [templatable](/automations/templates), boolean): If true, enter cold sleep instead of warm
+- **cold** (*Optional*, [templatable](/automations/templates/), boolean): If true, enter cold sleep instead of warm
   sleep. Defaults to `false`.
 
 ### `lr2021.set_mode_standby` Action
@@ -212,7 +212,7 @@ on_...:
 
 A frequency from a lambda outside 150 to 1090 MHz is ignored, with a warning in the log.
 
-#### Configuration variables
+#### Configuration Variables
 
 - **frequency** (**Required**, frequency, [templatable](/automations/templates/)): The new frequency, from 150 to
   1090 MHz.
@@ -227,10 +227,11 @@ on_...:
       data: [0x1F, 0x3E, 0x06, 0x5F, 0x4F, 0x5F, 0xAC, 0xB1]
 ```
 
-#### Configuration variables
+#### Configuration Variables
 
-- **data** (**Required**, list, [templatable](/automations/templates)): The packet to send. Its length must match
-  `payload_length` if that is not `0`.
+- **data** (**Required**, string or list, [templatable](/automations/templates/)): The packet to send, as a
+  string in quotes or a list of bytes. A string is sent as its UTF-8 bytes. Its length must match `payload_length` if
+  that is not `0`.
 
 ## FSK
 
