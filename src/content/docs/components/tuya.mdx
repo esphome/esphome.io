@@ -75,11 +75,13 @@ Here is another example output for a Tuya ME-81H thermostat:
 
 - **heartbeat** (*Optional*, boolean): Set to `false` for an MCU that does not answer the heartbeat. The
   initialization then starts at the product query and the working mode is not queried. `mcu_watchdog` cannot be
-  used. See [MCU Without Heartbeat](#mcu-without-heartbeat). Defaults to
-  `true`.
+  used. See [MCU Without Heartbeat](#mcu-without-heartbeat). Defaults to `true`.
 
 - **datapoint_ack** (*Optional*, boolean): Answers each datapoint of a report of the MCU with an acknowledgement. Some
   MCUs repeat a report until they get one. Defaults to `false`.
+
+- **datapoint_query** (*Optional*, boolean): Asks the MCU for all its datapoints at the end of the initialization.
+  Set to `false` for an MCU that does not answer this query (command `0x08`). Defaults to `true`.
 
 - **mcu_watchdog** (*Optional*, mapping): Acts when the MCU stops answering heartbeats, which ends a stall of the
   serial transmitter of the MCU. Off when not configured. A block that comes from a package is removed with
@@ -248,8 +250,9 @@ The component follows the serial timing of the original Tuya module firmware:
   once, then brings the entities to the state the MCU reports. After three unanswered queries in a row a warning is
   logged and a query follows once in 10 minutes at most, until a query is answered or the MCU restarts. A write
   dropped without a query, or one whose query gets no reply or no report of that datapoint within 1 second of the
-  reply, gives the entities of its datapoint the last value the MCU reported, as a write dropped by a full queue does. A report of either kind
-  (`0x07` or `0x22`) that holds the written datapoint is the reply to a datapoint write.
+  reply, gives the entities of its datapoint the last value the MCU reported, as a write dropped by a full queue
+  does. A report of either kind (`0x07` or `0x22`) that holds the written datapoint is the reply to a datapoint
+  write.
 - A datapoint write that still waits behind another command is replaced by a newer write of the same datapoint, so
   a slow MCU gets the last value. Raw and string values and forced writes, such as the open, stop and close
   commands of a cover, are all sent in their order. With 32 commands waiting a further datapoint
@@ -267,6 +270,10 @@ The component follows the serial timing of the original Tuya module firmware:
 - A datapoint query without a reply is asked again alone with the next heartbeat reply, or every 3 seconds with
   `heartbeat: false`, three times in all. After that the first datapoint report of the MCU ends the initialization,
   and the component has a warning status until then.
+- With `datapoint_query: false` the query is not sent. The initialization ends with the reply to the WiFi status, or
+  with the working mode reply when the MCU reports a status pin, or with the product reply when `heartbeat: false`
+  and `status_pin` are both set. The datapoints are unknown until the MCU reports them, and a datapoint write
+  without a report is not followed by a query.
 - An extended services frame (`0x34`) without a sub-command is ignored.
 
 ## See Also
