@@ -41,6 +41,12 @@ usb_host:
   the split transactions these devices need behind a high-speed hub, and logs "Connected device is FS, transaction
   translator (TT) is not supported". Devices behind a hub also need `enable_hubs: true`. With this option the hub
   runs at full speed too, so high-speed devices are limited to 12 Mbit/s. Defaults to `false`.
+- **jtag_port** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.5.1 or later. Run the full-speed USB host on
+  GPIO24 and GPIO25, the pins of the USB Serial/JTAG unit, rather than on GPIO26 and GPIO27. Set this when the board's
+  only USB connector is wired to those pins. The USB Serial/JTAG unit moves to GPIO26 and GPIO27 while the host runs,
+  so USB flashing and logging through that connector stop: set the [logger](/components/logger/)'s `baud_rate` to
+  `0`, and flash over the air or in download mode.
+  Cannot be used with `full_speed_only`. Defaults to `false`.
 - **devices** (*Optional*, list): A list of devices to configure.
 
 ## Device configuration options
