@@ -233,6 +233,44 @@ on_...:
   string in quotes or a list of bytes. A string is sent as its UTF-8 bytes. Its length must match `payload_length` if
   that is not `0`.
 
+## Noise Floor Sensor
+
+The `lr2021` sensor platform reports the noise floor: the power on the channel while the radio listens with no packet
+arriving. It samples the radio's instantaneous RSSI at the sample interval, skips samples taken while a packet is
+being received, or while the radio is sending or asleep, and publishes the median of each update interval. A noise
+floor well above the radio's own (with a 50 ohm load in place of the antenna) shows interference that limits range.
+The radio reports the power in steps of 0.5 dB.
+
+The radio can tell a packet apart from noise only once it has detected the packet's preamble, a few symbols in.
+Samples taken before then, and samples during packets with another sync word, count as power on the channel. On a busy
+channel the published value rises toward the level of that traffic.
+
+Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the `lr2021.set_mode_rx`
+action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: lr2021
+    noise_floor:
+      name: "Noise floor"
+```
+
+### Configuration Variables
+
+- **lr2021_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `lr2021` component, if there is
+  more than one.
+
+- **sample_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the channel is sampled; at
+  least 20ms. Defaults to `100ms`.
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the median of the samples is
+  published. At most 1000 samples are kept, so this may be at most 1000 times `sample_interval`. Defaults to `10s`.
+
+- **noise_floor** (**Required**): The noise floor in dBm.
+
+  - All options from [Sensor](/components/sensor/).
+
 ## FSK
 
 FSK example using a bit rate of 38400.
