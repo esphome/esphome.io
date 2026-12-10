@@ -29,16 +29,18 @@ drv2605:
 - **overdrive_voltage** (*Optional*, voltage): The highest voltage the chip may drive the motor with, for a fast
   start and stop. Defaults to the chip's setting at reset.
 - **resonant_frequency** (*Optional*, frequency): An LRA's resonant frequency, which sets the drive time.
-  Required for an LRA when **rated_voltage** or **overdrive_voltage** is set.
+  The chip supports 125 Hz to 300 Hz. Required for an LRA when **rated_voltage** or **overdrive_voltage** is set.
 - **auto_calibrate** (*Optional*, boolean): Calibrate the chip for the motor at boot. The motor vibrates for
-  up to a second while this runs, and effects cannot play until it ends. Defaults to `true`.
+  up to 1.2 seconds while this runs, and effects cannot play until it ends. Defaults to `true`.
 - **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the
   chip's EN input. It is turned on at boot and left on; the chip goes to standby between effects.
 - **address** (*Optional*, int): The I2C address. Defaults to `0x5A`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
-- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I2C Bus](/components/i2c/), if there is more than one.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I2C Bus](/components/i2c/),
+  if there is more than one.
 
-The calibration results are shown in the configuration log.
+The calibration results are logged at the `DEBUG` level when calibration ends, and are shown in the
+configuration log if calibration has ended by then.
 
 ## Actions and Conditions
 
