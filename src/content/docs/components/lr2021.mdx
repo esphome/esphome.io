@@ -248,6 +248,9 @@ channel the published value rises toward the level of that traffic.
 Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the `lr2021.set_mode_rx`
 action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
 
+With FSK modulation the radio must have a `sync_value` set. Without one, the radio cannot tell that a packet is
+arriving once its preamble has passed, and the packet's power would count as noise.
+
 ```yaml
 # Example configuration entry
 sensor:
