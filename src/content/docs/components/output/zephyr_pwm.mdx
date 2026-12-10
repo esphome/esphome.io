@@ -31,11 +31,37 @@ light:
 
 - All other options from [Output](/components/output/#config-output).
 
+## PWM Blocks
+
+A PWM block has 4 channels, and all of them run at one frequency. Outputs with the same `frequency` share a block
+until its 4 channels are used. On the nRF54L, a block also holds only pins of one GPIO port. An output whose frequency
+changes at runtime, such as a buzzer for [RTTTL](/components/rtttl/), should have a `frequency` that no other output
+has, so that it has a block of its own. A frequency change is refused while another channel of the same block is on at
+a level between 0% and 100%.
+
+## `output.zephyr_pwm.set_frequency` Action
+
+This [Action](/automations/actions/#all-actions) changes the frequency of a Zephyr PWM output at runtime, for example
+to set the pitch of a passive buzzer.
+
+```yaml
+on_...:
+  - output.zephyr_pwm.set_frequency:
+      id: pwm_output
+      frequency: 2kHz
+```
+
+Configuration variables:
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the PWM output to change.
+- **frequency** (**Required**, [templatable](/automations/templates/), frequency): The frequency to set.
+
 ## See Also
 
 - [nRF52 Platform](/components/nrf52/)
 - [Output Component](/components/output/)
 - [Monochromatic Light](/components/light/monochromatic/)
+- [RTTTL Buzzer](/components/rtttl/)
 - [Speed Fan](/components/fan/speed/)
 - [Power Supply Component](/components/power_supply/)
 - <APIRef text="zephyr_pwm.h" path="zephyr_pwm/zephyr_pwm.h" />
