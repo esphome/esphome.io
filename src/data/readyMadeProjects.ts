@@ -383,6 +383,20 @@ export const PROJECT_TYPES: ProjectType[] = [
           },
         ],
       },
+      {
+        id: "home-assistant-connect-aux-2",
+        image: "/projects/media-player/connect-aux-2.png",
+        imageAlt: "Home Assistant Connect AUX-2",
+        installUrl: "https://firmware.nabucasa.com/install/aux-2/",
+        githubUrl: "https://github.com/NabuCasa/aux-2",
+        title: "Home Assistant Connect AUX-2",
+        body: [
+          "Connect Modbus (adapter required) and serial devices to Home Assistant over Ethernet or Wi-Fi. " +
+          "AUX-2 has two RS-232 ports and supports RS-485 through a USB adapter.",
+        ],
+        linksLabel: "Learn more &amp; buy",
+        links: [{ label: "Home Assistant", url: "https://www.home-assistant.io/connect/aux-2/" }],
+      },
     ],
   },
   {
