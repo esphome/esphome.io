@@ -18,7 +18,9 @@ The receiver is configured on every start, so it needs no saved settings. The pl
 is connected to to UBX only (NMEA is switched off), keeping that port's baud rate and framing, turns on the navigation
 messages it reads, and sets the rate and model. It reads the
 receiver's firmware and protocol version first: from protocol 14.00 (u-blox 7 and later) it uses `NAV-PVT`, before
-that (u-blox 6) the older `NAV-POSLLH`, `NAV-VELNED` and `NAV-SOL`. If the receiver stops sending data, for example
+that (u-blox 6) the older `NAV-POSLLH`, `NAV-VELNED` and `NAV-SOL`. From protocol 27.00 (u-blox F9, M9, M10 and
+later) the configuration is sent as configuration keys in one `CFG-VALSET`, which sets the receiver's UART1, so the
+receiver must be connected on UART1. The settings are kept in RAM only and never saved. If the receiver stops sending data, for example
 after a power cycle without a backup battery, the platform reports the values as unknown and configures it again.
 While the receiver has no fix, position, altitude, speed, course and accuracy have no value (`NaN`).
 
