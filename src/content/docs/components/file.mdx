@@ -1,0 +1,344 @@
+---
+description: "Instructions for naming a file on a filesystem in ESPHome."
+title: "File"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `file` component names a path on a [filesystem](/components/filesystem/). The path may name a file, a directory,
+or nothing yet. Automations can check whether the file exists and change the path, and lambdas can open, inspect or
+remove the file.
+
+A [sensor](#size-sensor) can report the size of the file, and a [binary sensor](#exists-binary-sensor) whether it
+exists.
+
+Nothing is cached: each check asks the filesystem, so it sees changes made elsewhere and a change of media. A check
+that fails, including one for a path that was never set, reports no file.
+
+```yaml
+# Example configuration entry
+file:
+  - id: config_file
+    path: /config.txt
+  - id: log_file
+    max_path_length: 32
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file, used to refer to it in automations
+  and lambdas.
+- **filesystem_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [filesystem](/components/filesystem/) the file is on. Required when more than one filesystem is configured.
+- **path** (*Optional*, string): The absolute path of the file, starting with `/`. When not set, the path can be set
+  later with the `file.set_path` action.
+- **max_path_length** (*Optional*, int): The longest path, in bytes, that the file can hold, from `1` to `255`. The
+  memory for it is allocated at boot. Defaults to `64`.
+- **logger** (*Optional*): Also write the device's log to this file. See [Log File](#log-file). Needs `path` and the
+  [logger](/components/logger/) component, and `max_path_length` of at most `253`.
+
+## Log File
+
+With the `logger` option, every log line at or below a level is added to the file, with the time in front. Color codes
+are left out, and text that the log marks as secret is written as `[redacted]`. The file stays open, and what was
+written is stored on the media once a second, and when the device restarts. Missing directories in the path are
+created. The [logger](/components/logger/) component must be configured too.
+
+```yaml
+file:
+  - id: log_file
+    path: /esphome.log
+    logger:
+      level: INFO
+      time_id: sntp_time
+      max_size: 64KB
+```
+
+- **level** (*Optional*, string): The most detailed [log level](/components/logger/#log-levels) to write. Lines are
+  written only when the [logger](/components/logger/) level also lets them through. Defaults to `DEBUG`.
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): A [time](/components/time/) source. Each line
+  starts with the date and time, such as `2026-12-08 10:15:02`, once the time is known. Without it, or before the time
+  is known, each line starts with the seconds since boot, such as `12.345`.
+- **max_size** (*Optional*, [size](/components/storage/#sizes)): When the file reaches this size, it is renamed to the
+  same path with `.1` added, replacing an older one, and a new file is started. So the two files take up to about twice
+  this size. From `1KB` to just under `2GB`. Defaults to no limit.
+
+Lines logged before the file is set up at boot are not written. With
+`boot_log_buffer_size` set on the [logger](/components/logger/), the
+[`logger.replay_boot_logs` action](/components/logger/#logger-replay_boot_logs-action) in `on_boot` writes them too.
+When the filesystem is busy with another call, as when a log line comes from inside a filesystem call, the line is
+lost. After the path changes, with `file.set_path` or `file.rename`, the next line is written to the new path.
+
+## `file.exists` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether a file or directory exists at the path.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.exists: config_file
+      then:
+        - logger.log: The configuration file is there
+```
+
+The lambda equivalent for this is `id(config_file).exists()`.
+
+## `file.is_file` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether the path names a file, not a directory.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.is_file: config_file
+      then:
+        - logger.log: The path is a file
+```
+
+The lambda equivalent for this is `id(config_file).is_file()`.
+
+## `file.is_directory` Condition
+
+This [Condition](/automations/actions/#all-conditions) checks whether the path names a directory.
+
+```yaml
+on_...:
+  - if:
+      condition:
+        file.is_directory: config_file
+      then:
+        - logger.log: The path is a directory
+```
+
+The lambda equivalent for this is `id(config_file).is_directory()`.
+
+## `file.set_path` Action
+
+This [Action](/automations/actions/#all-actions) changes the path. A fixed path longer than `max_path_length` fails
+the build. A path from a lambda that does not start with `/`, or is too long, is refused with a warning in the log, and
+the old path is kept.
+
+```yaml
+on_...:
+  - file.set_path:
+      id: log_file
+      path: /logs/latest.txt
+  # Or with a lambda
+  - file.set_path:
+      id: log_file
+      path: !lambda 'return "/logs/latest.txt";'
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **path** (**Required**, string, [templatable](/automations/templates/)): The new path.
+
+The lambda equivalent for this is `id(log_file).set_path("/logs/latest.txt")`, which returns `false` when the path is
+refused.
+
+## `file.write` Action
+
+This [Action](/automations/actions/#all-actions) writes text or bytes to the file, and creates it when it does not
+exist. By default the text is added to the end of the file. A failure is logged as a warning.
+
+```yaml
+on_...:
+  - file.write:
+      id: data_file
+      text: "Started\n"
+  # Formatted text, as in logger.log
+  - file.write:
+      id: data_file
+      text:
+        format: "%.1f,%.1f\n"
+        args: [id(temperature).state, id(humidity).state]
+  # The time, as in an LVGL text
+  - file.write:
+      id: data_file
+      text:
+        time_format: "%Y-%m-%d %H:%M,"
+  # Replace what the file holds
+  - file.write:
+      id: data_file
+      append: false
+      data: [0x01, 0x02, 0x03]
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **text** (*Optional*, string, [templatable](/automations/templates/)): The text to write. Nothing is added after it,
+  so end a line with `\n`. Instead of a string or lambda, give either `format` or `time_format`:
+  - **format** (*Optional*, string): A [printf-style](https://en.cppreference.com/w/cpp/io/c/fprintf) format, as in
+    [logger.log](/components/logger/#logger-log-action). The formatted text is cut to 255 bytes.
+  - **args** (*Optional*, list of [lambda](/automations/templates/#config-lambda)): The values for `format`.
+  - **time_format** (*Optional*, string): A [strftime](/components/time/#strftime) format for the time, as in the
+    [LVGL text property](/components/lvgl/widgets/#text-property). The text is at most 127 bytes; a longer one is
+    written as `ERROR`. Until the time source has the time, the time written is near the start of 1970.
+  - **time** (*Optional*, [ID](/guides/configuration-types/#id) or [lambda](/automations/templates/#config-lambda)):
+    The [time source](/components/time/) for `time_format`, or a lambda that returns an `ESPTime`. Defaults to the
+    only time source configured.
+- **data** (*Optional*, list of bytes, [templatable](/automations/templates/)): The bytes to write. A lambda returns a
+  `std::vector<uint8_t>`.
+- **append** (*Optional*, boolean): Add to the end of the file. When `false`, the file is emptied first. Defaults to
+  `true`.
+
+Exactly one of `text` and `data` is needed. The lambda equivalents for this are `id(data_file).write(data, len,
+append)` and `id(data_file).write_printf(append, format, ...)`.
+
+## `file.remove` Action
+
+This [Action](/automations/actions/#all-actions) removes the file, or an empty directory.
+
+```yaml
+on_...:
+  - file.remove: data_file
+```
+
+The lambda equivalent for this is `id(data_file).remove()`.
+
+## `file.rename` Action
+
+This [Action](/automations/actions/#all-actions) renames or moves the file, or a directory, to another path on the
+same filesystem. An existing file at the new path may be replaced, depending on the filesystem. A failure is logged as
+a warning.
+
+```yaml
+on_...:
+  - file.rename:
+      id: data_file
+      to: /archive/data-1.csv
+      update_path: false
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **to** (**Required**, string, [templatable](/automations/templates/)): The new path.
+- **update_path** (*Optional*, boolean): After the rename, change the path to the new one, so the file is still
+  found. A fixed new path longer than `max_path_length` then fails the build. When `false`, the path is kept, and
+  names nothing until a new file is made there. Defaults to `true`.
+
+The lambda equivalent for this is `id(data_file).rename("/archive/data-1.csv", false)`.
+
+## `file.copy` Action
+
+This [Action](/automations/actions/#all-actions) copies the file to another path on the same filesystem, and
+replaces a file already there. A failure is logged as a warning.
+
+```yaml
+on_...:
+  - file.copy:
+      id: data_file
+      to: /backup/data.csv
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **to** (**Required**, string, [templatable](/automations/templates/)): The path of the copy. The directory must
+  exist.
+
+The lambda equivalent for this is `id(data_file).copy_to("/backup/data.csv")`.
+
+## `file.mkdir` Action
+
+This [Action](/automations/actions/#all-actions) creates the directory the path names, and any missing directories
+above it. Directories that already exist are not an error.
+
+```yaml
+on_...:
+  # Create /logs/2026 for the file /logs/2026/data.csv
+  - file.mkdir:
+      id: data_file
+      parent_only: true
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one file
+  is configured.
+- **parent_only** (*Optional*, boolean): Create only the directories above the path, so a file can be made there.
+  Defaults to `false`.
+
+The lambda equivalent for this is `id(data_file).make_directories(true)`.
+
+## Size Sensor
+
+The `file` sensor platform reports the size of the file in bytes. When there is no file, or the path names a
+directory, the state is unknown.
+
+```yaml
+sensor:
+  - platform: file
+    file_id: data_file
+    name: Data file size
+```
+
+- **file_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one
+  file is configured.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to check the size. Defaults
+  to `60s`.
+- All other options from [Sensor](/components/sensor/#config-sensor).
+
+## Exists Binary Sensor
+
+The `file` binary sensor platform is on while a file or directory exists at the path.
+
+```yaml
+binary_sensor:
+  - platform: file
+    file_id: data_file
+    name: Data file present
+```
+
+- **file_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the file. Required when more than one
+  file is configured.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to check. Defaults to `10s`.
+- All other options from [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+
+## Use in Lambdas
+
+- `get_path()`: the path, or an empty string when it was never set.
+- `set_path(path)`: change the path, as the action does. Returns `false` when the path is refused.
+- `exists()`, `is_file()`, `is_directory()`: as the conditions above.
+- `get_size()`: the size of the file in bytes, or `0` when there is no file.
+- `get_modified()`: the time the file was last changed, in local time. When there is no file, or the filesystem does
+  not record the time, the result is not valid (`is_valid()` is `false`).
+- `stat(info)`: fill a `filesystem::FileInfo` with the size, modification time and type in one call. Returns
+  `filesystem::FsError::FS_ERROR_NONE` on success.
+- `open(flags)`: open the file, with the same flags as the filesystem's `open()`. Returns a `filesystem::File`.
+- `remove()`: remove the file or empty directory.
+- `write(data, len, append)`, `write_printf(append, format, ...)`: as the `file.write` action.
+- `rename(to, update_path)`, `copy_to(to)`, `make_directories(parent_only)`: as the actions above.
+- The calls that change files return `filesystem::FsError::FS_ERROR_NONE` on success.
+- `get_filesystem()`: the filesystem the file is on; its `last_error()` says why a call failed.
+
+See [Use in lambdas](/components/filesystem/#use-in-lambdas) on the filesystem page for the file calls and flags.
+
+```yaml
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto file = id(log_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
+          if (!file)
+            return;
+          if (file.write("tick\n", 5) != 5 || file.close() != filesystem::FsError::FS_ERROR_NONE) {
+            ESP_LOGW("file", "Write failed");
+            return;
+          }
+          ESP_LOGI("file", "%s is %u bytes", id(log_file).get_path(), (unsigned) id(log_file).get_size());
+```
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- <APIRef text="file_ref.h" path="file/file_ref.h" />
