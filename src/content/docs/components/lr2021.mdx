@@ -1,0 +1,306 @@
+---
+description: "Instructions for setting up LR2021 transceivers."
+title: "LR2021 Component"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+<span id="lr2021"></span>
+
+The LR2021 component allows you to configure the Semtech LR2021 transceiver in ESPHome. The transceiver is
+connected via the [SPI Bus](/components/spi/). The component uses the sub-GHz path, from 150 MHz to 1090 MHz, which
+covers the 433 MHz, 868 MHz and 915 MHz ISM bands. The LR2021's 2.4 GHz path is not supported.
+Supported modulations are LoRa and FSK (including GFSK). LoRa packets interoperate with SX126x and SX127x radios
+that use the same settings. The LR2021 component may be used as a platform for the
+[Packet Interface](/components/packet_interface/lr2021/) component.
+
+Boards with an LR2021 include the Seeed SenseCAP MeshTracker X1.
+
+```yaml
+# Example configuration entry
+lr2021:
+  cs_pin: P0.12
+  rst_pin: P1.10
+  busy_pin: P0.07
+  irq_pin: P1.01
+  irq_dio: 8
+  tcxo_voltage: 1_6V
+  regulator: LDO
+  frequency: 917MHz
+  modulation: LORA
+  bandwidth: 250_0kHz
+  spreading_factor: 7
+  preamble_size: 8
+  crc_enable: true
+  pa_power: 22
+```
+
+## Configuration Variables
+
+- **busy_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Busy pin.
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): SPI chip select pin.
+- **irq_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the
+  radio's interrupt DIO.
+- **irq_dio** (**Required**, int): The number of the radio's DIO that signals interrupts, from 5 to 11. On the
+  MeshTracker X1 this is DIO8.
+- **rst_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Reset pin.
+- **frequency** (**Required**, frequency): Frequency of the transceiver, from 150 MHz to 1090 MHz.
+- **modulation** (**Required**, enum): Modulation can be `FSK` or `LORA`.
+- **pa_power** (*Optional*, int): Transmitter power, from -9 to 22 dBm. Defaults to `17`.
+- **pa_ramp** (*Optional*, enum): Transmitter PA ramp time, can be `2us`, `4us`, `8us`, `16us`, `32us`, `48us`,
+  `64us`, `80us`, `96us`, `112us`, `128us`, `144us`, `160us`, `176us`, `192us`, `208us`, `240us`, `272us` or
+  `304us`. Defaults to `48us`.
+- **regulator** (*Optional*, enum): The radio's power regulator, `LDO` or `DCDC`. `DCDC` uses less current, but
+  needs an inductor between the radio's LXA and LXB pins; use it only if the board has one. Defaults to `LDO`.
+- **rx_boost** (*Optional*, int): Receiver gain boost, from 0 (off) to 7. A higher value gives more sensitivity
+  for more current. Defaults to `0`.
+- **rx_start** (*Optional*, bool): Start the receiver automatically on boot or after transmitting. Defaults to
+  `true`.
+- **tcxo_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The time the radio waits for the TCXO to
+  start, at most 100 ms. Defaults to `5ms`. If the TCXO needs longer, setup fails with "TCXO did not start; try a
+  longer tcxo_delay".
+- **tcxo_voltage** (*Optional*, enum): Supply voltage of the TCXO that the radio powers. If there is no TCXO this
+  should be set to `NONE`. Values can be `1_6V`, `1_7V`, `1_8V`, `2_2V`, `2_4V`, `2_7V`, `3_0V`, `3_3V` or `NONE`.
+  Defaults to `NONE`.
+
+### LoRa Configuration Variables
+
+- **bandwidth** (*Optional*, enum): Bandwidth can be `7_8kHz`, `10_4kHz`, `15_6kHz`, `20_8kHz`, `31_3kHz`,
+  `41_7kHz`, `62_5kHz`, `83_3kHz`, `101_6kHz`, `125_0kHz`, `203_1kHz`, `250_0kHz`, `406_3kHz`, `500_0kHz`,
+  `812_5kHz` or `1000_0kHz`. Defaults to `125_0kHz`.
+- **payload_length** (*Optional*, int): If greater than zero, implicit header mode is used and the packet size is
+  fixed. If `0`, explicit header mode is used and packets can vary in size. Maximum length is 255. Defaults to `0`.
+- **crc_enable** (*Optional*, bool): Enables a payload CRC calculation and check. Defaults to `false`.
+- **preamble_size** (*Optional*, int): Length of the preamble in symbols. Defaults to `8`.
+- **spreading_factor** (*Optional*, int): Spreading factor, from 5 to 12. Defaults to `7`.
+- **coding_rate** (*Optional*, enum): Coding rate, can be `CR_4_5`, `CR_4_6`, `CR_4_7` or `CR_4_8`. Defaults to
+  `CR_4_5`.
+- **sync_value** (*Optional*, list): The LoRa sync word. One byte, such as `[0x12]`, is used as it is. Two bytes are
+  read as an SX126x sync word, so `[0x14, 0x24]` (private networks) gives `0x12` and `[0x34, 0x44]` (LoRaWAN) gives
+  `0x34`, which lets the LR2021 talk to an SX126x with the same `sync_value`. Defaults to `0x12`.
+
+### FSK Configuration Variables
+
+- **bandwidth** (*Optional*, enum): Receiver bandwidth can be `4_8kHz`, `5_8kHz`, `7_4kHz`, `9_7kHz`, `12_0kHz`,
+  `14_9kHz`, `19_2kHz`, `23_1kHz`, `29_8kHz`, `38_5kHz`, `46_3kHz`, `59_5kHz`, `76_9kHz`, `92_6kHz`, `119_0kHz`,
+  `153_8kHz`, `185_2kHz`, `238_1kHz`, `307_7kHz`, `370_4kHz`, `476_2kHz`, `555_6kHz`, `666_7kHz`, `769_2kHz`,
+  `1111_0kHz`, `2222_0kHz`, `2666_0kHz` or `3076_0kHz`. The default, `125_0kHz`, is a LoRa bandwidth, so set this
+  with FSK.
+- **payload_length** (*Optional*, int): Length of a fixed-length packet. If `0`, packets vary in length and are sent
+  with a length byte. Maximum length is 255. Defaults to `0`.
+- **crc_enable** (*Optional*, bool): Enables a CRC calculation and check. Defaults to `false`.
+- **crc_inverted** (*Optional*, bool): Inverts the CRC if enabled. Defaults to `true`.
+- **crc_size** (*Optional*, int): Size of the CRC in bytes, either 1 or 2. Defaults to `2`.
+- **crc_initial** (*Optional*, int): Initial CRC value as a hex integer. Defaults to `0x1D0F`.
+- **crc_polynomial** (*Optional*, int): CRC polynomial as a hex integer. Defaults to `0x1021`.
+- **bitrate** (*Optional*, int): Bit rate of the signal, from 500 to 2000000 bps. Defaults to `4800`.
+- **deviation** (*Optional*, frequency): Transmitter frequency deviation, from 600 Hz to 500 kHz. Defaults to `5kHz`.
+- **preamble_size** (*Optional*, int): Length of the preamble in bytes to be sent by the transmitter. This value
+  should be larger than `preamble_detect` on the receive side, to allow time for the receiver's AFC and AGC to
+  adjust. Defaults to `8`.
+- **preamble_detect** (*Optional*, int): Minimum length of the preamble in bytes required by the receiver, at most
+  4. The preamble detector is off if the value is `0`. Defaults to `2`.
+- **sync_value** (*Optional*, list): Synchronization bytes, 1 to 8 bytes, sent after the preamble and before the
+  payload.
+- **shaping** (*Optional*, enum): Transmitter data shaping can be `GAUSSIAN_BT_0_3`, `GAUSSIAN_BT_0_5`,
+  `GAUSSIAN_BT_0_7`, `GAUSSIAN_BT_1_0` or `NONE`. Defaults to `NONE`.
+- **whitening_enable** (*Optional*, bool): Enables data whitening, compatible with the SX126x. Defaults to `false`.
+- **whitening_initial** (*Optional*, int): Initial value of the whitening shift register. Defaults to `0x100`.
+
+An SX127x receiving FSK from an LR2021 at 38.4 kbps lost about 40% of the packets with an 8-byte preamble, and
+none beyond collisions with a 16-byte preamble. If another radio misses packets, try a longer `preamble_size`.
+
+> [!NOTE]
+> Configuration variables can be changed at runtime using lambdas. Settings are applied only after calling
+> `configure`. See <APIRef text="lr2021.h" path="lr2021/lr2021.h" />.
+
+### Triggers
+
+- **on_packet** (*Optional*, [Automation](/automations/)): An automation to perform when a packet has been
+  received. Variable `x` of type `ByteView`, `rssi` of type `float` and `snr` of type `float` are passed to the
+  automation for use in lambdas. With FSK modulation the radio does not measure the SNR, so `snr` is `NAN`.
+  `x` can be read like a `std::vector<uint8_t>` and converts to one, but it only refers to the radio's receive
+  buffer, which the next packet overwrites. Copy it (`std::vector<uint8_t> data = x;`) to change it or to keep it.
+
+```yaml
+lr2021:
+  ...
+  on_packet:
+    then:
+      - lambda: |-
+          char hex[256];  // Size appropriately for your data
+          ESP_LOGD("lambda", "packet %s", format_hex_to(hex, x));
+          ESP_LOGD("lambda", "rssi %.2f", rssi);
+          ESP_LOGD("lambda", "snr %.2f", snr);
+```
+
+## Actions
+
+> [!NOTE]
+> Mode actions (`lr2021.run_image_cal`, `lr2021.set_frequency` and `lr2021.set_mode_*`) are ignored, with a warning
+> in the log, while a packet is being sent, or while a received packet that a send found waiting is held for
+> delivery. If a mode change fails, or the radio cannot be put back in RX or sleep after a send, its configuration is
+> applied again every second until it succeeds. `lr2021.send_packet` logs the reason when a packet cannot be sent.
+
+### `lr2021.run_image_cal` Action
+
+This [action](/automations/actions/#all-actions) calibrates the receiver front end for the frequency now set. The
+radio does this itself at startup and after a frequency change of 20 MHz or more, so this action is rarely needed.
+
+```yaml
+on_...:
+  - lr2021.run_image_cal
+```
+
+### `lr2021.set_mode_tx` Action
+
+This [action](/automations/actions/#all-actions) sets the `lr2021` mode to tx.
+
+```yaml
+on_...:
+  - lr2021.set_mode_tx
+```
+
+### `lr2021.set_mode_rx` Action
+
+This [action](/automations/actions/#all-actions) sets the `lr2021` mode to rx.
+
+```yaml
+on_...:
+  - lr2021.set_mode_rx
+```
+
+### `lr2021.set_mode_sleep` Action
+
+This [action](/automations/actions/#all-actions) sets the `lr2021` mode to sleep. By default the radio keeps its
+configuration while it sleeps. With `cold: true` it does not, and uses less current; any later mode action other
+than `lr2021.set_mode_sleep` then resets the radio and applies the configuration again first.
+
+```yaml
+on_...:
+  - lr2021.set_mode_sleep:
+      cold: true
+```
+
+#### Configuration Variables
+
+- **cold** (*Optional*, [templatable](/automations/templates/), boolean): If true, enter cold sleep instead of warm
+  sleep. Defaults to `false`.
+
+### `lr2021.set_mode_standby` Action
+
+This [action](/automations/actions/#all-actions) sets the `lr2021` mode to standby.
+
+```yaml
+on_...:
+  - lr2021.set_mode_standby
+```
+
+### `lr2021.set_frequency` Action
+
+This [action](/automations/actions/#all-actions) moves the radio to another frequency without configuring it again,
+then puts it back in RX or sleep, as `rx_start` says. A move of 20 MHz or more from the frequency the front end was
+calibrated for calibrates it again. A later configuration keeps the new frequency. It is much quicker than a full
+configuration, so it suits frequency hopping.
+
+```yaml
+on_...:
+  - lr2021.set_frequency:
+      frequency: !lambda return 917000000 + id(channel).state * 400000;
+```
+
+A frequency from a lambda outside 150 to 1090 MHz is ignored, with a warning in the log.
+
+#### Configuration Variables
+
+- **frequency** (**Required**, frequency, [templatable](/automations/templates/)): The new frequency, from 150 to
+  1090 MHz.
+
+### `lr2021.send_packet` Action
+
+This [action](/automations/actions/#all-actions) sends a packet. It waits until the packet is sent, and nothing
+else runs meanwhile. With slow LoRa settings, such as spreading factor 12 at 7.8 kHz, that can be minutes for a long
+packet.
+
+```yaml
+on_...:
+  - lr2021.send_packet:
+      data: [0x1F, 0x3E, 0x06, 0x5F, 0x4F, 0x5F, 0xAC, 0xB1]
+```
+
+#### Configuration Variables
+
+- **data** (**Required**, string or list, [templatable](/automations/templates/)): The packet to send, as a
+  string in quotes or a list of bytes. A string is sent as its UTF-8 bytes. Its length must match `payload_length` if
+  that is not `0`.
+
+## Noise Floor Sensor
+
+The `lr2021` sensor platform reports the noise floor: the power on the channel while the radio listens with no packet
+arriving. It samples the radio's instantaneous RSSI at the sample interval, skips samples taken while a packet is
+being received, or while the radio is sending or asleep, and publishes the median of each update interval. A noise
+floor well above the radio's own (with a 50 ohm load in place of the antenna) shows interference that limits range.
+The radio reports the power in steps of 0.5 dB.
+
+The radio can tell a packet apart from noise only once it has detected the packet's preamble, a few symbols in.
+Samples taken before then, and samples during packets with another sync word, count as power on the channel. On a busy
+channel the published value rises toward the level of that traffic.
+
+Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the `lr2021.set_mode_rx`
+action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
+
+With FSK modulation the radio must have a `sync_value` set. Without one, the radio cannot tell that a packet is
+arriving once its preamble has passed, and the packet's power would count as noise.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: lr2021
+    noise_floor:
+      name: "Noise floor"
+```
+
+### Configuration Variables
+
+- **lr2021_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `lr2021` component, if there is
+  more than one.
+
+- **sample_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the channel is sampled; at
+  least 20ms. Defaults to `100ms`.
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the median of the samples is
+  published. At most 1000 samples are kept, so this may be at most 1000 times `sample_interval`. Defaults to `10s`.
+
+- **noise_floor** (**Required**): The noise floor in dBm.
+
+  - All options from [Sensor](/components/sensor/).
+
+## FSK
+
+FSK example using a bit rate of 38400.
+
+```yaml
+# Example configuration entry
+lr2021:
+  cs_pin: P0.12
+  rst_pin: P1.10
+  busy_pin: P0.07
+  irq_pin: P1.01
+  irq_dio: 8
+  tcxo_voltage: 1_6V
+  frequency: 917MHz
+  modulation: FSK
+  bitrate: 38400
+  deviation: 20kHz
+  bandwidth: 92_6kHz
+  shaping: GAUSSIAN_BT_0_5
+  preamble_size: 16
+  preamble_detect: 2
+  sync_value: [0x2D, 0xD4]
+  crc_enable: true
+```
+
+## See Also
+
+- [LR2021 Packet Interface](/components/packet_interface/lr2021/)
+- <APIRef text="lr2021.h" path="lr2021/lr2021.h" />
