@@ -93,9 +93,14 @@ Here is another example output for a Tuya ME-81H thermostat:
     Range `1` to `20`. Defaults to `6`, the value of the original Tuya module firmware (TuyaOS 3.11): six 15 second
     heartbeats.
 
+- **weather** (*Optional*): Answer the weather service of the MCU. See [Weather service](#tuya-weather).
+
 Automations:
 
 - **on_datapoint_update** (*Optional*): An automation to perform when a Tuya datapoint update is received. See [`on_datapoint_update`](#tuya-on_datapoint_update).
+
+- **on_weather_request** (*Optional*): An automation under `weather` to perform when the MCU asks for weather data.
+  See [`on_weather_request`](#tuya-on_weather_request).
 
 ## Tuya Automation
 
@@ -154,6 +159,211 @@ tuya:
 - **datapoint_type** (*Optional*, string): The datapoint type one of *raw*, *string*, *bool*, *int*, *uint*, *enum*,
   *bitmask* or *any*.
 - See [Automation](/automations).
+
+<span id="tuya-weather"></span>
+
+## Weather Service
+
+Some Tuya MCUs show weather data on their display, for example the outdoor temperature on a thermostat. The MCU
+enables the service with the list of values it wants (command `0x20`), the module then sends them (command `0x21`).
+The MCU can also ask for fresh data at any time (command `0x34`, subcommand `0x03`). With the original firmware the
+values come from the Tuya cloud. The `weather` option answers the MCU from ESPHome sensors instead.
+
+```yaml
+tuya:
+  weather:
+    # Optional, 30min is the default. never: only on the MCU's request
+    update_interval: 30min
+    temperature: outdoor_temperature
+    humidity: outdoor_humidity
+    condition_code: weather_condition
+    forecast:
+      - day: 1
+        temperature_high: tomorrow_high
+        temperature_low: tomorrow_low
+```
+
+The values are the IDs of [sensors](/components/sensor/) and [text sensors](/components/text_sensor/), for example
+[Home Assistant sensors](/components/sensor/homeassistant/) and
+[Home Assistant text sensors](/components/text_sensor/homeassistant/). A text sensor for `condition_code` gives one
+of the [weather condition codes](#weather-condition-codes).
+
+Nothing is sent until the MCU enables the service or asks for data, and nothing before the initialization of the MCU
+connection is done. With the logger at `DEBUG`, the lines "Weather key" list the Tuya keys your MCU asks for when it
+enables the service, and a warning is logged when it asks for none of the configured values. A key list with more than
+64 keys is refused.
+
+A request for data (command `0x34`, subcommand `0x03`) is answered at most once per 20 minutes. An answer that left
+out a value or that the MCU did not acknowledge does not count. A request refused by that limit and a request that
+finds no value to send get the result `0x01`. A request within 5 seconds after another complete answer, or while one
+is on its way, gets the result `0x00` and no second frame: the MCU sends `0x20` and the request back to back. That
+answer then counts for the 20 minutes as the answer to the request. Enabling the
+service (command `0x20`) is always answered. When no source has a value yet, or when the MCU does not acknowledge the
+values, they are sent again every 30 seconds, up to 10 times; a warning is logged when that ends without success.
+Values sent with `tuya.send_weather` outside a request do not end these tries. A warning is also logged once per
+streak when a request or an `update_interval` frame finds no value to send. Frames still queued when the weather service
+is reset, for example by a restart of the MCU, are dropped and a warning is logged.
+
+### Configuration Variables
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): Send the values again at this interval
+  while the MCU has the service enabled, at least `1min`. Defaults to `30min`, the interval of the original Tuya
+  module firmware. The first one comes one interval after the MCU enabled the service, and an interval is skipped when
+  the MCU acknowledged values less than half an interval ago. With `never` values are sent only when the MCU enables
+  the service or asks for data.
+
+- **on_weather_request** (*Optional*, [Automation](/automations/)): An automation to perform when the MCU asks for
+  weather data. See [`on_weather_request`](#tuya-on_weather_request).
+
+- **forecast** (*Optional*, list): The values of the forecast days. Each entry has **day** (**Required**, int), 1 for
+  tomorrow up to 6, and any of the values below except `area`, `city` and `province`. A day is given once.
+
+- Any value of the table below (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [Sensor](/components/sensor/) or [Text Sensor](/components/text_sensor/) with the value of today.
+  At least one value or `on_weather_request` is required.
+
+### Weather Values
+
+Each value is sent to the MCU under its Tuya key.
+
+| Value | Tuya key | Source | Sent as |
+| --- | --- | --- | --- |
+| `temperature`, `temperature_high`, `temperature_low` | `w.temp`, `w.thigh`, `w.tlow` | sensor | integer |
+| `feels_like`, `humidity`, `pressure` | `w.realFeel`, `w.humidity`, `w.pressure` | sensor | integer |
+| `uv_index`, `wind_level` | `w.uvi`, `w.windLevel` | sensor | integer |
+| `aqi`, `air_quality_level` | `w.aqi`, `w.qualityLevel` | sensor | integer |
+| `pm10`, `pm2_5`, `o3`, `no2`, `co`, `so2` | `w.pm10`, `w.pm25`, `w.o3`, `w.no2`, `w.co`, `w.so2` | sensor | integer |
+| `wind_speed` | `w.windSpeed` | sensor | string, one decimal |
+| `condition_code`, `condition`, `tips` | `w.conditionNum`, `w.condition`, `w.tips` | text sensor | string |
+| `wind_direction`, `air_quality` | `w.windDir`, `w.quality` | text sensor | string |
+| `sunrise`, `sunset` | `w.sunrise`, `w.sunset` | text sensor | string |
+| `date`, `rank` | `w.currdate`, `w.rank` | text sensor | string |
+| `area`, `city`, `province` | `c.area`, `c.city`, `c.province` | text sensor | string |
+
+- A sensor value is rounded to the nearest integer. A sensor or text sensor without a value is left out; it is named
+  in a warning in the first answer it is missing from, then at debug level until an answer has every source.
+- `condition_code` is the Tuya weather condition code as text, see
+  [Weather condition codes](#tuya-weather-conditions).
+- Units: `temperature`, `temperature_high`, `temperature_low` and `feels_like` in °C, `pressure` in hPa,
+  `wind_speed` in m/s. `sunrise` and `sunset` are text in the form `2017-04-24 05:24`. `wind_direction` is a compass
+  point such as `N`, `NNE` or `SW`.
+- A key is sent in the spelling the MCU asked for: some ask for `w.sunRise` and `w.sunSet`.
+- An MCU that asks for `w.date.N` wants a forecast for N days. A value of `forecast` is sent with its day as a
+  suffix of the key: `temperature_high` of day 1 as `w.thigh.1`.
+- Only the values the MCU asked for are sent. A forecast value is sent when the MCU asked for its key and for
+  more than that many days. When the MCU sent no list of keys, all configured values are sent.
+- For an MCU that asked for `w.date.N`, a value of today is sent with the suffix `.0` (`temperature` as
+  `w.temp.0`), which is how the parser of Tuya's MCU SDK reads a key.
+- `w.condition`, `w.tips`, `w.sunRise` and `w.sunSet` are not on Tuya's weather page. They are in the key list of
+  Tuya's MCU SDK.
+- A string value is limited to 99 bytes, the buffer of Tuya's MCU SDK, and the values of one answer to 1024 bytes.
+  What does not fit is left out with a warning.
+- An MCU built on Tuya's SDK enables the service once after its own start. After a restart of the module alone
+  nothing is sent until the MCU enables the service again or asks for data. A request for data then comes without
+  a key list: all configured values are sent, and when `forecast` is configured, the values of today get the suffix
+  `.0` as for an MCU that asked for a forecast.
+
+<span id="tuya-weather-conditions"></span>
+
+### Weather Condition Codes
+
+The codes are from Appendix 4 of the
+[Tuya documentation](https://developer.tuya.com/en/docs/mcu-standard-protocol/mcusdk-wifi-weather?id=Kd2fvzw7ny80s).
+Which of them an MCU can show depends on the device. There is no code 135.
+
+| Code | Condition | Code | Condition | Code | Condition |
+| --- | --- | --- | --- | --- | --- |
+| 101 | Heavy rain | 116 | Strong sandstorm | 131 | Moderate snow |
+| 102 | Thunderstorm | 117 | Sand blowing | 132 | Overcast |
+| 103 | Sandstorm | 118 | Light to moderate rain | 133 | Needle ice |
+| 104 | Light snow | 119 | Mostly clear | 134 | Downpour |
+| 105 | Snow | 120 | Sunny | 136 | Thundershower and hail |
+| 106 | Freezing fog | 121 | Fog | 137 | Freezing rain |
+| 107 | Rainstorm | 122 | Shower | 138 | Snow shower |
+| 108 | Isolated shower | 123 | Heavy shower | 139 | Light rain |
+| 109 | Dust | 124 | Heavy snow | 140 | Haze |
+| 110 | Thunder and lightning | 125 | Extreme rainstorm | 141 | Moderate rain |
+| 111 | Light shower | 126 | Blizzard | 142 | Cloudy |
+| 112 | Rain | 127 | Hail | 143 | Thundershower |
+| 113 | Sleet | 128 | Light to moderate snow | 144 | Moderate to heavy rain |
+| 114 | Dust devil | 129 | Partly cloudy | 145 | Heavy rain to rainstorm |
+| 115 | Ice pellets | 130 | Light snow shower | 146 | Clear |
+
+For the states of a Home Assistant weather entity these codes can be used: `sunny` 120, `clear-night` 146,
+`partlycloudy` 129, `cloudy` 142, `fog` 121, `hail` 127, `lightning` 110, `lightning-rainy` 143, `pouring` 101,
+`rainy` 112, `snowy` 105 and `snowy-rainy` 113. The choice of code for each state is a suggestion. Home Assistant has
+no state for most of the codes. Tuya has no code for wind alone, so `windy` and `windy-variant` are sent as cloudy
+(142), and `exceptional` has no code. A state without a code gives an empty text, which is not sent.
+
+<span id="tuya-on_weather_request"></span>
+
+### `on_weather_request`
+
+This automation is triggered when the MCU enables the weather service, when it asks for weather data and the request
+is not refused by the 20 minute limit, at each `update_interval`, and at each of the 30 second tries after an answer
+that had no value or got no acknowledgement. A variable `x` of type `std::vector<std::string>` with the Tuya keys the
+MCU asked for is passed to the automation. Values sent with [`tuya.send_weather`](#tuya-send_weather) inside the
+automation go into the answer and take the place of a configured source of the same value. The answer is built when
+the automation returns, so actions that defer (`delay`, `wait_until`, `script.wait`) and `script.execute` are not
+allowed in it.
+
+```yaml
+tuya:
+  weather:
+    temperature: outdoor_temperature
+    on_weather_request:
+      - then:
+          - if:
+              condition:
+                lambda: "return !std::isnan(id(outdoor_humidity).state);"
+              then:
+                - tuya.send_weather:
+                    humidity: !lambda "return (int32_t) lroundf(id(outdoor_humidity).state);"
+                    wind_direction: "NE"
+```
+
+<span id="tuya-send_weather"></span>
+
+### `tuya.send_weather` Action
+
+This action sends weather values to the MCU. Outside `on_weather_request` the values are sent at once in a frame of
+their own. One such frame waits for the MCU at a time: until the MCU has acknowledged it, further values are not sent
+and a warning is logged. The action is done when the frame is queued: values of such a frame that the MCU does not
+acknowledge, or that a restart of the MCU drops, are not sent again and only a warning is logged. `on_error` runs
+when the values, or some of them, are not taken; the actions after `tuya.send_weather` run in both cases. Nothing is
+sent before the MCU has enabled the weather service. A value the MCU did not ask for is skipped with a warning,
+which is not an error: `on_error` does not run for it. In `on_weather_request` a value given twice keeps its
+first value, a warning is logged and `on_error` runs;
+a string over 99 bytes is not kept, so a value given after it or a configured source of that value is sent.
+The action also works without a `weather` block. A value from a lambda is always sent, so check for NaN before the
+action:
+
+```yaml
+on_...:
+  then:
+    - if:
+        condition:
+          lambda: "return !std::isnan(id(outdoor_temperature).state);"
+        then:
+          - tuya.send_weather:
+              temperature: !lambda "return (int32_t) lroundf(id(outdoor_temperature).state);"
+              condition_code: "120"
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `tuya` component. Only needed with more
+  than one.
+- **on_error** (*Optional*, [Automation](/automations)): Actions to run when the values are not taken: the MCU
+  has not enabled the service, values sent before still wait for the MCU, or no value fits. It also runs when a
+  part of the values is sent and a value is left out because it is too long or the frame is full; in
+  `on_weather_request` for a string over 99 bytes, a value given twice and more than 128 values, not for a full
+  frame. It covers what is known when the action returns: values lost later, because the MCU does not acknowledge
+  the frame or restarts, only log a warning.
+- **forecast** (*Optional*, list): The values of the forecast days, as in [`weather`](#tuya-weather).
+- Any value of the [table](#tuya-weather) (*Optional*, [templatable](/automations/templates)): An integer for the
+  values sent as integer, a string for the others, `wind_speed` included (`"2.7"`). At least one value is
+  required.
 
 ## MCU Watchdog
 
