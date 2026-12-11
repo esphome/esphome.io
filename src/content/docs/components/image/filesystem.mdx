@@ -75,8 +75,7 @@ so the file is never held in RAM. Use `on_load_finished` to redraw the display w
   percentage of the file read, from 0 to 100, and `bytes_read` (size_t), the bytes of the file read so far. A JPEG
   file is read a little ahead of the decoder, so `progress` stays below 100 until the image has loaded.
 - **on_error** (*Optional*, [Automation](/automations/)): An automation to perform when an image could not be
-  opened, read or decoded, or when a load is asked for while another image is loading. The reason is written to
-  the log.
+  opened, read or decoded. The reason is written to the log.
 
 ```yaml
 image:
@@ -97,8 +96,8 @@ image:
 
 ### `filesystem.load_image` Action
 
-Load an image from a path, which need not be the configured one. If an image is already loading, the new load
-is not started and `on_error` runs.
+Load an image from a path, which need not be the configured one. A load still in progress is stopped, without
+running `on_load_finished` or `on_error`, and the new one starts.
 
 ```yaml
 on_...:
