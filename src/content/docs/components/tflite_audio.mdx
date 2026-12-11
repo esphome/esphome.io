@@ -52,9 +52,22 @@ again.
 - **features_step_size** (*Optional*, integer): Milliseconds between two feature slices, `1`–`30`. It must match the
   step the model was trained with. Defaults to the manifest's value, else `10`.
 - **stop_after_detection** (*Optional*, boolean): Whether to stop after a detection. Defaults to `true`.
+- **output_index** (*Optional*, integer): The class to detect in a model whose output holds several, `[1, N]`.
+  `0`–`255`, defaults to `0`. See [Model Requirements](#model-requirements).
+- **inference_interval** (*Optional*, integer): For a model without internal state. The component keeps the latest
+  input window and runs the model on it every `inference_interval` feature slices, once the window is full. `1`–`255`.
+  Without it, the model runs once per full stride, as a streaming model needs.
+- **task_core** (*Optional*, integer): The CPU core of the inference task: `0` or `1`, or `-1` to let the scheduler
+  choose. Defaults to `-1`. `1` needs a chip with two cores and FreeRTOS in dual-core mode.
+- **ring_buffer_duration** (*Optional*, [time](/guides/configuration-types/#time)): The audio the capture buffer
+  holds, `120ms`–`1s`. Defaults to `120ms`. A longer buffer rides out a long inference of another model.
+- **prefer_internal_ram** (*Optional*, boolean): Place the tensor arena in internal RAM when it fits, for speed. The
+  model data stays in flash. Defaults to `false`.
 - **task_stack_in_psram** (*Optional*, boolean): Allocate the stack of the inference task in PSRAM. Requires the
   [PSRAM](/components/psram/) component. Defaults to `false`. Entries that
   [share an engine](#several-wake-words) have one task, so setting it on one of them applies to all of them.
+  `task_core` and `ring_buffer_duration` also belong to the engine: entries that set them differently do not share
+  one.
 - **tensor_arena_size** (*Optional*, bytes): Arena size, as bytes or a suffixed value such as `26KB`. Defaults to
   the manifest's value, else `100KB`: the size is not estimated for a streaming model. If the model does not load
   with it, one and a half times and then twice the size are tried.
@@ -69,10 +82,13 @@ The `on_result` automation of the other model kinds is not accepted.
 
 ## Model Requirements
 
-The model takes spectrogram features, 40 per slice, and returns one probability:
+The model takes spectrogram features, 40 per slice, and returns the probability of one or more classes:
 
-- one `int8` input of shape `[1, slices, 40]`
-- one `uint8` output of shape `[1, 1]`
+- one `int8` input of shape `[1, slices, 40]`, with 1 to 255 slices
+- one `uint8` or `int8` output of shape `[1, N]`, with a class `output_index`
+
+An `int8` output is read as a probability with the same 1/256 scale, offset by its zero point of -128. A warning is
+logged when the output is not quantized that way, because detection is unreliable then.
 
 The configuration is rejected for a model of another shape or type. The component computes the features with the
 settings Micro Wake Word models are trained with.
@@ -171,15 +187,13 @@ Listening pauses during an OTA update.
 
 ## Differences from Micro Wake Word
 
-`tflite_audio` does not offer:
-
-- voice assistant integration, or wake words that Home Assistant can select
-- a voice activity detection model
-- manifests from a local file or a `git` repository, or models downloaded at run time
-- the `task_core` and `ring_buffer_duration` options
+`tflite_audio` does not offer voice assistant integration, wake words that Home Assistant can select, manifests from
+a local file or a `git` repository, or models downloaded at run time. For a voice activity detection model and the
+other options of Micro Wake Word on top of this component, see [TFLite Wake Word](/components/tflite_wake_word/).
 
 ## See Also
 
 - [TFLite Micro Runtime](/components/tflite_micro_runtime/) - the model loader, tensor arena and C++ API
 - [Micro Wake Word](/components/micro_wake_word/)
+- [TFLite Wake Word](/components/tflite_wake_word/)
 - [Automation](/automations/)

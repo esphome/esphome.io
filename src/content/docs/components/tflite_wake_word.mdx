@@ -1,0 +1,111 @@
+---
+description: "Wake word detection with the options and models of Micro Wake Word, on TFLite Audio and the TFLite Micro Runtime."
+title: "TFLite Wake Word"
+---
+
+The `tflite_wake_word` component detects wake words with the YAML options and the model manifests of
+[Micro Wake Word](/components/micro_wake_word/). It is built on [TFLite Audio](/components/tflite_audio/) and the
+[TFLite Micro Runtime](/components/tflite_micro_runtime/), so wake words, image models and other audio models can run
+in one firmware and share the runtime's lock. It is meant to replace Micro Wake Word later, and has its own name until
+then, so both can be tried side by side.
+
+```yaml
+tflite_wake_word:
+  microphone: mic
+  models:
+    - model: okay_nabu
+    - model: hey_jarvis
+      probability_cutoff: 0.9
+  vad:
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  microphone: mic
+  on_end:
+    - tflite_wake_word.start:
+```
+
+Moving a configuration over from Micro Wake Word means renaming `micro_wake_word:` and its actions to
+`tflite_wake_word`.
+
+## Configuration Variables
+
+The options are those of [Micro Wake Word](/components/micro_wake_word/#configuration-variables), with the same
+defaults:
+
+- **microphone** (*Optional*, [Microphone Source Configuration](/components/microphone/#config-microphone-source)):
+  The microphone settings to use for audio input. It must provide 16 kHz audio, and one channel with 16 bits per
+  sample is used.
+- **models** (*Optional*, list): The wake words. Only the first one is enabled on the first boot; the enabled state of
+  each is then saved to flash, under the same key Micro Wake Word uses for the same `id`. All models must share one
+  feature step size.
+
+  - **model** (*Optional*, string): A model manifest: the name of a model in the official
+    [model repository](https://github.com/esphome/micro-wake-word-models), a `github://` shorthand, an HTTP(S) URL or a
+    local JSON file. Version 1 manifests are converted.
+  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID used by the model actions.
+  - **probability_cutoff** (*Optional*, percentage): The average probability a detection has to exceed.
+  - **sliding_window_size** (*Optional*, integer): The number of outputs that are averaged.
+  - **internal** (*Optional*, boolean): Leave the wake word out of the list of selectable wake words. The enabled
+    state of an internal model is not saved.
+  - **output_index** (*Optional*, integer): The class to detect in a model whose output holds several, `0`–`255`.
+    Defaults to `0`. See [Model Requirements](/components/tflite_audio/#model-requirements).
+  - **inference_interval** (*Optional*, integer): For a model without internal state: run the model on the latest
+    input window every `inference_interval` feature slices, `1`–`255`.
+
+- **vad** (*Optional*, model): A voice activity detection model that has to hear speech for a detection to count. It
+  takes the `model`, `probability_cutoff` and `sliding_window_size` options, and defaults to the official model.
+- **stop_after_detection** (*Optional*, boolean): Stop detection after a wake word. Defaults to `true`. This frees the
+  microphone for a pipeline; start detection again from its `on_end`.
+- **on_wake_word_detected** (*Optional*, [Automation](/automations/)): Actions to run after a detection. The
+  `wake_word` phrase is available as a `std::string`.
+- **task_core** (*Optional*, integer): The CPU core of the inference task, `0` or `1`, or `-1` to let the scheduler
+  choose. Defaults to `-1`.
+- **task_stack_in_psram** (*Optional*, boolean): Allocate the stack of the inference task in PSRAM. Requires the
+  [PSRAM](/components/psram/) component. Defaults to `false`.
+- **ring_buffer_duration** (*Optional*, [time](/guides/configuration-types/#time)): The audio the capture buffer
+  holds, `120ms`–`1s`. Defaults to `120ms`.
+- **prefer_internal_ram** (*Optional*, boolean): Place the tensor arenas in internal RAM when they fit. The model data
+  stays in flash. Defaults to `false`.
+
+## Actions
+
+- `tflite_wake_word.start`: Start detection.
+- `tflite_wake_word.stop`: Stop detection.
+- `tflite_wake_word.enable_model`: Enable the model with the given ID, and save the choice.
+- `tflite_wake_word.disable_model`: Disable the model with the given ID, and save the choice.
+
+## Conditions
+
+- `tflite_wake_word.is_running`: True from `start` until every model has stopped.
+- `tflite_wake_word.model_is_enabled`: True when the model with the given ID is enabled.
+
+## With Voice Assistant
+
+The `micro_wake_word:` option of [Voice Assistant](/components/voice_assistant/) only takes Micro Wake Word, so this
+component starts the pipeline from `on_wake_word_detected`, as in the example above. What goes through that option is
+not available: the wake word list and choices in Home Assistant, `wake_word_audio`, and switching the voice activity
+model off during a conversation.
+
+## How It Works
+
+- One [TFLite Audio](/components/tflite_audio/) engine captures the audio and computes the spectrogram features on its
+  own task. `task_core`, `task_stack_in_psram` and `ring_buffer_duration` apply to it.
+- Each model, and the voice activity model, is a TFLite Audio detector. The engine's task loads a model when it starts
+  listening and frees it when it stops, so a disabled wake word takes no RAM.
+- The manifest's `tensor_arena_size` sets the arena. If the model does not load with it, the detector retries once
+  with twice the size.
+- The voice activity model only gates: it never reports a detection itself. A detection counts when the sliding
+  window's average is above the cutoff and the voice activity model's average is above its own. A detection without
+  voice activity is logged and dropped.
+
+Not implemented: the runtime-model API of Micro Wake Word, which adds models at run time from Home Assistant.
+
+## See Also
+
+- [Micro Wake Word](/components/micro_wake_word/)
+- [TFLite Audio](/components/tflite_audio/)
+- [TFLite Micro Runtime](/components/tflite_micro_runtime/)
+- [Microphone](/components/microphone/)
