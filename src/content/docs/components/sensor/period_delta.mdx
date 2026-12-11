@@ -50,8 +50,9 @@ sensor:
   Only used with `period`. Defaults to the only time source in the configuration.
 - **report** (*Optional*, string): `current` for the change so far in the running period, or `previous` for the
   change over the last completed period. Defaults to `current`.
-- **restore** (*Optional*, boolean): Keep the running total and the last completed period's total in flash, so that
-  they are kept over a restart. Defaults to `true`.
+- **restore** (*Optional*, boolean): Keep the running total and the last completed period's total over a restart.
+  With `interval`, only the last completed period's total is kept, because intervals are measured from boot.
+  Defaults to `true`.
 - All other options from [Sensor](/components/sensor/).
 
 The unit of measurement, icon, accuracy and device class default to those of the source sensor. With
@@ -60,12 +61,15 @@ The unit of measurement, icon, accuracy and device class default to those of the
 ## How Changes Are Counted
 
 - Each rise of the source adds to the running period's total.
-- A drop of more than 10% is taken as the source starting again from zero, as a meter does after a restart, so the
-  source's new value is added to the total.
+- A drop of more than 10% of a positive total is taken as the source starting again from zero, as a meter does after
+  a restart, so the source's new value is added to the total.
 - A smaller drop is taken as noise and is not counted. The rise back to the earlier value is not counted either.
 - With `period`, the period ends at the local time boundary. If the device was off for one or more whole periods,
   the last completed period's total is unknown, and a sensor with `report: previous` reports an unknown value until
-  the next period ends.
+  the next period ends. The source's rise while the device was off is then not counted in any period.
+- After a restart with `period` and `restore`, the sensor reports nothing until the time source has a valid time,
+  so that each change is counted in the period it belongs to.
+- With `interval`, the first period ends one interval after boot.
 
 ## `sensor.period_delta.reset` Action
 
