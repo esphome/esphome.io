@@ -30,10 +30,11 @@ storage:
   held high so that writes are allowed.
 - **hold_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The hold pin of the chip, held high
   so that transfers are not paused.
-- **data_rate** (*Optional*): The SPI clock rate. Defaults to `40MHz` on ESP32, `20MHz` on ESP8266 and RP2040, and
-  `8MHz` on nRF52.
+- **data_rate** (*Optional*): The SPI clock rate. Defaults to `20MHz` on ESP32, ESP8266 and RP2040, and `8MHz` on
+  nRF52.
 - **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [SPI bus](/components/spi/) to use. The
   bus needs both `mosi_pin` and `miso_pin`.
+- **spi_mode** (*Optional*): `MODE0` or `MODE3`, the two modes that NOR flash chips support. Defaults to `MODE0`.
 - All other options from the [SPI device](/components/spi/#generic-spi-device-component).
 - All other options from [Storage](/components/storage/#base-storage-configuration).
 
@@ -75,7 +76,8 @@ storage:
 - A write or erase returns once the chip has started its last page or sector. The next access to the chip waits for
   it to finish.
 - At boot the chip is woken from deep power-down, and at shutdown it is put into deep power-down.
-- The log shows a warning when the chip's block protection bits are set. The chip ignores writes to protected blocks.
+- When the chip's block protection bits are set, the chip ignores writes to protected blocks, so the component uses
+  the chip read-only and shows a warning.
 
 ## See Also
 
