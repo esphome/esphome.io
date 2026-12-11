@@ -4,7 +4,6 @@ title: "M5Stack Unit LCD"
 ---
 
 import Figure from '@components/Figure.astro';
-import m5stackUnitLcdFullImg from './images/m5stack_unit_lcd-full.jpg';
 import APIRef from '@components/APIRef.astro';
 
 The `m5stack_unit_lcd` display platform allows you to use the
@@ -25,10 +24,12 @@ The backlight can be exposed as a dimmable light through the
 > to SPI pins is driven by the [MIPI SPI Display Driver](/components/display/mipi_spi/) instead.
 
 <Figure
-  src={m5stackUnitLcdFullImg}
-  alt=""
+  src="/images/m5stack_unit_lcd.jpg"
+  alt="M5Stack Unit LCD held in a hand, its screen showing a rainbow gradient and the text ESPHome"
   caption="M5Stack Unit LCD driven by ESPHome"
   layout="constrained"
+  width={700}
+  height={560}
 />
 
 Connect the unit's Grove (HY2.0-4P) cable to your board: black to GND, red to 5V, yellow to SDA and white to SCL.
@@ -37,22 +38,13 @@ chosen for the [I²C bus](/components/i2c/).
 
 ```yaml
 # Example configuration entry
-i2c:
-  sda: GPIOXX
-  scl: GPIOXX
-  frequency: 400kHz
-
 display:
   - platform: m5stack_unit_lcd
-    rotation: 90
     lambda: |-
       it.print(0, 0, id(my_font), "Hello World!");
-
-font:
-  - file: "gfonts://Roboto"
-    id: my_font
-    size: 24
 ```
+
+The lambda draws with a [font](/components/font/) that has the ID `my_font`.
 
 > [!TIP]
 > The configuration is rejected unless the I²C bus runs at 50 to 400 kHz. The unit supports speeds up to
@@ -103,7 +95,6 @@ switch:
       - lambda: id(unit_lcd).set_sleep(true);
     turn_off_action:
       - lambda: id(unit_lcd).set_sleep(false);
-
 ```
 
 ## Update Speed and Memory
