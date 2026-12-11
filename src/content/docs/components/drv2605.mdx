@@ -24,15 +24,17 @@ drv2605:
 - **library** (*Optional*, string): The effect library. `LRA` is the only library for an LRA. An ERM can use the
   libraries `A` to `F`, which suit motors of different rated voltages and speeds; see the chip's datasheet.
   Defaults to `LRA` for an LRA, and `A` for an ERM.
-- **rated_voltage** (*Optional*, voltage): The motor's rated voltage, RMS for an LRA. Defaults to the chip's
-  setting at reset.
-- **overdrive_voltage** (*Optional*, voltage): The highest voltage the chip may drive the motor with, for a fast
-  start and stop. Defaults to the chip's setting at reset.
+- **rated_voltage** (*Optional*, voltage): An LRA's rated RMS voltage. Defaults to the chip's setting at reset.
+  Not used for an ERM, which the chip drives at **overdrive_voltage**.
+- **overdrive_voltage** (*Optional*, voltage): For an LRA, the highest peak voltage the chip may drive it with,
+  for a fast start and stop; at most 5.41 V. For an ERM, the average voltage it is driven at. Defaults to the
+  chip's setting at reset.
 - **resonant_frequency** (*Optional*, frequency): An LRA's resonant frequency, which sets the drive time.
-  The chip supports 125 Hz to 300 Hz. Required for an LRA when **rated_voltage** or **overdrive_voltage** is set.
-- **auto_calibrate** (*Optional*, boolean): Calibrate the chip for the motor at boot. The motor vibrates for
+  The chip supports 125 Hz to 300 Hz. Required for an LRA when **rated_voltage** is set.
+- **auto_calibrate** (*Optional*, boolean): Calibrate the chip for an LRA at boot. The motor vibrates for
   up to 1.2 seconds while this runs. An effect or sequence asked for meanwhile plays when it ends; only the last
-  one asked for is kept. Defaults to `true`.
+  one asked for is kept. Defaults to `true` for an LRA and `false` for an ERM, whose drive does not use the
+  calibration.
 - **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the
   chip's EN input. It is turned on at boot and left on; the chip goes to standby between effects.
 - **address** (*Optional*, int): The I2C address. Defaults to `0x5A`.
@@ -42,6 +44,9 @@ drv2605:
 
 The calibration results are logged at the `DEBUG` level when calibration ends, and are shown in the
 configuration log if calibration has ended by then.
+
+The voltages are converted to register values with the DRV2605L's steps. The DRV2605's steps are larger, so on
+that chip the motor is driven up to 3.5 % above the voltages set here.
 
 ## Actions and Conditions
 
@@ -75,7 +80,7 @@ Configuration variables:
 
 ### `drv2605.stop` Action
 
-Stops the effect that is playing.
+Stops the effect that is playing, or drops one waiting for calibration to end.
 
 ```yaml
 on_...:
@@ -85,7 +90,7 @@ on_...:
 
 ### `drv2605.is_playing` Condition
 
-True while an effect plays.
+True while an effect plays, or waits for calibration to end.
 
 ```yaml
 on_...:
