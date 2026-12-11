@@ -55,6 +55,8 @@ The examples below assume `id: cec`.
   Defaults to `false`: only broadcasts and messages for this device's address are seen.
 - **monitor_mode** (*Optional*, boolean): Listen without taking part in the bus: no acknowledge is sent for
   messages addressed to this device, and `hdmi_cec.send` does nothing. Defaults to `false`.
+- **decode_messages** (*Optional*, boolean): Decode bus messages to text in log output. Defaults to `true`.
+  Can be disabled for a system with scarce resources.
 - **on_message** (*Optional*, [Automation](/automations/)): Automations to run for received messages, each
   with optional filters:
   - **source** (*Optional*, int): Only messages from this logical address.
@@ -156,10 +158,14 @@ button:
 Not every TV honours every command; the log shows what was sent and received:
 
 ```text
-[D][hdmi_cec:089]: Sending: 50:44:41
-[D][hdmi_cec:123]: Send frame success in 1 attempt
-[D][hdmi_cec:056]: Received: 05:8F
-[D][hdmi_cec:089]: Sending: 50:90:00
+[D][hdmi_cec:187]: Received: 05:44:43 "TV to AudioSystem: <User Control Pressed>[Mute]"
+[D][hdmi_cec:187]: Received: 05:45 "TV to AudioSystem: <User Control Released>"
+[D][hdmi_cec:313]: Sending: 50:7A:17 "AudioSystem to TV: <Report Audio Status>[Mute=0,Vol=17]"
+[D][hdmi_cec:290]: Send frame not acknowledged on attempt 1
+[D][hdmi_cec:284]: Send frame success in 2 attempts
+[D][hdmi_cec:187]: Received: 05:8F "TV to AudioSystem: <Give Device Power Status>"
+[D][hdmi_cec:313]: Sending: 50:90:00 "AudioSystem to TV: <Report Power Status>[On]"
+[D][hdmi_cec:284]: Send frame success in 1 attempt
 ```
 
 ## Example: Send from Home Assistant
@@ -328,5 +334,5 @@ available under the ESPHome licence.
 - Palakis' [Native HDMI-CEC component](https://github.com/Palakis/esphome-native-hdmi-cec) made it
   self-contained and added the interrupt driven receiver.
 
-This component continues Palakis' code with a transmit queue, retries spread over loop passes, and the
-collision detection the standard asks for.
+This component continues Palakis' code with UART support, a transmit queue, retries spread over loop passes, and bus
+collision detection.
