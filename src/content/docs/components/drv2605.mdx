@@ -31,7 +31,8 @@ drv2605:
 - **resonant_frequency** (*Optional*, frequency): An LRA's resonant frequency, which sets the drive time.
   The chip supports 125 Hz to 300 Hz. Required for an LRA when **rated_voltage** or **overdrive_voltage** is set.
 - **auto_calibrate** (*Optional*, boolean): Calibrate the chip for the motor at boot. The motor vibrates for
-  up to 1.2 seconds while this runs, and effects cannot play until it ends. Defaults to `true`.
+  up to 1.2 seconds while this runs. An effect or sequence asked for meanwhile plays when it ends; only the last
+  one asked for is kept. Defaults to `true`.
 - **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the
   chip's EN input. It is turned on at boot and left on; the chip goes to standby between effects.
 - **address** (*Optional*, int): The I2C address. Defaults to `0x5A`.
@@ -69,7 +70,8 @@ Configuration variables:
   library, 1 to 123. The effect list is in the chip's datasheet.
 - **sequence** (**Exclusive**, list, [templatable](/automations/templates/)): Up to 8 entries, each an effect
   number or a `wait:` of up to 1270 ms, in 10 ms steps. A lambda returns a `std::vector<uint8_t>` in the chip's
-  form: an effect number, or 128 plus the wait in 10 ms steps.
+  form: an effect number, or 128 plus the wait in 10 ms steps. Entries after the 8th are dropped, and a sequence with
+  an effect outside 1 to 123 is not played.
 
 ### `drv2605.stop` Action
 
