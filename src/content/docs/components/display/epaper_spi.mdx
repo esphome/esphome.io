@@ -32,7 +32,7 @@ pins and dimensions specified.
 | Chip name    | Manufacturer | Description                                                                | Link                                                             |
 |--------------|--------------|----------------------------------------------------------------------------|------------------------------------------------------------------|
 | `JD79660`    | Jadard       | B2B, see vendors instead                                                   | [Product page](https://www.tdytech.com/en/)                      |
-| `Spectra-E6` | Eink         |                                                                            | [Product page](https://www.eink.com/brand/detail/Spectra6)       |
+| `Spectra-E6` | Eink         | 6-color e-paper controller, supports window partial refresh via `partial_update()` | [Product page](https://www.eink.com/brand/detail/Spectra6)       |
 | `SSD1677`    | Solomon      |                                                                            | [Product page](https://www.solomon-systech.com/product/ssd1677/) |
 | `SSD1681`    | Solomon      | 200x200 mono, supports partial refresh via `full_update_every`             | [Product page](https://www.solomon-systech.com/product/ssd1681/) |
 | `SSD1683`    | Solomon      |                                                                            | [Product page](https://www.solomon-systech.com/product/ssd1683/) |
@@ -96,7 +96,7 @@ a minimum only the model name need be configured. Other options can be overridde
 | `inkplate6color`                   | Soldered Electronics | Soldered Inkplate 6COLOR: 7-color (black/white/green/blue/red/yellow/orange) e-paper, 600x448.                                                                                                                                                                       | [Product page](https://soldered.com/products/inkplate-6color-e-paper-display)          |
 | `Seeed-ee04-mono-4.26`             | Seeed Studio         | Seeed EE04 board with Waveshare 4.26" mono epaper.                                                                                                                                                                                                                   | [Product page](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE04-p-6560.html) |
 | `Seeed-reTerminal-E1001`           | Seeed Studio         | 7.5" mono e-paper (800x480, UC8179), supports fast and partial refresh via `full_update_every`.                                                                                                                                                                      | [Product page](https://www.seeedstudio.com/reTerminal-E1001-p-6534.html)               |
-| `Seeed-reTerminal-E1002`           | Seeed Studio         |                                                                                                                                                                                                                                                                      | [Product page](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html)               |
+| `Seeed-reTerminal-E1002`           | Seeed Studio         | 7.3" 6-color e-paper (800x480, Spectra-E6), supports [partial window refresh](#partial-window-refresh-spectra-e6) via `partial_update()`.                                                                                                                            | [Product page](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html)               |
 | `Seeed-reTerminal-E1004`           | Seeed Studio         | 13.3" 6-color e-paper (1200x1600, T133A01). Requires PSRAM.                                                                                                                                                                                                          | [Product page](https://www.seeedstudio.com/reTerminal-E1004-p-6692.html)               |
 | `Seeed-reTerminal-Sticky`          | Seeed Studio         | 3.97" mono e-paper (800x480). Works on version 1 (SSD1677) and version 2 (SSD2677), found at setup; see [reTerminal Sticky versions](#reterminal-sticky-versions). Partial refresh via `full_update_every`. Requires PSRAM.                                          | [Product page](https://www.seeedstudio.com/sticky/)                                    |
 | `Seeed-reTerminal-Sticky-gray4`    | Seeed Studio         | The reTerminal Sticky, either version, in four-level grayscale, for antialiased text. Full refresh only unless `monochrome_partial_updates` is set; see [Four-level grayscale](#four-level-grayscale-reterminal-sticky). Requires PSRAM.                             |                                                                                        |
@@ -245,6 +245,50 @@ display:
     full_update_every: 20
     lambda: |-
       it.strftime(0, 0, id(my_font), Color::BLACK, "%H:%M", id(my_time).now());
+```
+
+### Partial Window Refresh (Spectra E6)
+
+The Spectra E6 6-color models (`Spectra-E6`, `7.3in-Spectra-E6`, and `Seeed-reTerminal-E1002`, based on the
+`GDEP073E01` 7.3" panel) do not support `full_update_every` greater than `1`. Instead, they expose a C++
+`partial_update(x, y, width, height)` method on the display object, callable from an automation lambda (not from
+inside the display's own `lambda:`):
+
+- **Behavior**: Re-renders the display `lambda:` as usual, then transfers and refreshes only the specified logical
+  rectangle `(x, y, width, height)`. Coordinates are clipped to the canvas and follow `rotation:` and `transform:`,
+  and the physical X range is widened outward to a multiple of 4 pixels (controller granularity). Returns `true` when
+  accepted.
+- **Preconditions**: Partial updates are rejected (returning `false` with a warning) while the display is busy,
+  before an initial full refresh has completed, or while a full update is pending (for example via
+  [`epaper_spi.full_update_next`](#epaper_spi-full_update_next-action) or after a busy timeout). Normal `update()`
+  calls (via `update_interval` or `component.update`) always perform a full refresh.
+- **Panel notes**: On this panel, a partial window refresh takes roughly as long as a full refresh (~26 s), so the
+  benefit is avoiding the full-screen flash rather than speed. Pixels outside the refreshed window fade or ghost unless
+  refreshed, so schedule a periodic full refresh (or rotate the windows you refresh). Color regions may take several
+  partial refreshes to settle after a full refresh.
+
+```yaml
+# Show a full image at boot (the baseline), then refresh a window periodically.
+esphome:
+  on_boot:
+    then:
+      - component.update: epaper_e1002
+
+display:
+  - platform: epaper_spi
+    id: epaper_e1002
+    model: Seeed-reTerminal-E1002
+    update_interval: never
+    auto_clear_enabled: false
+    lambda: |-
+      it.fill(Color::WHITE);
+      it.rectangle(0, 0, 300, 90, Color::BLACK);
+
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+          id(epaper_e1002).partial_update(0, 0, 300, 90);
 ```
 
 ### Four-Level Grayscale (reTerminal Sticky)
