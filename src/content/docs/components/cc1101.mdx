@@ -43,6 +43,7 @@ cc1101:
   The SPI Chip Select (CSN) pin connected to the module.
 - **gdo0_pin** (*Optional*, [Pin](/guides/configuration-types/#pin)):
   The GDO0 pin. Required when `packet_mode` is enabled, also used for single pin mode switching.
+  Not needed for dual pin wiring.
 
 ### General Settings
 
@@ -368,6 +369,7 @@ wiring schemes.
 ### 1. Dual Pin Wiring (Recommended)
 
 This is the simplest and recommended wiring scheme. It uses separate pins for transmitting and receiving data.
+`gdo0_pin` is not needed for this wiring.
 
 - **GDO0 (Module Pin 3)**: Connect to the MCU pin used by `remote_transmitter`.
 - **GDO2 (Module Pin 8)**: Connect to the MCU pin used by `remote_receiver`.
@@ -487,7 +489,11 @@ communication failure. Check your wiring (MISO/MOSI/CS).
 
 - **Check Pinout**: For all modes, the data line must be connected to GDO0 (Module Pin 3),
   as the CC1101 chip only supports transmission input via the GDO0 pin.
-- **Check Pin Mode**: Ensure `gdo0_pin` is configured for automatic pin mode switching.
+- **Check the Actions**: `remote_transmitter` must call `cc1101.begin_tx` in `on_transmit` and `cc1101.begin_rx`
+  in `on_complete`. Without `begin_tx`, the radio stays in RX mode and sends nothing.
+- **ESP32 with `gdo0_pin`**: Before ESPHome 2027.1.0, setting `gdo0_pin` to the `remote_transmitter` pin on ESP32
+  disconnects the transmit signal from the pin, and the radio sends nothing. On these versions, remove `gdo0_pin`
+  when you use dual pin wiring.
 
 ## See Also
 
