@@ -10,23 +10,18 @@ receives group telegrams over KNXnet/IP routing, which carries them as UDP multi
 The device needs a network connection, such as [WiFi](/components/wifi/) or [Ethernet](/components/ethernet/),
 and works on ESP32, LibreTiny and host.
 
-The component can be used in two directions:
-
-- Entities of the `knx` platform show and control devices that are elsewhere on KNX, for example a temperature
-  sent by a room controller or a channel of a switching actuator.
-- The `expose` list puts entities of this device on KNX, for example a relay or a sensor wired to the ESP.
+Automations receive telegrams with the [`on_telegram` trigger](#on_telegram-trigger) and send them with the
+[`knx.write`](#knxwrite-action), [`knx.respond`](#knxrespond-action) and [`knx.read`](#knxread-action) actions.
 
 ```yaml
 # Example configuration entry
 knx:
   individual_address: 1.0.250
   ip: {}
-
-sensor:
-  - platform: knx
-    name: "Outside Temperature"
-    group_address: 1/2/3
-    dpt: "9.001"
+  on_telegram:
+    - group_address: 1/1/1
+      then:
+        - logger.log: "Telegram on 1/1/1"
 ```
 
 ## Requirements and Limits
@@ -63,20 +58,15 @@ address in the ETS project, for example with the dummy device.
     Defaults to `224.0.23.12`.
   - **port** (*Optional*, int): The UDP port. Defaults to `3671`.
 
-- **expose** (*Optional*, list): Entities of this device to put on KNX. See [Expose](#expose).
 - **on_telegram** (*Optional*, [Automation](/automations/)): An automation to perform when a group telegram is
   received. See [`on_telegram` Trigger](#on_telegram-trigger).
-- **on_scene** (*Optional*, [Automation](/automations/)): An automation to perform when a scene is called.
-  See [Scenes](#scenes).
-- **on_scene_learn** (*Optional*, [Automation](/automations/)): An automation to perform when a scene is to be
-  stored. See [Scenes](#scenes).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
 ## Datapoint Types
 
-A datapoint type (DPT) says how a value is packed into a telegram. Both sides must use the same type; take it from
-the group address in ETS or from the manual of the other device. Write it as a main number (`9`) or with the sub
-number in quotes (`"9.001"`). Without the quotes YAML reads the value as a number and drops trailing zeros, so
+A datapoint type (DPT) says how the value of an action is packed into a telegram. Both sides must use the same type;
+take it from the group address in ETS or from the manual of the other device. Write it as a main number (`9`) or with
+the sub number in quotes (`"9.001"`). Without the quotes YAML reads the value as a number and drops trailing zeros, so
 `5.010` becomes `5.01`, which is rejected.
 
 | DPT | Value | Range |
@@ -94,141 +84,19 @@ number in quotes (`"9.001"`). Without the quotes YAML reads the value as a numbe
 | `12` | 32 bit unsigned | 0 to 4294967295 |
 | `13` | 32 bit signed | -2147483648 to 2147483647 |
 | `14` | 32 bit float | |
-| `17`, `18` | Scene number | 1 to 64 |
 | `20` | 8 bit mode, same as `5` | 0 to 255 |
 
 Apart from `5.001` and `5.003`, the sub number does not change how the value is packed, so `9.001` (temperature)
 and `9.007` (humidity) are both type `9`. A value outside the range is limited to the range when it is sent.
-A received telegram whose length does not fit the configured type is ignored with a warning in the log.
 
-Entity values are 32 bit floats, which hold whole numbers exactly only up to 16777216. Larger values of the types
+Values are 32 bit floats, which hold whole numbers exactly only up to 16777216. Larger values of the types
 `12` and `13`, such as a high energy counter, lose their last digits.
-
-## Sensor
-
-The `knx` sensor platform shows a numeric value that another device sends to a group address.
-
-```yaml
-sensor:
-  - platform: knx
-    name: "Outside Temperature"
-    group_address: 1/2/3
-    dpt: "9.001"
-```
-
-### Configuration Variables
-
-- **group_address** (**Required**, string or list): The group address to listen on. A list makes the sensor
-  follow several addresses.
-- **dpt** (**Required**, string): The [datapoint type](#datapoint-types) of the value.
-- **read_on_boot** (*Optional*, boolean): Ask for the current value with a read request once the network is
-  connected. See [Startup](#startup). Defaults to `false`.
-- **knx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
-- All other options from [Sensor](/components/sensor/#config-sensor).
-
-## Binary Sensor
-
-The `knx` binary sensor platform shows a 1 bit value (DPT 1) that another device sends to a group address,
-for example a window contact.
-
-```yaml
-binary_sensor:
-  - platform: knx
-    name: "Window Contact"
-    group_address: 2/0/4
-```
-
-### Configuration Variables
-
-- **group_address** (**Required**, string or list): The group address to listen on. A list makes the binary sensor
-  follow several addresses.
-- **read_on_boot** (*Optional*, boolean): Ask for the current value with a read request once the network is
-  connected. See [Startup](#startup). Defaults to `false`.
-- **knx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
-- All other options from [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
-
-## Switch
-
-The `knx` switch platform controls a 1 bit value (DPT 1) of another device, for example a channel of a switching
-actuator.
-
-```yaml
-switch:
-  - platform: knx
-    name: "Hall Light"
-    address: 1/1/1
-    state_address: 1/1/2
-```
-
-### Configuration Variables
-
-- **address** (**Required**, string): The group address the on and off commands are sent to.
-- **state_address** (*Optional*, string or list): The group address on which the other device reports its state.
-  With a list, the switch follows all of them. Without this option, the switch takes the new state as soon as a
-  command is sent, and follows commands that other devices send to **address**.
-- **read_on_boot** (*Optional*, boolean): Ask for the current state with a read request once the network is
-  connected. The request goes to the first state address. See [Startup](#startup). Defaults to `false`.
-- **knx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
-- All other options from [Switch](/components/switch/#config-switch).
-
-## Expose
-
-Each entry of `expose` puts one entity of this device on KNX. Its state is sent as a write telegram when it
-changes, and as a response when another device sends a read request to the address. An exposed switch can also be
-turned on and off from KNX.
-
-```yaml
-knx:
-  individual_address: 1.0.250
-  ip: {}
-  expose:
-    - switch_id: relay
-      address: 4/0/1
-      state_address: 4/0/2
-    - sensor_id: room_temperature
-      address: 4/1/1
-      dpt: "9.001"
-    - binary_sensor_id: door_contact
-      address: 4/2/1
-```
-
-### Configuration Variables
-
-Each entry needs exactly one of `switch_id`, `sensor_id` and `binary_sensor_id`.
-
-- **switch_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [switch](/components/switch/) to expose,
-  as DPT 1.
-- **sensor_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [sensor](/components/sensor/) to expose.
-- **binary_sensor_id** (*Optional*, [ID](/guides/configuration-types/#id)): The
-  [binary sensor](/components/binary_sensor/) to expose, as DPT 1.
-- **address** (*Optional*, string): For a sensor or a binary sensor, the group address its state is sent to;
-  required for these. For a switch, the group address on which it takes on and off commands; this may be a list.
-- **state_address** (*Optional*, string): Only for a switch. The group address its state is sent to. It must
-  differ from **address**. A switch needs **address**, **state_address** or both.
-- **dpt** (*Optional*, string): Only for a sensor, where it is required. The
-  [datapoint type](#datapoint-types) the value is sent with.
-- **delta** (*Optional*, float): Only for a sensor. Send a new value only when it differs from the last one sent
-  by at least this much. By default every changed value is sent.
-- **interval** (*Optional*, [Time](/guides/configuration-types/#time)): Also send the state this often, whether
-  it changed or not. For a switch this needs a **state_address**.
-- **send_on_boot** (*Optional*, boolean): Send the state once the network is connected. See [Startup](#startup).
-  With `false`, the state the entity has at boot is not sent; only later changes are. Defaults to `true`.
-
-## Startup
-
-Each time the network connection comes up, at boot and after an outage, the component waits 3 to 4 seconds. This
-gives network switches and routers time to learn that the device joined the multicast group. It then sends:
-
-1. A read request for every entity with `read_on_boot`.
-1. The state of every exposed entity, unless `send_on_boot` is `false`. An entity that has no state yet sends
-   nothing.
 
 ## Actions
 
 ### `knx.write` Action
 
-This action sends a write telegram to a group address. Give either a **value** with its **dpt**, or the raw
-**data**.
+This action sends a value to a group address as a write telegram.
 
 ```yaml
 on_...:
@@ -236,20 +104,13 @@ on_...:
       group_address: 3/1/0
       dpt: "9.001"
       value: 21.5
-  - knx.write:
-      group_address: 3/1/1
-      data: [0x0C, 0x33]
 ```
 
 Configuration variables:
 
 - **group_address** (**Required**, string): The group address to send to.
-- **value** (*Optional*, float, [templatable](/automations/templates/)): The value to send.
-- **dpt** (*Optional*, string): The [datapoint type](#datapoint-types) of **value**; required with it.
-- **data** (*Optional*, list of bytes, [templatable](/automations/templates/)): Up to 14 bytes that are sent as
-  they are.
-- **small_payload** (*Optional*, boolean): Only with **data**. Send one byte of at most `0x3F` in the short form
-  that the types of 6 bits or fewer use, such as DPT 1, 2 and 3. Defaults to `false`.
+- **dpt** (**Required**, string): The [datapoint type](#datapoint-types) of the value.
+- **value** (**Required**, float, [templatable](/automations/templates/)): The value to send.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
 
 ### `knx.respond` Action
@@ -259,8 +120,8 @@ This action sends a response telegram, the answer to a read request. It takes th
 
 ### `knx.read` Action
 
-This action sends a read request to a group address. The answer arrives like any other telegram, at the entities
-and triggers that listen on that address.
+This action sends a read request to a group address. The answer arrives like any other telegram, at the
+triggers that listen on that address.
 
 ```yaml
 on_...:
@@ -297,53 +158,38 @@ These variables are available in [lambdas](/automations/templates/):
 - `group_address` (`uint16_t`): The group address the telegram was sent to.
 - `source` (`uint16_t`): The individual address of the sender.
 - `service` (`knx::Service`): `SERVICE_READ`, `SERVICE_RESPONSE` or `SERVICE_WRITE`.
-- `data` (`std::span<const uint8_t>`): The payload; empty for a read request.
+- `data` (`std::span<const uint8_t>`): The payload; empty for a read request. A value of 6 bits or fewer, such as
+  DPT 1, is one byte.
 
-## Scenes
-
-`on_scene` is performed when another device calls a scene on a group address, and `on_scene_learn` when it asks
-to store the current state as that scene (DPT 18.001).
+This example answers read requests on a group address, so that other devices can ask for a value:
 
 ```yaml
 knx:
   # ...
-  on_scene:
-    - group_address: 0/1/1
-      scene: 3
+  on_telegram:
+    - group_address: 4/1/1
       then:
-        - light.turn_on:
-            id: my_light
-            brightness: 40%
+        - if:
+            condition:
+              lambda: return service == knx::Service::SERVICE_READ;
+            then:
+              - knx.respond:
+                  group_address: 4/1/1
+                  dpt: "9.001"
+                  value: !lambda return id(room_temperature).state;
 ```
-
-Configuration variables:
-
-- **group_address** (**Required**, string or list): The group address or addresses to listen on.
-- **scene** (*Optional*, int): Only run for this scene number, `1` to `64`. By default the automation runs for
-  every scene.
-
-These variables are available in [lambdas](/automations/templates/):
-
-- `scene` (`uint8_t`): The scene number, `1` to `64`.
-- `group_address` (`uint16_t`): The group address the telegram was sent to.
-
-To call a scene on other devices, send its number with [`knx.write`](#knxwrite-action) and `dpt: 17`.
 
 ## Sending Limits
 
 Telegrams are sent with a pause of 20 ms between them, so at most 50 per second, and up to 16 wait in a queue.
-A telegram that does not fit the queue is dropped with a warning in the log. An exposed state is the exception:
-it is sent as soon as the queue has room. When a router reports that it is busy, sending pauses for the time the
-router asks for. Telegrams still waiting when the network connection is lost are discarded with a warning in the
-log; exposed states are sent again when the connection returns.
+A telegram that does not fit the queue is dropped with a warning in the log. When a router reports that it is
+busy, sending pauses for the time the router asks for. Telegrams still waiting when the network connection is lost
+are discarded with a warning in the log.
 
 On ESP32 the component enlarges the receive buffer of the network stack so that bursts of telegrams are not lost.
 On LibreTiny the buffer keeps its default size, and telegrams of a large burst can be missed.
 
 ## See Also
 
-- [Sensor](/components/sensor/)
-- [Binary Sensor](/components/binary_sensor/)
-- [Switch](/components/switch/)
 - [Automations](/automations/)
 - <APIRef text="knx_hub.h" path="knx/knx_hub.h" />
