@@ -1,0 +1,122 @@
+---
+import { siteBanner } from "../siteBanner";
+---
+
+{siteBanner && (
+  <aside class="site-banner print:hidden" aria-label="Site announcement">
+    <a href={siteBanner.href} class="site-banner__link">
+      <svg class="site-banner__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2.5c.7 0 1.3.4 1.7 1l8.6 15c.8 1.3-.2 3-1.7 3H3.4c-1.5 0-2.5-1.7-1.7-3l8.6-15c.4-.6 1-1 1.7-1Zm0 6a1 1 0 0 0-1 1v4.5a1 1 0 1 0 2 0V9.5a1 1 0 0 0-1-1Zm0 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
+      </svg>
+      <span class="site-banner__message">
+        <strong>{siteBanner.title}:</strong>
+        {siteBanner.text && <span class="site-banner__text">{siteBanner.text}</span>}
+      </span>
+      <span class="site-banner__cta">
+        {siteBanner.linkText}
+        <span aria-hidden="true"> →</span>
+      </span>
+    </a>
+  </aside>
+)}
+
+<style>
+  /*
+   * The banner sits above Starlight's fixed header. Folding its height into --sl-nav-height moves everything
+   * positioned from that variable (sidebar, content padding, scroll padding, sticky elements) down with it, so
+   * only the elements that use it as the header's own height need correcting here.
+   */
+  :global(:root:has(.site-banner)) {
+    --esphome-banner-height: 2.5rem;
+    --esphome-header-height: 3.5rem;
+    --sl-nav-height: calc(var(--esphome-header-height) + var(--esphome-banner-height));
+  }
+
+  @media (min-width: 50em) {
+    :global(:root:has(.site-banner)) {
+      --esphome-header-height: 4rem;
+    }
+  }
+
+  @media print {
+    :global(:root:has(.site-banner)) {
+      --esphome-banner-height: 0rem;
+    }
+  }
+
+  :global(:root:has(.site-banner) .header) {
+    inset-block-start: var(--esphome-banner-height);
+    height: var(--esphome-header-height);
+  }
+
+  :global(:root:has(.site-banner) .site-title) {
+    height: calc(var(--esphome-header-height) - 2 * var(--sl-nav-pad-y));
+  }
+
+  :global(:root:has(.site-banner) .sl-menu-button) {
+    top: calc(var(--esphome-banner-height) + (var(--esphome-header-height) - var(--sl-menu-button-size)) / 2);
+  }
+
+  .site-banner {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--sl-z-index-navbar);
+    height: var(--esphome-banner-height);
+    background-color: var(--sl-color-text-accent);
+    color: var(--sl-color-black);
+    font-family: var(--__sl-font);
+    font-size: var(--sl-text-sm);
+  }
+
+  .site-banner__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 100%;
+    padding-inline: var(--sl-nav-pad-x);
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--sl-color-black);
+      outline-offset: -4px;
+    }
+  }
+
+  .site-banner__icon {
+    flex-shrink: 0;
+  }
+
+  .site-banner__message {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .site-banner__text {
+    margin-inline-start: 0.25rem;
+  }
+
+  .site-banner__cta {
+    flex-shrink: 0;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background-color: var(--sl-color-black);
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+    transition: opacity 0.2s ease;
+  }
+
+  .site-banner__link:hover .site-banner__cta {
+    opacity: 0.85;
+  }
+
+  @media (max-width: 40rem) {
+    .site-banner__text {
+      display: none;
+    }
+  }
+</style>
