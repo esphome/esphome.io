@@ -1,0 +1,90 @@
+---
+description: "Instructions for setting up the magnetic variation sensor, from the World Magnetic Model"
+title: "Magnetic Variation"
+---
+import APIRef from '@components/APIRef.astro';
+
+The `magnetic_variation` sensor platform gives the magnetic variation (declination) at a position: the angle from true
+north to magnetic north, in degrees, east positive. A true bearing less the variation is the magnetic bearing.
+
+It is calculated from the [World Magnetic Model](https://www.ncei.noaa.gov/products/world-magnetic-model) 2025
+(WMM2025), from the latitude and longitude of other sensors, such as a [GPS](/components/gps/). The model is valid
+from 2025.0 to 2030.0; a date outside that is taken at the nearer end.
+
+The variation is calculated again only after a significant change:
+
+- the position has moved by `update_distance`;
+- the altitude has changed by 1 km;
+- the date has moved by 30 days.
+
+These changes are checked only when the latitude, longitude or altitude sensor publishes a value. A GPS publishes
+often, so this is not a problem. If the position is published only once, or a filter such as `delta` or `throttle`
+holds back unchanged values, the date and the `time_id` time are not checked again, and the variation can stay at a
+value calculated from the build date.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: magnetic_variation
+    name: Magnetic Variation
+    id: variation
+    latitude: gps_latitude
+    longitude: gps_longitude
+    altitude: gps_altitude
+    time_id: gps_time
+```
+
+## Configuration Variables
+
+- **latitude** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that gives the latitude, in degrees.
+- **longitude** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that gives the longitude, in degrees.
+- **altitude** (*Optional*, [ID](/guides/configuration-types/#id)): The sensor that gives the altitude, in meters. Without
+  it, an altitude of 0 m is used.
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time source](/components/time/) for the date.
+  Without it, or before it has the time, the date the firmware was built is used.
+- **update_distance** (*Optional*, distance): How far the position must move before the variation is calculated again.
+  Defaults to `10km`.
+- All other options from [Sensor](/components/sensor/).
+
+## Magnetic Track With a GPS
+
+The [GPS](/components/gps/) gives the course over the ground from true north. An `offset` filter turns it into a
+magnetic track:
+
+```yaml
+uart:
+  rx_pin: GPIO44
+  baud_rate: 9600
+
+gps:
+  latitude:
+    id: gps_latitude
+  longitude:
+    id: gps_longitude
+  altitude:
+    id: gps_altitude
+  course:
+    name: Magnetic Track
+    filters:
+      - offset: !lambda return -id(variation).state;
+      - lambda: return fmodf(x + 360.0f, 360.0f);
+
+time:
+  - platform: gps
+    id: gps_time
+
+sensor:
+  - platform: magnetic_variation
+    name: Magnetic Variation
+    id: variation
+    latitude: gps_latitude
+    longitude: gps_longitude
+    altitude: gps_altitude
+    time_id: gps_time
+```
+
+## See Also
+
+- [World Magnetic Model](https://www.ncei.noaa.gov/products/world-magnetic-model)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- <APIRef text="magnetic_variation.h" path="magnetic_variation/magnetic_variation.h" />
