@@ -119,7 +119,8 @@ tflite_audio:
     tensor_arena_size: 26KB    # optional: defaults to 100KB for audio
 ```
 
-The model needs an `int8` `[1, slices, 40]` input and a `uint8` `[1, 1]` output. The arena is not estimated for audio:
+The model needs an `int8` `[1, slices, 40]` input and a `uint8` or `int8` `[1, N]` output, which may hold several
+classes. The arena is not estimated for audio:
 the streaming state and resource tensors are not part of the model, so the kind uses `100KB` unless
 `tensor_arena_size` is set. Listening starts with the `tflite_audio.start` action.
 
@@ -457,8 +458,6 @@ The tensor arena is allocated from one heap, chosen for the whole build with the
 `tflite_memory_handler`:
 
 ```yaml
-psram:
-
 tflite_memory_handler:
   arena_location: psram
 ```
