@@ -17,11 +17,26 @@ is only supported on ESP32.
 <Image src="/images/opentherm.png" width={200} height={105} layout="constrained" alt="" />
 
 > [!NOTE]
-> This component acts only as an OpenTherm boiler and not as a thermostat or gateway. It answers the *Status*, *CH
-> setpoint* and *relative modulation level* messages; any other request receives an *unknown data id* response.
+> This component acts only as an OpenTherm boiler and not as a thermostat or gateway. It answers the Data-IDs listed
+> in [Supported messages](#supported-messages); any other request receives an *unknown data id* response.
 
-Since OpenTherm doesn't operate in a standard voltage range, special hardware is required. See
-[OpenTherm](/components/opentherm/) for a list of adapters.
+## Hardware
+
+Since OpenTherm doesn't operate in a standard voltage range, special hardware is required. The two ends of the bus
+are not symmetrical, so the adapter must be made for the boiler side:
+
+- **The boiler powers the bus.** The adapter sources the loop current from its own supply (around 24 V): 5–9 mA
+  when idle, and 17–23 mA to send a high bit. The thermostat signals by holding the line at a low (≤ 8 V) or high
+  (15–18 V) voltage, which the adapter must detect.
+- Thermostat-side adapters, such as the ones listed for the [OpenTherm](/components/opentherm/) component, do not
+  supply the bus and **will not work** with this component.
+
+The component uses the same pin convention as the [OpenTherm](/components/opentherm/) component:
+
+- `out_pin` idles high; driving it low must switch the adapter to the high (17–23 mA) loop current.
+- `in_pin` idles low; it must read high while the thermostat holds the line at its low voltage.
+
+If your adapter works the other way round, set `inverted: true` on the corresponding pin.
 
 ## Hub
 
@@ -38,6 +53,25 @@ opentherm_boiler:
 
 - **out_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin of the OpenTherm hardware bridge
   which is usually labeled `in` on the board.
+
+- **dhw_present** (*Optional*, boolean): Whether the emulated boiler reports a Domestic Hot Water circuit in its
+  configuration (ID 3). Defaults to `false`.
+
+- **member_id** (*Optional*, int): The MemberID code the emulated boiler reports in its configuration (ID 3), from
+  0 to 255. Defaults to `0` (unspecified manufacturer).
+
+- **dhw_setpoint_bounds** (*Optional*): The range, in whole °C, the emulated boiler accepts for the DHW setpoint
+  (ID 48 and ID 56). A thermostat writing a setpoint outside this range receives a *data invalid* response.
+
+  - **min** (*Optional*, int): Lower bound. Defaults to `40`.
+  - **max** (*Optional*, int): Upper bound, also the initial DHW setpoint. Defaults to `60`.
+
+- **max_ch_setpoint_bounds** (*Optional*): The range, in whole °C, the emulated boiler accepts for the maximum CH
+  water setpoint (ID 49 and ID 57). A thermostat writing a value outside this range receives a *data invalid*
+  response.
+
+  - **min** (*Optional*, int): Lower bound. Defaults to `20`.
+  - **max** (*Optional*, int): Upper bound, also the initial maximum CH setpoint. Defaults to `80`.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
@@ -71,13 +105,24 @@ switch:
 
 ## Sensor
 
-- `ch_setpoint`: The CH setpoint temperature received from the thermostat (°C).
+Sensors report the values the thermostat writes to the emulated boiler:
+
+- `ch_setpoint`: The CH water setpoint (ID 1), in °C.
+- `max_modulation_level`: The maximum relative modulation level (ID 14), in %.
+- `dhw_setpoint`: The DHW setpoint (ID 56), in °C.
+- `max_ch_setpoint`: The maximum CH water setpoint (ID 57), in °C.
 
 ```yaml
 sensor:
   - platform: opentherm_boiler
     ch_setpoint:
       name: "Boiler CH setpoint"
+    max_modulation_level:
+      name: "Boiler Max modulation level"
+    dhw_setpoint:
+      name: "Boiler DHW setpoint"
+    max_ch_setpoint:
+      name: "Boiler Max CH setpoint"
 ```
 
 ### Configuration variables
@@ -88,21 +133,19 @@ sensor:
 
 ## Number
 
-Numbers let you configure values reported by the emulated boiler, or simulate a thermostat writing the CH setpoint
-without an OpenTherm bus connected:
+Numbers set the values the emulated boiler reports when the thermostat reads them. Their values are restored after
+a reboot.
 
-- `relative_modulation_level`: Sets the relative modulation level (%) the emulated boiler reports when the
-  thermostat reads it.
-- `ch_setpoint`: Simulates a thermostat writing the CH setpoint (°C), so the `ch_setpoint` sensor above can be
-  exercised without a real OpenTherm thermostat.
+- `relative_modulation_level`: The relative modulation level (ID 17), from 0 to 100 %.
+- `boiler_temperature`: The boiler water temperature (ID 25), from -40 to 127 °C.
 
 ```yaml
 number:
   - platform: opentherm_boiler
     relative_modulation_level:
       name: "Boiler Relative modulation level"
-    ch_setpoint:
-      name: "Boiler CH setpoint (simulated)"
+    boiler_temperature:
+      name: "Boiler Water temperature"
 ```
 
 ### Configuration variables
@@ -111,24 +154,58 @@ number:
 - **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `opentherm_boiler` hub.
 
+## Supported messages
+
+The emulated boiler answers the Data-IDs the OpenTherm specification makes mandatory for a boiler (0, 1, 3, 14, 17
+and 25), plus those thermostats commonly send at start-up. A request in the wrong direction (for example, a write to
+a read-only ID) receives a *data invalid* response.
+
+| ID  | Message                      | Direction  | Response                                                         |
+| --- | ---------------------------- | ---------- | ---------------------------------------------------------------- |
+| 0   | Status                       | Read       | Thermostat flags echoed, boiler flags from the switches          |
+| 1   | CH water setpoint            | Write      | Acknowledged, published on `ch_setpoint`                         |
+| 2   | Thermostat configuration     | Write      | Acknowledged                                                     |
+| 3   | Boiler configuration         | Read       | `dhw_present` flag and `member_id`                               |
+| 14  | Maximum relative modulation  | Write      | Acknowledged, published on `max_modulation_level`                |
+| 17  | Relative modulation level    | Read       | Value of `relative_modulation_level`                             |
+| 25  | Boiler water temperature     | Read       | Value of `boiler_temperature`                                    |
+| 48  | DHW setpoint bounds          | Read       | `dhw_setpoint_bounds`                                            |
+| 49  | Maximum CH setpoint bounds   | Read       | `max_ch_setpoint_bounds`                                         |
+| 56  | DHW setpoint                 | Read/Write | Current value; a write within bounds is published on the sensor  |
+| 57  | Maximum CH water setpoint    | Read/Write | Current value; a write within bounds is published on the sensor  |
+| 124 | Thermostat OpenTherm version | Write      | Acknowledged                                                     |
+| 125 | Boiler OpenTherm version     | Read       | `2.2`                                                            |
+| 126 | Thermostat product version   | Write      | Acknowledged                                                     |
+| 127 | Boiler product version       | Read       | `0` / `0` (not set)                                              |
+
 ## Example
 
 ```yaml
 opentherm_boiler:
   in_pin: GPIOXX
   out_pin: GPIOXX
+  dhw_present: true
+  dhw_setpoint_bounds:
+    min: 35
+    max: 65
 
 sensor:
   - platform: opentherm_boiler
     ch_setpoint:
       name: "Boiler CH setpoint"
+    max_modulation_level:
+      name: "Boiler Max modulation level"
+    dhw_setpoint:
+      name: "Boiler DHW setpoint"
+    max_ch_setpoint:
+      name: "Boiler Max CH setpoint"
 
 number:
   - platform: opentherm_boiler
     relative_modulation_level:
       name: "Boiler Relative modulation level"
-    ch_setpoint:
-      name: "Boiler CH setpoint (simulated)"
+    boiler_temperature:
+      name: "Boiler Water temperature"
 
 switch:
   - platform: opentherm_boiler
