@@ -14,7 +14,7 @@ the ST7789V2 directly. It sends a drawing command set to the unit's firmware ove
 which must be set up separately. The default I²C address is `0x3E`.
 
 Rendering happens in a local RGB565 frame buffer, so all of ESPHome's normal display features are available:
-[fonts](/components/font#display-fonts), [images](/components/image/), pages, graphs and colors. On each update only
+[fonts](/components/font/#display-fonts), [images](/components/image/), pages, graphs and colors. On each update only
 the rows that changed since the previous update are sent to the unit.
 
 The backlight can be exposed as a dimmable light through the
@@ -63,7 +63,7 @@ font:
 
 - **address** (*Optional*, int): Manually specify the [I²C](/components/i2c/) address of the display.
   Defaults to `0x3E`.
-- **i2c_id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID of the
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   [I²C Component](/components/i2c/) if you want to use multiple I²C buses.
 - **brightness** (*Optional*, percentage): The initial backlight brightness. Defaults to `100%`. Overridden by the
   [`m5stack_unit_lcd` light](/components/light/m5stack_unit_lcd/) if one is configured.
@@ -71,20 +71,20 @@ font:
 - **rotation** (*Optional*): Set the rotation of the display. Everything you draw in `lambda:` will be rotated
   by this option. One of `0°` (default), `90°`, `180°`, `270°`. The panel is 135 pixels wide and 240 pixels
   high. Use `90°` or `270°` for a 240x135 landscape canvas.
-- **lambda** (*Optional*, [lambda](/automations/templates#config-lambda)): The lambda to use for rendering the
-  content on the display. See [Display Rendering Engine](/components/display#display-engine) for more information.
-- **update_interval** (*Optional*, [Time](/guides/configuration-types#time)): The interval to re-draw the screen.
+- **lambda** (*Optional*, [lambda](/automations/templates/#config-lambda)): The lambda to use for rendering the
+  content on the display. See [Display Rendering Engine](/components/display/#display-engine) for more information.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to re-draw the screen.
   Defaults to `1s`.
 - **pages** (*Optional*, list): Show pages instead of a single lambda.
-  See [Display Pages](/components/display#display-pages).
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID used for code generation.
-- All other options from [Display Component](/components/display#display-configuration).
+  See [Display Pages](/components/display/#display-pages).
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- All other options from [Display Component](/components/display/#display-configuration).
 
 ## Brightness and Sleep
 
 For a backlight entity in Home Assistant use the [`m5stack_unit_lcd` light](/components/light/m5stack_unit_lcd/).
 The backlight and the panel's sleep state can also be changed from a
-[lambda](/automations/templates#config-lambda). `set_brightness()` takes a value from `0.0` (off) to `1.0`
+[lambda](/automations/templates/#config-lambda). `set_brightness()` takes a value from `0.0` (off) to `1.0`
 (full), and `set_sleep()` takes `true` to put the panel to sleep or `false` to wake it. A brightness set while the
 panel sleeps is applied when it wakes, so the backlight stays off until then. The panel is also put to sleep
 automatically when the device shuts down or enters deep sleep.
@@ -134,6 +134,6 @@ brightness, inversion and sleep settings are sent again and the whole screen is 
 - [Display Component](/components/display/)
 - [M5Stack Unit LCD Backlight](/components/light/m5stack_unit_lcd/)
 - [I²C Bus](/components/i2c/)
-- [Font Renderer](/components/font#display-fonts)
+- [Font Renderer](/components/font/#display-fonts)
 - [M5Stack Unit LCD documentation](https://docs.m5stack.com/en/unit/lcd)
 - <APIRef text="m5stack_unit_lcd.h" path="m5stack_unit_lcd/m5stack_unit_lcd.h" />
