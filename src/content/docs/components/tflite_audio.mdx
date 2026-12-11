@@ -4,7 +4,8 @@ title: "TFLite Audio"
 ---
 
 The `tflite_audio` component listens to a [microphone](/components/microphone/) and detects a wake word with a
-streaming TensorFlow Lite Micro model, on ESP32 with the ESP-IDF framework. It runs the kind of model that
+TensorFlow Lite Micro model, on ESP32 with the ESP-IDF framework: a streaming model, or one without internal state
+that is run on a sliding input window. It runs the kind of model that
 [Micro Wake Word](/components/micro_wake_word/) uses, on top of
 [TFLite Micro Runtime](/components/tflite_micro_runtime/), which it loads in the background.
 
@@ -154,9 +155,9 @@ on_...:
 
 ## Several Wake Words
 
-Add one entry per model. Entries with the same microphone source settings and the same `features_step_size` share one
-engine: the audio is captured and the features are computed once, and one task runs all of their models. Entries that
-differ in either get an engine of their own. There is nothing to configure.
+Add one entry per model. Entries with the same microphone source settings, `features_step_size`, `task_core` and
+`ring_buffer_duration` share one engine: the audio is captured and the features are computed once, and one task runs
+all of their models. Entries that differ in any of them get an engine of their own. There is nothing to configure.
 
 ```yaml
 tflite_audio:

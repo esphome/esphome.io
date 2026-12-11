@@ -1,5 +1,5 @@
 ---
-description: "Wake word detection with the options and models of Micro Wake Word, on TFLite Audio and the TFLite Micro Runtime."
+description: "Wake word detection with the options and models of Micro Wake Word, on TFLite Audio."
 title: "TFLite Wake Word"
 ---
 
@@ -95,8 +95,8 @@ model off during a conversation.
   own task. `task_core`, `task_stack_in_psram` and `ring_buffer_duration` apply to it.
 - Each model, and the voice activity model, is a TFLite Audio detector. The engine's task loads a model when it starts
   listening and frees it when it stops, so a disabled wake word takes no RAM.
-- The manifest's `tensor_arena_size` sets the arena. If the model does not load with it, the detector retries once
-  with twice the size.
+- The manifest's `tensor_arena_size` sets the arena. If the model does not load with it, the detector tries one and a
+  half times and then twice the size.
 - The voice activity model only gates: it never reports a detection itself. A detection counts when the sliding
   window's average is above the cutoff and the voice activity model's average is above its own. A detection without
   voice activity is logged and dropped.
