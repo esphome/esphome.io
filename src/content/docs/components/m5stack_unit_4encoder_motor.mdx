@@ -3,7 +3,6 @@ description: "Instructions for setting up the M5Stack Unit 4EncoderMotor Driver 
 title: "M5Stack Unit 4EncoderMotor Driver"
 ---
 
-import { Image } from 'astro:assets';
 import APIRef from '@components/APIRef.astro';
 import Figure from '@components/Figure.astro';
 
@@ -17,7 +16,6 @@ import Figure from '@components/Figure.astro';
   style="width: 50%"
 />
 
-<Image src="/images/motor.png" width={300} height={300} layout="constrained" alt="" />
 ## Component/Hub
 
 The `m5stack_unit_4encoder_motor` component drives an
@@ -64,8 +62,7 @@ Each motor connects to the unit with a PH2.0 6-pin cable. In order, its pins are
   encoder counts down while the motor turns forward. The unit stores this setting in its own flash and restarts when it
   changes, so ESPHome only writes it when it differs from the stored value. When not set, the stored value is kept.
 - **motor_1**, **motor_2**, **motor_3**, **motor_4** (*Optional*): The motors to configure, one for each port of the
-  unit. An unlisted motor keeps its mode, PID, maximum speed and target stored in the unit, but its `soft_start` flag is
-  cleared because the hub writes the soft-start flags for all four motors at boot.
+  unit. A motor that is not listed keeps the settings stored in the unit, including its soft start setting.
   - **mode** (*Optional*, string): The control mode, `pwm`, `speed` or `position`. Defaults to `pwm`.
   - **soft_start** (*Optional*, boolean): Ramp the output up and down instead of changing it at once. It has no effect
     in `position` mode, where the unit always ramps the output. Defaults to `false`.
