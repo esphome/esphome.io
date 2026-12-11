@@ -11,7 +11,7 @@ The device needs a network connection, such as [WiFi](/components/wifi/) or [Eth
 and works on ESP32, LibreTiny and host.
 
 Automations receive telegrams with the [`on_telegram` trigger](#on_telegram-trigger) and send them with the
-[`knx.write`](#knxwrite-action), [`knx.respond`](#knxrespond-action) and [`knx.read`](#knxread-action) actions.
+[`knx.write`](#knx-write-action), [`knx.respond`](#knx-respond-action) and [`knx.read`](#knx-read-action) actions.
 
 ```yaml
 # Example configuration entry
@@ -116,7 +116,7 @@ Configuration variables:
 ### `knx.respond` Action
 
 This action sends a response telegram, the answer to a read request. It takes the same options as
-[`knx.write`](#knxwrite-action).
+[`knx.write`](#knx-write-action).
 
 ### `knx.read` Action
 
@@ -160,6 +160,10 @@ These variables are available in [lambdas](/automations/templates/):
 - `service` (`knx::Service`): `SERVICE_READ`, `SERVICE_RESPONSE` or `SERVICE_WRITE`.
 - `data` (`std::span<const uint8_t>`): The payload; empty for a read request. A value of 6 bits or fewer, such as
   DPT 1, is one byte.
+
+The variables are only valid while the telegram is handled, so actions that wait, such as `delay` and `wait_until`,
+are not allowed in this automation. To act later, store what you need in a
+[global variable](/components/globals/) and start a [script](/components/script/).
 
 This example answers read requests on a group address, so that other devices can ask for a value:
 
