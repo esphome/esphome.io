@@ -1,0 +1,103 @@
+---
+title: "Template Humidifier"
+description: "Configure a virtual humidifier entity."
+---
+
+The `template` humidifier creates an experimental humidifier entity. Without linked entities, commands update an
+in-memory model only: it does not control hardware or measure humidity, and it does not restore its model state after
+a restart.
+
+```yaml
+humidifier:
+  - platform: template
+    name: "Virtual Humidifier"
+    min_humidity: 30
+    max_humidity: 70
+    humidity_step: 5
+    modes:
+      - Silent
+      - Turbo
+```
+
+## Configuration Variables
+
+- **modes** (*Optional*, list of strings): Available mode names. Names must be non-empty and unique. Defaults to an
+  empty list. A mode command must exactly match a configured name.
+- **power** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of a [switch](/components/switch/) that
+  controls the humidifier's on/off state. Required when any of `current_humidity`, `target_humidity`, `mode`, or
+  `active` is configured.
+- **current_humidity** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of a [sensor](/components/sensor/)
+  that reports the measured humidity.
+- **target_humidity** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of a [number](/components/number/)
+  that controls the target humidity. Required when `power` is configured.
+- **mode** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of a [select](/components/select/) that
+  controls the mode. Required when `power` is configured and `modes` is non-empty.
+- **active** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of a
+  [binary sensor](/components/binary_sensor/) that reports whether the humidifier is actively humidifying.
+- All options from [Humidifier Component](/components/humidifier/#configuration-variables).
+
+The model starts off and inactive, with unknown current and target humidity and an empty mode. The configured modes
+do not select an initial mode. Without linked entities, current humidity and activity must be supplied by code; the
+template platform does not read a sensor or infer activity from the on/off state.
+
+## Linked Entities
+
+Instead of simulating the entity, the template platform can bind it to existing ESPHome entities. Commands are
+forwarded to those entities and their state is mirrored back into the humidifier.
+
+```yaml
+switch:
+  - platform: template
+    id: humidifier_power
+    name: "Humidifier Power"
+    optimistic: true
+
+number:
+  - platform: template
+    id: humidifier_target
+    name: "Target Humidity"
+    min_value: 30
+    max_value: 70
+    step: 5
+    optimistic: true
+
+sensor:
+  - platform: template
+    id: humidifier_current
+    name: "Current Humidity"
+    unit_of_measurement: "%"
+    device_class: humidity
+
+select:
+  - platform: template
+    id: humidifier_mode
+    name: "Humidifier Mode"
+    options:
+      - Silent
+      - Turbo
+    optimistic: true
+
+binary_sensor:
+  - platform: template
+    id: humidifier_active
+    name: "Humidifier Active"
+
+humidifier:
+  - platform: template
+    name: "Bedroom Humidifier"
+    power: humidifier_power
+    current_humidity: humidifier_current
+    target_humidity: humidifier_target
+    mode: humidifier_mode
+    active: humidifier_active
+```
+
+The linked entities must match the humidifier's traits. The target number's minimum, maximum, and step must equal the
+humidifier's range; if the number does not declare them in YAML, set `min_humidity`, `max_humidity`, and
+`humidity_step` explicitly. The select's options must equal `modes`; if the select does not declare its options in
+YAML, or declares them as a mapping, set `modes` explicitly. If the traits do not match, the template platform logs a
+warning and rejects commands until they do.
+
+## See Also
+
+- [Humidifier Component](/components/humidifier/)
