@@ -72,9 +72,11 @@ so the file is never held in RAM. Use `on_load_finished` to redraw the display w
 - **on_load_progress** (*Optional*, [Automation](/automations/)): An automation to perform as an image loads. It
   runs when the load starts, at most every 100 ms while it runs, and with 100% just before `on_load_finished`.
   Two variables are available in [lambdas](/automations/templates/#config-lambda): `progress` (float), the
-  percentage of the file decoded, from 0 to 100, and `bytes_read` (size_t), the bytes of the file decoded so far.
+  percentage of the file read, from 0 to 100, and `bytes_read` (size_t), the bytes of the file read so far. A JPEG
+  file is read a little ahead of the decoder, so `progress` stays below 100 until the image has loaded.
 - **on_error** (*Optional*, [Automation](/automations/)): An automation to perform when an image could not be
-  opened, read or decoded. The reason is written to the log.
+  opened, read or decoded, or when a load is asked for while another image is loading. The reason is written to
+  the log.
 
 ```yaml
 image:
@@ -95,8 +97,8 @@ image:
 
 ### `filesystem.load_image` Action
 
-Load an image from a path, which need not be the configured one. Nothing happens, apart from a warning in
-the log, if an image is already loading.
+Load an image from a path, which need not be the configured one. If an image is already loading, the new load
+is not started and `on_error` runs.
 
 ```yaml
 on_...:
