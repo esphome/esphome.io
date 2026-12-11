@@ -10,27 +10,32 @@ The `m5stack_unit_lcd` light platform exposes the backlight of an
 and switched from Home Assistant or automations.
 
 This platform requires an [`m5stack_unit_lcd` display](/components/display/m5stack_unit_lcd/) to be configured.
-The light's state is sent to the display, so it overrides the display's `brightness` option once the light has
-restored its state at boot.
+The light's state is sent to the display, so it overrides the display's `brightness` option. The light is set up
+before the display and writes its state straight away, so the screen comes up at the light's brightness.
 
 ```yaml
 # Example configuration entry
 light:
   - platform: m5stack_unit_lcd
     name: "Unit LCD Backlight"
-    restore_mode: RESTORE_DEFAULT_ON
+    initial_state:
+      state: ON
+    restore_state: all
 ```
 
 ## Configuration Variables
 
 - **m5stack_unit_lcd_id** (*Optional*, [ID](/guides/configuration-types#id)): The ID of the `m5stack_unit_lcd`
-  display to control. Automatically set when only one `m5stack_unit_lcd` display is configured; required when
-  there is more than one.
+  display to control. Automatically set when only one `m5stack_unit_lcd` display is configured, and required
+  when there is more than one.
+- **write_on_setup** (*Optional*, boolean): Send the light's start-up state to the display during the light's own
+  setup. Defaults to `true` for this platform. With `false`, the panel starts at the display's `brightness` option
+  and changes to the light's state once the main loop starts.
 - All other options from [Light](/components/light#config-light).
 
 > [!TIP]
-> The default `restore_mode` for lights is `ALWAYS_OFF`, which leaves the screen dark after boot until the light is
-> turned on. Set `restore_mode: RESTORE_DEFAULT_ON` (or `ALWAYS_ON`) if the screen should come up lit.
+> Without `initial_state` or `restore_state`, the light starts off at every boot, which leaves the screen dark until
+> the light is turned on. The example above comes up lit on the first boot and restores the last state after that.
 
 ## See Also
 

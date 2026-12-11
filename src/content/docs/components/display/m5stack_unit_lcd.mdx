@@ -10,7 +10,7 @@ import APIRef from '@components/APIRef.astro';
 The `m5stack_unit_lcd` display platform allows you to use the
 [M5Stack Unit LCD](https://docs.m5stack.com/en/unit/lcd) (SKU U120) with ESPHome. The unit is a 1.14" 135x240
 ST7789V2 TFT panel with its own ESP32-PICO microcontroller behind a Grove connector. ESPHome does not talk to
-the ST7789V2 directly; it sends a drawing command set to the unit's firmware over the [I²C bus](/components/i2c/),
+the ST7789V2 directly. It sends a drawing command set to the unit's firmware over the [I²C bus](/components/i2c/),
 which must be set up separately. The default I²C address is `0x3E`.
 
 Rendering happens in a local RGB565 frame buffer, so all of ESPHome's normal display features are available:
@@ -32,7 +32,7 @@ The backlight can be exposed as a dimmable light through the
 />
 
 Connect the unit's Grove (HY2.0-4P) cable to your board: black to GND, red to 5V, yellow to SDA and white to SCL.
-M5Stack boards with a Grove port expose these on a fixed connector; on other boards, wire SDA and SCL to the pins
+M5Stack boards with a Grove port expose these on a fixed connector. On other boards, wire SDA and SCL to the pins
 chosen for the [I²C bus](/components/i2c/).
 
 ```yaml
@@ -55,9 +55,9 @@ font:
 ```
 
 > [!TIP]
-> The unit supports I²C speeds up to 400 kHz, and the configuration is rejected if the bus is set faster than that.
-> The I²C bus defaults to 50 kHz, which makes screen updates roughly eight times slower, so set
-> `frequency: 400kHz` on the bus.
+> The configuration is rejected unless the I²C bus runs at 50 to 400 kHz. The unit supports speeds up to
+> 400 kHz, and on a slower bus each write of pixels would hold up the main loop for too long. The bus defaults to
+> 50 kHz, which makes screen updates roughly eight times slower, so set `frequency: 400kHz` on the bus.
 
 ## Configuration Variables
 
@@ -70,7 +70,7 @@ font:
 - **invert_colors** (*Optional*, boolean): Invert the panel colors. Defaults to `false`.
 - **rotation** (*Optional*): Set the rotation of the display. Everything you draw in `lambda:` will be rotated
   by this option. One of `0°` (default), `90°`, `180°`, `270°`. The panel is 135 pixels wide and 240 pixels
-  high; use `90°` or `270°` for a 240x135 landscape canvas.
+  high. Use `90°` or `270°` for a 240x135 landscape canvas.
 - **lambda** (*Optional*, [lambda](/automations/templates#config-lambda)): The lambda to use for rendering the
   content on the display. See [Display Rendering Engine](/components/display#display-engine) for more information.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types#time)): The interval to re-draw the screen.
@@ -84,9 +84,10 @@ font:
 
 For a backlight entity in Home Assistant use the [`m5stack_unit_lcd` light](/components/light/m5stack_unit_lcd/).
 The backlight and the panel's sleep state can also be changed from a
-[lambda](/automations/templates#config-lambda): `set_brightness()` takes a value from `0.0` (off) to `1.0`
-(full) and `set_sleep()` takes `true` to put the panel to sleep or `false` to wake it. The panel is also put to
-sleep automatically when the device shuts down or enters deep sleep.
+[lambda](/automations/templates#config-lambda). `set_brightness()` takes a value from `0.0` (off) to `1.0`
+(full), and `set_sleep()` takes `true` to put the panel to sleep or `false` to wake it. A brightness set while the
+panel sleeps is applied when it wakes, so the backlight stays off until then. The panel is also put to sleep
+automatically when the device shuts down or enters deep sleep.
 
 ```yaml
 display:
@@ -114,13 +115,13 @@ three and a half seconds at 400 kHz. Avoid redrawing the whole screen every upda
 `update_interval` that suits your content.
 
 > [!WARNING]
-> Do not call `it.test_card()` from a page lambda: ESPHome stops the display's update interval after drawing the
+> Do not call `it.test_card()` from a page lambda. ESPHome stops the display's update interval after drawing the
 > test card, so the display would only refresh again on an explicit `component.update`. Use the
 > `show_test_card` option to check the panel instead.
 
-The driver keeps two 135x240 RGB565 buffers (about 130 KB in total): the frame being drawn and a copy of what the
-panel currently shows. This rules out the ESP8266; an ESP32 or RP2040 has enough RAM, and PSRAM is used when
-available.
+The driver keeps two 135x240 RGB565 buffers (about 130 KB in total), one for the frame being drawn and one with a
+copy of what the panel currently shows. The ESP8266 does not have that much RAM, so the configuration is rejected
+there. An ESP32 or RP2040 has enough, and PSRAM is used when available.
 
 ## Reconnecting
 
