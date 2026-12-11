@@ -89,6 +89,24 @@ esp8266:
   toolchain: platformio
 ```
 
+### Testing a Different Non-OS SDK
+
+If an ESP8266 or ESP8285 stays associated with Wi-Fi but stops passing traffic, you can test the bundled Espressif
+Non-OS SDK 3.0.5 on that device. The native `arduino` toolchain uses SDK 2.2.1+100 (`190703`) by default.
+The [Arduino core docs](https://arduino-esp8266.readthedocs.io/en/stable/ideoptions.html#nonos-sdk-version)
+mark SDK 3.0.5 as experimental.
+
+Add the build flag under the device's existing `esphome` configuration, then rebuild and install the firmware.
+
+```yaml
+esphome:
+  build_flags:
+    - -DPIO_FRAMEWORK_ARDUINO_ESPRESSIF_SDK305
+```
+
+This changes the SDK only for that device and does not change the Wi-Fi configuration. It is not a general fix for
+Wi-Fi dropouts. To return to the default SDK, remove the flag, then rebuild and install the firmware again.
+
 ## GPIO Pin Numbering
 
 Many boards have a pin numbering for the exposed pins that is different from the internally used
