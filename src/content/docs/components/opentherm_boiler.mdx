@@ -60,48 +60,7 @@ opentherm_boiler:
 - **member_id** (*Optional*, int): The MemberID code the emulated boiler reports in its configuration (ID 3), from
   0 to 255. Defaults to `0` (unspecified manufacturer).
 
-- **dhw_setpoint_bounds** (*Optional*): The range, in whole °C, the emulated boiler accepts for the DHW setpoint
-  (ID 48 and ID 56). A thermostat writing a setpoint outside this range receives a *data invalid* response.
-
-  - **min** (*Optional*, int): Lower bound. Defaults to `40`.
-  - **max** (*Optional*, int): Upper bound, also the initial DHW setpoint. Defaults to `60`.
-
-- **max_ch_setpoint_bounds** (*Optional*): The range, in whole °C, the emulated boiler accepts for the maximum CH
-  water setpoint (ID 49 and ID 57). A thermostat writing a value outside this range receives a *data invalid*
-  response.
-
-  - **min** (*Optional*, int): Lower bound. Defaults to `20`.
-  - **max** (*Optional*, int): Upper bound, also the initial maximum CH setpoint. Defaults to `80`.
-
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
-
-## Switch
-
-Switches are available to allow toggling the status flags reported in the boiler's *Status* response:
-
-- `fault`: Fault indication
-- `ch_active`: Central Heating active
-- `dhw_active`: Domestic Hot Water active
-- `flame_active`: Flame on
-
-```yaml
-switch:
-  - platform: opentherm_boiler
-    fault:
-      name: "Boiler Fault"
-    ch_active:
-      name: "Boiler CH active"
-    dhw_active:
-      name: "Boiler DHW active"
-    flame_active:
-      name: "Boiler Flame active"
-```
-
-### Configuration variables
-
-- All options from [Switch](/components/switch/#config-switch).
-- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
-  `opentherm_boiler` hub.
 
 ## Sensor
 
@@ -109,8 +68,6 @@ Sensors report the values the thermostat writes to the emulated boiler:
 
 - `ch_setpoint`: The CH water setpoint (ID 1), in °C.
 - `max_modulation_level`: The maximum relative modulation level (ID 14), in %.
-- `dhw_setpoint`: The DHW setpoint (ID 56), in °C.
-- `max_ch_setpoint`: The maximum CH water setpoint (ID 57), in °C.
 
 ```yaml
 sensor:
@@ -119,10 +76,6 @@ sensor:
       name: "Boiler CH setpoint"
     max_modulation_level:
       name: "Boiler Max modulation level"
-    dhw_setpoint:
-      name: "Boiler DHW setpoint"
-    max_ch_setpoint:
-      name: "Boiler Max CH setpoint"
 ```
 
 ### Configuration variables
@@ -131,28 +84,29 @@ sensor:
 - **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `opentherm_boiler` hub.
 
-## Number
+## Simulated values
 
-Numbers set the values the emulated boiler reports when the thermostat reads them. Their values are restored after
-a reboot.
+The values the emulated boiler reports are set from [lambdas](/automations/templates/#config-lambda) by calling
+methods of the hub:
 
-- `relative_modulation_level`: The relative modulation level (ID 17), from 0 to 100 %.
-- `boiler_temperature`: The boiler water temperature (ID 25), from -40 to 127 °C.
+- `set_fault(bool)`, `set_ch_active(bool)`, `set_dhw_active(bool)`, `set_flame_active(bool)`: The boiler flags
+  reported in the *Status* response (ID 0). Default to `false`.
+- `set_modulation_level(float)`: The relative modulation level (ID 17), in %. Defaults to `0`.
+- `set_boiler_temperature(float)`: The boiler water temperature (ID 25), in °C. Defaults to `0`.
 
 ```yaml
-number:
-  - platform: opentherm_boiler
-    relative_modulation_level:
-      name: "Boiler Relative modulation level"
-    boiler_temperature:
-      name: "Boiler Water temperature"
+opentherm_boiler:
+  id: boiler
+  in_pin: GPIOXX
+  out_pin: GPIOXX
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          id(boiler).set_flame_active(true);
+          id(boiler).set_boiler_temperature(55.0f);
 ```
-
-### Configuration variables
-
-- All options from [Number](/components/number/).
-- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
-  `opentherm_boiler` hub.
 
 ## Supported messages
 
@@ -162,17 +116,13 @@ a read-only ID) receives a *data invalid* response.
 
 | ID  | Message                      | Direction  | Response                                                         |
 | --- | ---------------------------- | ---------- | ---------------------------------------------------------------- |
-| 0   | Status                       | Read       | Thermostat flags echoed, boiler flags from the switches          |
+| 0   | Status                       | Read       | Thermostat flags echoed, boiler flags from `set_fault()` etc.    |
 | 1   | CH water setpoint            | Write      | Acknowledged, published on `ch_setpoint`                         |
 | 2   | Thermostat configuration     | Write      | Acknowledged                                                     |
 | 3   | Boiler configuration         | Read       | `dhw_present` flag and `member_id`                               |
 | 14  | Maximum relative modulation  | Write      | Acknowledged, published on `max_modulation_level`                |
-| 17  | Relative modulation level    | Read       | Value of `relative_modulation_level`                             |
-| 25  | Boiler water temperature     | Read       | Value of `boiler_temperature`                                    |
-| 48  | DHW setpoint bounds          | Read       | `dhw_setpoint_bounds`                                            |
-| 49  | Maximum CH setpoint bounds   | Read       | `max_ch_setpoint_bounds`                                         |
-| 56  | DHW setpoint                 | Read/Write | Current value; a write within bounds is published on the sensor  |
-| 57  | Maximum CH water setpoint    | Read/Write | Current value; a write within bounds is published on the sensor  |
+| 17  | Relative modulation level    | Read       | Value from `set_modulation_level()`                              |
+| 25  | Boiler water temperature     | Read       | Value from `set_boiler_temperature()`                            |
 | 124 | Thermostat OpenTherm version | Write      | Acknowledged                                                     |
 | 125 | Boiler OpenTherm version     | Read       | `2.2`                                                            |
 | 126 | Thermostat product version   | Write      | Acknowledged                                                     |
@@ -185,9 +135,6 @@ opentherm_boiler:
   in_pin: GPIOXX
   out_pin: GPIOXX
   dhw_present: true
-  dhw_setpoint_bounds:
-    min: 35
-    max: 65
 
 sensor:
   - platform: opentherm_boiler
@@ -195,33 +142,9 @@ sensor:
       name: "Boiler CH setpoint"
     max_modulation_level:
       name: "Boiler Max modulation level"
-    dhw_setpoint:
-      name: "Boiler DHW setpoint"
-    max_ch_setpoint:
-      name: "Boiler Max CH setpoint"
-
-number:
-  - platform: opentherm_boiler
-    relative_modulation_level:
-      name: "Boiler Relative modulation level"
-    boiler_temperature:
-      name: "Boiler Water temperature"
-
-switch:
-  - platform: opentherm_boiler
-    fault:
-      name: "Boiler Fault"
-    ch_active:
-      name: "Boiler CH active"
-    dhw_active:
-      name: "Boiler DHW active"
-    flame_active:
-      name: "Boiler Flame active"
 ```
 
 ## See Also
 
 - [OpenTherm](/components/opentherm/)
-- [Switch Component](/components/switch/)
 - [Sensor Component](/components/sensor/)
-- [Number Component](/components/number/)
