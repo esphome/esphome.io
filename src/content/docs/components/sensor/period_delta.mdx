@@ -1,0 +1,89 @@
+---
+description: "Instructions for setting up sensors that report how much a total changed in each period."
+title: "Period Delta Sensor"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `period_delta` sensor platform follows a sensor that reports a running total, such as an energy or water meter,
+and reports how much that total changed in each period. A period can be an hour, day, week, month or year of the
+local calendar, which needs a [time source](/components/time/), or a fixed interval measured from boot, which does not.
+
+The sensor can report the change so far in the running period, which rises with each new value of the source and
+returns to `0` at the start of each period. It can instead report the change over the last completed period, which is
+published once at the end of each period.
+
+```yaml
+# Example configuration entry
+time:
+  - platform: sntp
+    id: sntp_time
+
+sensor:
+  - platform: pulse_meter
+    id: energy_total
+    # ...
+  - platform: period_delta
+    name: "Energy Today"
+    sensor_id: energy_total
+    period: daily
+  - platform: period_delta
+    name: "Energy Last Month"
+    sensor_id: energy_total
+    period: monthly
+    report: previous
+  - platform: period_delta
+    name: "Energy Last 15 Minutes"
+    sensor_id: energy_total
+    interval: 15min
+    report: previous
+```
+
+## Configuration Variables
+
+- **sensor_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the sensor that reports the total.
+- **period** (*Optional*, string): The calendar period. One of `hourly`, `daily`, `weekly`, `monthly` or `yearly`.
+  Weeks start on Monday. Exactly one of `period` and `interval` must be given.
+- **interval** (*Optional*, [Time](/guides/configuration-types/#time)): A fixed period, measured from boot, of at
+  least 1 s. Exactly one of `period` and `interval` must be given.
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The time source that gives the calendar period.
+  Only used with `period`. Defaults to the only time source in the configuration.
+- **report** (*Optional*, string): `current` for the change so far in the running period, or `previous` for the
+  change over the last completed period. Defaults to `current`.
+- **restore** (*Optional*, boolean): Keep the running total and the last completed period's total over a restart.
+  With `interval`, only the last completed period's total is kept, because intervals are measured from boot.
+  Defaults to `true`.
+- All other options from [Sensor](/components/sensor/).
+
+The unit of measurement, icon, accuracy and device class default to those of the source sensor. With
+`report: current` the state class defaults to `total_increasing`; with `report: previous` it has no default.
+
+## How Changes Are Counted
+
+- Each rise of the source adds to the running period's total.
+- A drop of more than 10% of a positive total is taken as the source starting again from zero, as a meter does after
+  a restart, so the source's new value is added to the total.
+- A smaller drop is taken as noise and is not counted. The rise back to the earlier value is not counted either.
+- With `period`, the period ends at the local time boundary. If the device was off for one or more whole periods,
+  the last completed period's total is unknown, and a sensor with `report: previous` reports an unknown value until
+  the next period ends. The source's rise while the device was off is then not counted in any period.
+- After a restart with `period` and `restore`, the sensor reports nothing until the time source has a valid time,
+  so that each change is counted in the period it belongs to.
+- With `interval`, the first period ends one interval after boot.
+
+## `sensor.period_delta.reset` Action
+
+This [action](/automations/actions/#all-actions) sets the running period's total to `0`.
+
+```yaml
+on_...:
+  then:
+    - sensor.period_delta.reset: my_period_delta_sensor
+```
+
+## See Also
+
+- [Total Daily Energy Sensor](/components/sensor/total_daily_energy/)
+- [Integration Sensor](/components/sensor/integration/)
+- [Time](/components/time/)
+- <APIRef text="period_delta_sensor.h" path="period_delta/period_delta_sensor.h" />
