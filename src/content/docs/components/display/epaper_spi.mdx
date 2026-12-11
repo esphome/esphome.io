@@ -259,9 +259,12 @@ inside the display's own `lambda:`):
   and the physical X range is widened outward to a multiple of 4 pixels (controller granularity). Returns `true` when
   accepted.
 - **Preconditions**: Partial updates are rejected (returning `false` with a warning) while the display is busy,
-  before an initial full refresh has completed, or while a full update is pending (for example via
-  [`epaper_spi.full_update_next`](#epaper_spi-full_update_next-action) or after a busy timeout). Normal `update()`
-  calls (via `update_interval` or `component.update`) always perform a full refresh.
+  before an initial full refresh has completed, when the panel's physical width is not a multiple of 4 pixels
+  (relevant to custom `dimensions:` on `Spectra-E6`), or while a full update is pending (for example via
+  [`epaper_spi.full_update_next`](#epaper_spi-full_update_next-action) or after a busy timeout). Calling
+  `full_update_next` (or `request_full_update()`) after `partial_update()` queues an update promotes that pending
+  update to a full refresh, and normal `update()` calls (via `update_interval` or `component.update`) always perform
+  a full refresh.
 - **Panel notes**: On this panel, a partial window refresh takes roughly as long as a full refresh (~26 s), so the
   benefit is avoiding the full-screen flash rather than speed. Pixels outside the refreshed window fade or ghost unless
   refreshed, so schedule a periodic full refresh (or rotate the windows you refresh). Color regions may take several
