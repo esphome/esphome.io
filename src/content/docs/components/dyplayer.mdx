@@ -1,0 +1,357 @@
+---
+description: "Instructions for setting up DY-Player audio modules (DY-SV5W, DY-HV20T and others) in ESPHome."
+title: "DY-Player"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `dyplayer` component allows you to play sound and music with the DY-SV5W, DY-SV8F, DY-SV17F, DY-HV8F and
+DY-HV20T audio modules. Depending on the model the files are stored on an SD card, a USB flash drive or the
+on-board flash memory.
+
+For this component to work you need to have set up a [UART bus](/components/uart/) in your configuration, with a
+`baud_rate` of 9600.
+
+Set the DIP switches of the module to UART mode: `CON3` on, `CON1` and `CON2` off. Connect the `tx_pin` of the
+`uart` bus to the module's `IO1/RX` and the `rx_pin` to the module's `IO0/TX`.
+
+```yaml
+# Example configuration entry
+dyplayer:
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the UART hub.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval at which the play state
+  is queried. Defaults to `1s`. Set to `never` if the `rx_pin` is not connected. `on_finished_playback` is not
+  available then, and the `dyplayer.is_playing` condition only follows the last action: it stays true after playback
+  has ended by itself.
+- **on_finished_playback** (*Optional*, [Automation](/automations/)): An action to be performed when playback
+  ends by itself.
+
+## Play State
+
+The module never sends on its own and does not acknowledge commands. The component therefore queries the play state
+at every `update_interval`; the `dyplayer.is_playing` condition and `on_finished_playback` rely on it. If the module
+does not answer, the component shows a warning.
+
+An action that starts, pauses or stops playback sets the play state at once. The next answer of the module confirms
+or corrects it. After a restart of the ESP the play state is "stopped" until the first answer, even if the module
+kept playing. The module ignores a request to play a file that does not exist: `dyplayer.is_playing` then turns
+false again with the next answer, and `on_finished_playback` runs.
+
+## File Numbers
+
+A file number is the position of the file on the storage device, in the order in which the files were copied. It is
+not taken from the file name. Copy the files one by one to an empty device to get a known order.
+
+## Paths
+
+Write paths as usual, starting with `/`, for example `/MUSIC/00001.MP3`. Folder and file names have up to 8
+characters (letters, digits, `_` and `-`); the extension is `MP3` or `WAV`. Use `*` as the file name to refer to
+the files of a folder, as in `/MUSIC/*.MP3`. Paths are checked when the configuration is validated and are not
+templatable.
+
+## `dyplayer.is_playing` Condition
+
+This condition returns true while a file is being played.
+
+```yaml
+on_...:
+  if:
+    condition:
+      dyplayer.is_playing
+    then:
+      logger.log: "Playback is active!"
+```
+
+## `dyplayer.play` Action
+
+Plays a file by its number.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.play:
+        file: 23
+    # Shorthand
+    - dyplayer.play: 23
+```
+
+Configuration options:
+
+- **file** (**Required**, int, [templatable](/automations/templates/)): The [file number](#file-numbers), from `1`
+  to `65535`.
+
+## `dyplayer.select` Action
+
+Selects a file by its number without playing it. This stops playback. Use `dyplayer.start` to play the selected
+file.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.select: 23
+```
+
+Configuration options:
+
+- **file** (**Required**, int, [templatable](/automations/templates/)): The [file number](#file-numbers), from `1`
+  to `65535`.
+
+## `dyplayer.play_path` Action
+
+Plays a file by its path.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.play_path:
+        device: SD_CARD
+        path: /MUSIC/00001.MP3
+```
+
+Configuration options:
+
+- **device** (**Required**, enum): The storage device. One of `USB`, `SD_CARD` and `FLASH`.
+- **path** (**Required**, string): The [path](#paths) of the file.
+
+## `dyplayer.start` Action
+
+Starts playback of the selected file or resumes paused playback.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.start
+```
+
+## `dyplayer.pause` Action
+
+Pauses playback. It can be resumed with `dyplayer.start`.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.pause
+```
+
+## `dyplayer.stop` Action
+
+Stops playback.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.stop
+```
+
+## `dyplayer.play_next` Action
+
+Plays the next file.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.play_next
+```
+
+## `dyplayer.play_previous` Action
+
+Plays the previous file.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.play_previous
+```
+
+## `dyplayer.previous_folder_first` Action
+
+Plays the first file of the previous folder.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.previous_folder_first
+```
+
+## `dyplayer.previous_folder_last` Action
+
+Plays the last file of the previous folder.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.previous_folder_last
+```
+
+## `dyplayer.interlude_file` Action
+
+Interrupts playback with a file given by its number. When the file has ended, the module continues what it was
+doing before.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.interlude_file:
+        device: SD_CARD
+        file: 2
+```
+
+Configuration options:
+
+- **device** (**Required**, enum): The storage device. One of `USB`, `SD_CARD` and `FLASH`.
+- **file** (**Required**, int, [templatable](/automations/templates/)): The [file number](#file-numbers), from `1`
+  to `65535`.
+
+## `dyplayer.interlude_path` Action
+
+Interrupts playback with a file given by its path. When the file has ended, the module continues what it was doing
+before.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.interlude_path:
+        device: SD_CARD
+        path: /ALERTS/BELL.MP3
+```
+
+Configuration options:
+
+- **device** (**Required**, enum): The storage device. One of `USB`, `SD_CARD` and `FLASH`.
+- **path** (**Required**, string): The [path](#paths) of the file.
+
+## `dyplayer.stop_interlude` Action
+
+Ends the interlude and continues what was interrupted. Without a running interlude it stops playback.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.stop_interlude
+```
+
+## `dyplayer.set_volume` Action
+
+Changes the volume. The module starts with a volume of `20`.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.set_volume:
+        volume: 15
+    # Shorthand
+    - dyplayer.set_volume: 15
+```
+
+Configuration options:
+
+- **volume** (**Required**, int, [templatable](/automations/templates/)): The volume, from `0` to `30`.
+
+## `dyplayer.volume_up` Action
+
+Increases the volume by one step.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.volume_up
+```
+
+## `dyplayer.volume_down` Action
+
+Decreases the volume by one step.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.volume_down
+```
+
+## `dyplayer.set_eq` Action
+
+Changes the equalizer preset.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.set_eq:
+        eq_preset: ROCK
+    # Shorthand
+    - dyplayer.set_eq: ROCK
+```
+
+Configuration options:
+
+- **eq_preset** (**Required**, enum, [templatable](/automations/templates/)): The equalizer preset. One of
+  `NORMAL`, `POP`, `ROCK`, `JAZZ` and `CLASSIC`.
+
+## `dyplayer.set_mode` Action
+
+Changes the play mode.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.set_mode:
+        mode: REPEAT_ONE
+    # Shorthand
+    - dyplayer.set_mode: REPEAT_ONE
+```
+
+Configuration options:
+
+- **mode** (**Required**, enum, [templatable](/automations/templates/)): The play mode. One of:
+
+  - `REPEAT`: Play all files, then start over.
+  - `REPEAT_ONE`: Repeat the current file.
+  - `ONE_OFF`: Play the current file and stop. This is the mode after power on.
+  - `RANDOM`: Play all files in random order.
+  - `REPEAT_FOLDER`: Play the files of the current folder, then start over.
+  - `RANDOM_FOLDER`: Play the files of the current folder in random order.
+  - `SEQUENCE_FOLDER`: Play the files of the current folder and stop.
+  - `SEQUENCE`: Play all files and stop.
+
+## `dyplayer.set_repeat_count` Action
+
+Sets the number of repetitions in the repeat modes.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.set_repeat_count: 3
+```
+
+Configuration options:
+
+- **count** (**Required**, int, [templatable](/automations/templates/)): The number of repetitions, from `1` to
+  `65535`.
+
+## `dyplayer.set_device` Action
+
+Changes the storage device in use. This stops playback.
+
+```yaml
+on_...:
+  then:
+    - dyplayer.set_device: SD_CARD
+```
+
+Configuration options:
+
+- **device** (**Required**, enum): The storage device. One of `USB`, `SD_CARD` and `FLASH`.
+
+## All Actions
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the DY-Player if you have
+  multiple components.
+
+## See Also
+
+- [UART Bus](/components/uart/)
+- [DF-Player mini](/components/dfplayer/)
+- <APIRef text="dyplayer.h" path="dyplayer/dyplayer.h" />
