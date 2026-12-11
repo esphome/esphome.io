@@ -17,6 +17,11 @@ The variation is calculated again only after a significant change:
 - the altitude has changed by 1 km;
 - the date has moved by 30 days.
 
+These changes are checked only when the latitude, longitude or altitude sensor publishes a value. A GPS publishes
+often, so this is not a problem. If the position is published only once, or a filter such as `delta` or `throttle`
+holds back unchanged values, the date and the `time_id` time are not checked again, and the variation can stay at a
+value calculated from the build date.
+
 ```yaml
 # Example configuration entry
 sensor:
