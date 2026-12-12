@@ -1,0 +1,222 @@
+---
+description: "Instructions for setting up a Beca or Moes BHT-002 thermostat."
+title: "Beca BHT-002 Thermostat"
+---
+import APIRef from '@components/APIRef.astro';
+import Figure from '@components/Figure.astro';
+
+<Figure
+  src="/images/beca_bht002.jpg"
+  alt="Moes BHT-002 thermostat in schedule mode"
+  caption="Moes BHT-002-GBLW thermostat"
+  layout="constrained"
+  width={600}
+  height={538}
+/>
+
+The `beca_bht002` climate platform integrates the Beca / Moes **BHT-002** family of Wi-Fi thermostats.
+These thermostats have a Tuya MCU that controls the heating, the display and the buttons, and a separate
+Wi-Fi module that runs ESPHome: a TYWE3S with an ESP8266 in older units, a Beken module (WB3S or CB3S,
+BK72xx) in newer ones.
+
+Known members of the family, all with the same MCU protocol:
+
+- BHT-002-GALW, BHT-002-GBLW, BHT-002-GCLW
+- BHT-3000-GALW, BHT-3000-GBLW, BHT-3000-GCLW, also sold as BTH-3000L-ABLW, BTH-3000L-GBLW, BTH-3000L-GCLW
+- BHT-6000-GALW, BHT-6000-GBLW, BHT-6000-GCLW
+
+Tested on a BHT-002-GBLW with the TYWE3S module (ESP8266) and reported working on a BHT-3000 with the CB3S
+module (BK7231N).
+
+The suffix describes the relay wiring only: **GA** drives a water heating valve with two relays, **GB**
+switches an electric floor heating directly, and **GC** has a dry contact for a gas or water boiler. Only the
+Wi-Fi versions, with the `W` at the end of the suffix, have a module to run ESPHome on; the offline and
+ZigBee (`-GALZBW`) versions do not. The BAC-002 / BAC-1000 with cooling and fan modes uses other datapoints
+and is not supported by this platform.
+
+The platform uses the [Tuya MCU component](/components/tuya/) for the serial connection and adds what
+the plain [Tuya climate](/components/climate/tuya/) cannot do for this thermostat:
+
+- The thermostat's **weekly schedule** as a climate mode (`auto`), with the target temperature of the
+  active schedule period, which the MCU itself does not report.
+- Editing the schedule from Home Assistant through [text](#schedule-text-entities),
+  [number](#schedule-temperature-entities) and [time](#schedule-start-time-entities) entities.
+- The heating/idle **action** derived from the temperatures and the thermostat's deadzone, because the
+  MCU does not report the state of its relay.
+- Optionally ending a manual override when the next schedule period starts.
+
+The platform needs the [Tuya MCU component](/components/tuya/), which needs a [UART bus](/components/uart/),
+and a [time source](/components/time/) for the schedule. Give the same time source to the `tuya` component
+and to this platform's `time_id`, so the thermostat's clock and the schedule lookup agree.
+
+```yaml
+# Example configuration entry
+climate:
+  - platform: beca_bht002
+    name: Thermostat
+```
+
+## Configuration Variables
+
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The time source used to find the
+  active schedule period. Without it the thermostat still works, but in `auto` mode the target temperature
+  and the heating action are unknown, because the MCU does not report them.
+- **deadzone** (*Optional*, float): The deadzone (hysteresis) set in the thermostat's own system settings,
+  option code `2` on the BHT-002, whole degrees from 1 to 5 °C with a factory value of 1 °C. Used to derive
+  the heating/idle action. Accepts 0.5 to 5 °C. Defaults to `1°C`. The MCU does not report its relay, so after a
+  reboot of the ESP alone the action starts as `idle` until the room temperature leaves the deadzone; use
+  `heating_state_pin` when the action must be exact at all times.
+- **eco_temperature** (*Optional*, float): The temperature the thermostat holds in eco mode. The MCU does
+  not report it; newer units let you change it with option code `B`, the factory value is 20 °C. Defaults to
+  `20°C`.
+- **temperature_multiplier** (*Optional*, float): Size of one temperature step reported by the MCU, `0.5`
+  or `1.0`. Defaults to `0.5`.
+- **switch_back_to_schedule** (*Optional*, boolean): End a manual override (`heat` mode) and return to
+  the schedule when the next schedule period starts. Needs `time_id`. Defaults to `false`.
+  A [switch](#switch) can change this at runtime.
+- **heating_state_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): A GPIO wired
+  to the relay drive of the thermostat, a hardware modification. When set, the action comes from this pin
+  instead of the deadzone calculation. Recommended with a floor sensor in `AL` mode, where the thermostat
+  also stops the relay at the floor temperature limit, which the calculation cannot see.
+- **schedule_datapoint** (*Optional*, int): The Tuya datapoint carrying the 54-byte weekly schedule, for units
+  that report it on another datapoint.
+  Defaults to `101`.
+- All other options from [Climate](/components/climate/#config-climate).
+
+## Modes and Presets
+
+- `off`: the thermostat is switched off.
+- `heat`: manual target temperature.
+- `auto`: the thermostat follows its weekly schedule. Changing the target temperature switches to `heat`,
+  because the thermostat only takes a target temperature in manual mode.
+- Preset `eco`: the thermostat's eco mode with its eco temperature.
+
+Target temperatures go from 5 to 35 °C, the thermostat's factory range (option codes `5` and `6`).
+
+The schedule has three day types: workdays (days 1 to 5), Saturday (day 6) and Sunday (day 7), each with
+six periods. The thermostat gets the weekday from the time the Tuya component sends it, so `time_id` on the
+`tuya` component should point at the same time source.
+
+## Schedule Text Entities
+
+```yaml
+text:
+  - platform: beca_bht002
+    workdays:
+      name: Workday schedule
+    saturday:
+      name: Saturday schedule
+    sunday:
+      name: Sunday schedule
+```
+
+Each entity shows the six periods of one day type as `start time` and `temperature` pairs, for example
+`06:00 20.0, 08:00 15.0, 11:30 15.0, 13:30 15.0, 17:00 22.0, 22:00 15.0`, the factory schedule. Writing a new
+value sends the complete schedule to the MCU. A value must have exactly six periods in time order with temperatures in
+whole temperature steps; `08:00=15` and `08:00 15` are both accepted. A last period starting at `00:00`
+counts as the end of the day. Home Assistant checks the shape of the text before sending it, and a value
+the thermostat refuses is replaced by the current schedule again.
+
+- **beca_bht002_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `beca_bht002`
+  climate. Only needed when more than one is configured.
+- **workdays** (*Optional*, [Text](/components/text/#config-text)): Schedule for days 1 to 5.
+- **saturday** (*Optional*, [Text](/components/text/#config-text)): Schedule for day 6.
+- **sunday** (*Optional*, [Text](/components/text/#config-text)): Schedule for day 7.
+
+## Schedule Temperature Entities
+
+For editing with a number field instead of text, each period can expose its temperature as a `number`
+entity. The position in the list is the period, so the first entry is period 1. A day type may list fewer
+than six periods.
+
+```yaml
+number:
+  - platform: beca_bht002
+    workdays:
+      - name: Workday period 1 temperature
+      - name: Workday period 2 temperature
+    saturday:
+      - name: Saturday period 1 temperature
+```
+
+A temperature that is not a whole temperature step is refused and the entity shows the current schedule
+again. Every accepted change sends the complete schedule to the MCU; the entities update when the MCU
+confirms it, which takes a moment.
+
+- **beca_bht002_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `beca_bht002`
+  climate. Only needed when more than one is configured.
+- **workdays**, **saturday**, **sunday** (*Optional*, list): Up to six entries, one per period, with all
+  options from [Number](/components/number/#config-number). The range is 5 to 35 °C, the thermostat's
+  factory range, in steps of `temperature_multiplier`.
+
+## Schedule Start Time Entities
+
+Each period can also expose its start as a `datetime` entity of type `time`, for editing with a time
+picker. The position in the list is the period, as for the number entities.
+
+```yaml
+datetime:
+  - platform: beca_bht002
+    workdays:
+      - name: Workday period 1 start
+      - name: Workday period 2 start
+    sunday:
+      - name: Sunday period 1 start
+```
+
+A period's start must stay between the starts of its neighbours; a value outside that window is refused
+and the entity shows the current schedule again. Every accepted change sends the complete schedule to the
+MCU; the entities update when the MCU confirms it, which takes a moment.
+
+- **beca_bht002_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `beca_bht002`
+  climate. Only needed when more than one is configured.
+- **workdays**, **saturday**, **sunday** (*Optional*, list): Up to six entries, one per period, with all
+  options from [Datetime](/components/datetime/#config-datetime).
+
+## Switch
+
+```yaml
+switch:
+  - platform: beca_bht002
+    switch_back_to_schedule:
+      name: Switch back to schedule
+```
+
+- **beca_bht002_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `beca_bht002`
+  climate. Only needed when more than one is configured.
+- **switch_back_to_schedule** (**Required**, [Switch](/components/switch/#config-switch)): Runtime control of
+  the option of the same name; the climate needs `time_id`. By default (`restore_mode: DISABLED`) the switch
+  starts with the value of the climate's `switch_back_to_schedule` option after every boot. Set another
+  `restore_mode`, for example `RESTORE_DEFAULT_OFF`, to remember changes across reboots instead. All options
+  from [Switch](/components/switch/#config-switch) except `inverted`.
+
+## Companion Entities
+
+The key lock and the floor temperature sensor are plain Tuya datapoints:
+
+```yaml
+switch:
+  - platform: tuya
+    name: Lock
+    switch_datapoint: 6
+
+sensor:
+  - platform: tuya
+    name: Floor temperature
+    sensor_datapoint: 102
+    filters:
+      - multiply: 0.5
+```
+
+What the floor temperature shows depends on the thermostat's sensor setting, option code `4`: with `In`
+it is 0 or the last value measured, with `OU` the thermostat uses the floor sensor as room temperature and
+both read the same, and only `AL` (room sensor for control, floor sensor as a limit) gives two real values.
+
+## See Also
+
+- [Tuya MCU](/components/tuya/)
+- [Tuya Climate](/components/climate/tuya/)
+- [Climate Component](/components/climate/)
+- [WThermostatBeca](https://github.com/fashberg/WThermostatBeca), the open firmware whose protocol notes and
+  manuals this platform is based on
+- <APIRef text="beca_bht002_climate.h" path="beca_bht002/beca_bht002_climate.h" />
