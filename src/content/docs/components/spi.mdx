@@ -109,11 +109,40 @@ ESP8266 has a more limited selection of pins that can be used; check the datashe
 
 Quad and octal modes requires a hardware interface, so `software` and `any` are not permitted values.
 
-nRF52 boards have one hardware controller, `spi` (also `spi2`, Zephyr's SPIM2 peripheral), selected like on the
-other platforms with `interface: any`, `hardware` or `spi2`. A second `spi:` instance that asks for `hardware`,
-`spi` or `spi2` fails validation; one that leaves `interface` at `any` silently gets the software implementation,
-as does a bus whose pins are on a GPIO expander. Set `interface: hardware` on the bus that needs the speed so a
-fallback is reported instead of happening quietly.
+### nRF52 Interfaces
+
+The nRF52840 has two hardware controllers: `spi` (also `spi2`, Zephyr's SPIM2 peripheral) and `spi3` (SPIM3). The
+nRF52832 has only `spi2`. `spi2` runs at up to 8 MHz, and `spi3` at up to 32 MHz. With `interface: any` or
+`hardware`, the first bus gets `spi2` and a second bus gets `spi3`. Set `interface: spi3` on the bus that needs the
+higher rate, or `interface: software` on a bus that must not use a hardware controller.
+
+A bus that asks for a controller that is not free fails validation. A bus that leaves `interface` at `any` gets the
+software implementation when no controller is free, as does a bus whose pins are on a GPIO expander. Set
+`interface: hardware` on the bus that needs the speed, so that a fallback is reported instead of happening quietly.
+
+The pins of `spi3` are set to high drive, which SPIM3 needs at 16 and 32 MHz.
+
+A device on `spi3` can set `rx_delay`, the delay before each bit on MISO is read. The right value depends on the
+device and its `data_rate`, so it is an option of the device, not of the bus. At 32 MHz, a device can return data too
+late for the default `rx_delay` of `2`, so that each byte read is shifted by one bit. Set `rx_delay` to `1` in that
+case. A Seeed MeshTracker-X1 reading its flash chip at 32 MHz needs `rx_delay: 1`.
+
+```yaml
+# Example configuration entry for a 32 MHz device on the nRF52840
+spi:
+  - id: flash_spi
+    interface: spi3
+    clk_pin: P0.19
+    mosi_pin: P0.21
+    miso_pin: P0.22
+
+spi_device:
+  - id: flash_device
+    spi_id: flash_spi
+    cs_pin: P0.20
+    data_rate: 32MHz
+    rx_delay: 1
+```
 
 ## Generic SPI device component
 
@@ -168,6 +197,10 @@ spi_device:
   PSRAM bandwidth to avoid data loss. ESPHome logs an error if ESP-IDF reports a transmit underflow. See the
   [ESP-IDF SPI Master documentation][idf-spi] for details.
 
+- **rx_delay** (*Optional*, int): For a device on the nRF52840 `spi3` interface only. The delay before each bit on
+  MISO is read, in periods of the 64 MHz clock (15.625 ns each), from `0` to `7`. The default is `2`. Every component
+  that is an SPI device accepts this option. See [nRF52 interfaces](#nrf52-interfaces).
+
 - **interface** (*Optional*): Controls which hardware or software SPI implementation should be used.
 
 ## Data rates
@@ -180,13 +213,14 @@ be achieved by division from the SPI clock source. Clock source frequencies are:
 | ESP32    | 80MHz        |
 | ESP8266  | 40MHz        |
 | RP2040   | 62.5MHz      |
-| nRF52    | 8MHz         |
+| nRF52    | 8MHz, or 32MHz on `spi3` |
 
 The requested rate must be able to be generated from the clock source with integer division, with a 5% error allowed.
 
-The nRF52 hardware controller is the exception: its SPIM2 peripheral only offers 125kHz, 250kHz, 500kHz, 1MHz, 2MHz,
-4MHz and 8MHz, so a `data_rate` on a hardware bus must be within 5% of one of those steps (`800kHz`, for example, is
-rejected, and anything below 125kHz is too). A software bus on nRF52 accepts any rate.
+The nRF52 hardware controllers are the exception: they only offer 125kHz, 250kHz, 500kHz, 1MHz, 2MHz, 4MHz and
+8MHz, and `spi3` also offers 16MHz and 32MHz. A `data_rate` on a hardware bus must be within 5% of one of the steps of
+its controller (`800kHz`, for example, is rejected, and anything below 125kHz is too). A software bus on nRF52
+accepts any rate up to 8MHz.
 
 ## SPI modes
 
