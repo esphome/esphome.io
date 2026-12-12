@@ -256,8 +256,9 @@ switch:
   [Switch](/components/switch/), except `restore_mode`, `restore_state` and `initial_state`. Defaults to the `config`
   entity category.
 - **eq_mode** (*Optional*): ON runs every raw biquad. OFF turns off the raw biquads with `always_on: false`. Requires
-  `raw_biquads` on the amplifier. All options from [Switch](/components/switch/), except `restore_mode`,
-  `restore_state` and `initial_state`. Defaults to the `config` entity category.
+  `raw_biquads` on the amplifier. If every raw biquad keeps the default `always_on: true`, the switch does not change
+  any filter and a warning is issued when compiling. All options from [Switch](/components/switch/), except
+  `restore_mode`, `restore_state` and `initial_state`. Defaults to the `config` entity category.
 
 At every boot both switches start ON, and the switch restore options have no effect, so `restore_mode`, `restore_state`
 and `initial_state` are not supported and fail validation. The activate switch shows whether the amplifier is active,
@@ -323,7 +324,8 @@ speaker:
 
 ### Raw Biquads From the TI Tuning Software
 
-A `-4dB` cut at 63 Hz on both speakers and a boost of about `+3dB` at 630 Hz on the left speaker only:
+A `-4dB` cut at 63 Hz on both speakers and a boost of about `+3dB` at 630 Hz on the left speaker only. The
+[EQ mode switch](#switch) turns the cut off and on; the boost stays on:
 
 ```yaml
 audio_dac:
@@ -333,6 +335,7 @@ audio_dac:
     dsp_filters:
       raw_biquads:
         - coefficients: [0.99980853, -1.99894535, 0.99915382, 1.99894535, -0.99896235]
+          always_on: false
         - coefficients: [1.00563275, -1.97418004, 0.97022009, 1.97418004, -0.97585284]
           channel: left
 ```
