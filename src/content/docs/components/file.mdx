@@ -40,9 +40,10 @@ file:
 ## Log File
 
 With the `logger` option, every log line at or below a level is added to the file, with the time in front. Color codes
-are left out, and text that the log marks as secret is written as `[redacted]`. The file stays open, and what was
-written is stored on the media once a second, and when the device restarts. Missing directories in the path are
-created. The [logger](/components/logger/) component must be configured too.
+are left out, and text that the log marks as secret is written as `[redacted]`. Lines are collected in a 512 byte
+buffer and written to the file, then stored on the media, every `sync_interval`, when the buffer is full, and when the
+device restarts. Missing directories in the path are created. The [logger](/components/logger/) component must be
+configured too.
 
 ```yaml
 file:
@@ -62,6 +63,10 @@ file:
 - **max_size** (*Optional*, [size](/components/storage/#sizes)): When the file reaches this size, it is renamed to the
   same path with `.1` added, replacing an older one, and a new file is started. So the two files take up to about twice
   this size. From `1KB` to just under `2GB`. Defaults to no limit.
+- **sync_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the collected lines are written
+  to the file and stored on the media. At least `1s`. Defaults to `10s`. Lines collected since the last write are lost
+  if power fails. On flash media, each write after a sync can erase a block, so a longer interval means less wear and
+  less time spent writing.
 
 Lines logged before the file is set up at boot are not written. With
 `boot_log_buffer_size` set on the [logger](/components/logger/), the
