@@ -49,9 +49,9 @@ espnow:
   ESP32-C5, this needs `band_mode: 2.4GHZ`.
 - **data_rate** (*Optional*, string): The rate of the frames this device sends, for every peer including the broadcast
   address. One of `1mbps` (802.11b, the ESP-NOW default), `lr_500kbps` or `lr_250kbps`. The LR rates need
-  `long_range: true` on this device and on every device that should receive the frames. If not set, the ESP-IDF
-  default of 1 Mbit/s is used. Only on ESP32; not available on the ESP32-P4. With `wifi:` on the ESP32-C5, this needs
-  `band_mode: 2.4GHZ`.
+  `long_range: true` on this device and on every device that should receive the frames, so they are only available on
+  the variants listed under `long_range`. If not set, the ESP-IDF default of 1 Mbit/s is used. Only on ESP32; not
+  available on the ESP32-P4. With `wifi:` on the ESP32-C5, this needs `band_mode: 2.4GHZ`.
 
 Automations:
 - **on_receive** (*Optional*, [Automation](/automations)): An automation to perform when a directed (non-broadcast) packet is
@@ -331,9 +331,9 @@ over unicast and broadcast.
 Espressif Long Range is a proprietary mode of the ESP32 Wi-Fi radio. It uses the same 2.4 GHz channel as regular
 ESP-NOW, but sends at 500 or 250 kbit/s instead of the 1 Mbit/s that ESP-NOW uses by default. According to the
 [ESP-IDF Wi-Fi guide][idf-lr], the receiver sensitivity is about 4 dB better than with 802.11b, which in theory
-gives two to two and a half times the range. Only ESP32 devices with `long_range: true` can receive LR frames; other
-devices, including ESP8266 and phones or access points, do not see them at all. A device with `long_range: true` still
-receives regular frames too.
+gives two to two and a half times the range. Only devices with `long_range: true` can receive LR frames. All others do
+not see them at all, including phones, access points, the ESP8266 and ESP32 variants without LR support. A device with
+`long_range: true` still receives regular frames too.
 
 [idf-lr]: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi-driver/overview.html#long-range-lr
 
