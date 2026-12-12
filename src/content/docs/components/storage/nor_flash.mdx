@@ -1,0 +1,122 @@
+---
+description: "Instructions for setting up a serial NOR flash chip on an SPI bus as a storage device in ESPHome."
+title: "NOR Flash (SPI)"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `nor_flash` storage platform provides a [storage device](/components/storage/) on a serial NOR flash chip
+connected to an [SPI bus](/components/spi/), such as a W25Q, GD25Q or MX25L chip. A
+[filesystem](/components/filesystem/), such as [LittleFS](/components/filesystem/littlefs/), stores files on it.
+
+The component reads the chip's JEDEC ID at boot and takes the size from it, so no chip settings are needed. Each
+block is one 4 KiB sector, the smallest unit that the chip erases. Only the first 16 MiB of a larger chip is used.
+
+The component uses single-line SPI commands, so it works on a hardware or a software bus. A chip with quad SPI pins
+works too: connect its IO0 pin to MOSI and its IO1 pin to MISO, and hold IO2 (WP) and IO3 (HOLD) high, for example
+with `wp_pin` and `hold_pin`.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: nor_flash
+    cs_pin: GPIOXX
+```
+
+## Configuration Variables
+
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The chip select pin of the chip.
+- **wp_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The write protect pin of the chip,
+  held high so that writes are allowed.
+- **hold_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The hold pin of the chip, held high
+  so that transfers are not paused.
+- **data_rate** (*Optional*): The SPI clock rate. Defaults to `20MHz` on ESP32, ESP8266 and RP2040, and `8MHz` on
+  nRF52.
+- **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [SPI bus](/components/spi/) to use. The
+  bus needs both `mosi_pin` and `miso_pin`.
+- **spi_mode** (*Optional*): `MODE0` or `MODE3`, the two modes that NOR flash chips support. Defaults to `MODE0`.
+- **partitions** (*Optional*, list): Parts of the chip to use as storage devices of their own. See
+  [Partitions](#partitions).
+- All other options from the [SPI device](/components/spi/#generic-spi-device-component).
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+## Partitions
+
+A partition is a range of the chip that works as a storage device of its own, with its own ID, so that two
+filesystems can share one chip, or part of the chip can be left for other uses. The partitions are set only in the
+configuration; nothing about them is stored on the chip, so changing them later makes the data in the changed
+partitions unreadable.
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the partition, which a filesystem uses as
+  its `storage_id`.
+- **offset** (*Optional*): Where the partition starts on the chip, such as `0` or `4MB`. A multiple of 4096 bytes.
+  Defaults to the end of the partition before it, or `0` for the first.
+- **size** (*Optional*): The size of the partition, such as `64KB`. A multiple of 4096 bytes. Only the last partition
+  can leave it out, and it then runs to the end of the chip.
+
+List the partitions in the order of their offsets; they must not overlap. A partition that does not fit in the chip
+found at boot has no media and logs an error. Use either the chip's own ID or its partitions, not both, since the chip's
+ID covers the whole chip.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: nor_flash
+    cs_pin: GPIOXX
+    partitions:
+      - id: log_storage
+        size: 4MB
+      - id: data_storage
+
+filesystem:
+  - platform: littlefs
+    storage_id: log_storage
+```
+
+## nRF52
+
+On nRF52 the component turns off Zephyr's own QSPI flash driver. Some board definitions, such as the Adafruit
+ItsyBitsy nRF52840, have a QSPI flash chip whose driver takes the QSPI pins at boot, even when no chip answers.
+
+The `spi3` interface of the nRF52840 runs at up to 32 MHz; see [SPI Bus](/components/spi/).
+
+```yaml
+# Example configuration entry for the flash chip of a Seeed MeshTracker-X1
+power_supply:
+  - id: flash_power
+    pin: P0.15
+    enable_on_boot: true
+
+spi:
+  - id: flash_spi
+    interface: spi3
+    clk_pin: P0.19
+    mosi_pin: P0.21
+    miso_pin: P0.22
+
+storage:
+  - platform: nor_flash
+    id: flash
+    spi_id: flash_spi
+    cs_pin: P0.20
+    wp_pin: P0.23
+    hold_pin: P1.00
+    data_rate: 32MHz
+    rx_delay: 1
+```
+
+## Notes
+
+- The component fails at boot when no chip answers, or when the JEDEC ID gives no plausible size.
+- A write or erase returns once the chip has started its last page or sector. The next access to the chip waits for
+  it to finish.
+- At boot the chip is woken from deep power-down, and at shutdown it is put into deep power-down.
+- When the chip's block protection bits are set, the chip ignores writes to protected blocks, so the component uses
+  the chip read-only and shows a warning.
+
+## See Also
+
+- [Storage Components](/components/storage/)
+- [Filesystem Component](/components/filesystem/)
+- [SPI Bus](/components/spi/)
+- <APIRef text="nor_flash.h" path="nor_flash/nor_flash.h" />
