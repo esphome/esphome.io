@@ -327,11 +327,13 @@ over unicast and broadcast.
 
 ## Long Range
 Espressif Long Range is a proprietary mode of the ESP32 Wi-Fi radio. It uses the same 2.4 GHz channel as regular
-ESP-NOW, but sends at 500 or 250 kbit/s instead of the 1 Mbit/s that ESP-NOW uses by default. According to
-[Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi-driver/overview.html#long-range-lr), the
-receiver sensitivity is about 4 dB better than with 802.11b, which in theory gives two to two and a half times the
-range. Only ESP32 devices with `long_range: true` can receive LR frames; other devices, including ESP8266 and phones or
-access points, do not see them at all. A device with `long_range: true` still receives regular frames too.
+ESP-NOW, but sends at 500 or 250 kbit/s instead of the 1 Mbit/s that ESP-NOW uses by default. According to the
+[ESP-IDF Wi-Fi guide][idf-lr], the receiver sensitivity is about 4 dB better than with 802.11b, which in theory
+gives two to two and a half times the range. Only ESP32 devices with `long_range: true` can receive LR frames; other
+devices, including ESP8266 and phones or access points, do not see them at all. A device with `long_range: true` still
+receives regular frames too.
+
+[idf-lr]: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi-driver/overview.html#long-range-lr
 
 A receiver only needs `long_range: true`. A sender additionally sets `data_rate` to an LR rate; without it, it keeps
 sending at 1 Mbit/s.
@@ -341,20 +343,22 @@ enabling it does not interrupt a connection attempt. The connection to the acces
 modes. If the radio rejects the combination with LR, the station falls back to 802.11b/g/n and a warning is logged. LR
 only exists on 2.4 GHz, so a dual-band device has to be connected to a 2.4 GHz access point.
 
-A typical setup is a remote control that sends to a receiver at the edge of its range. On the sender:
+A typical setup is a remote control that sends to a receiver at the edge of its range. On the sender, without `wifi:`:
 
 ```yaml
 espnow:
+  channel: 1
   long_range: true
   data_rate: lr_500kbps
   peers:
     - 11:22:33:44:55:66
 ```
 
-On the receiver:
+On the receiver, with the same channel:
 
 ```yaml
 espnow:
+  channel: 1
   long_range: true
 ```
 
