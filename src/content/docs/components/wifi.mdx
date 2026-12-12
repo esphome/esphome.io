@@ -495,6 +495,8 @@ wifi:
 
 On the ESP32-C5, you can change the WiFi band from Home Assistant without reflashing the device.
 The select requires `band_mode` under `wifi:` to be set to `AUTO` or omitted.
+You can use a [fallback access point](#access-point-mode). The select is unavailable in AP-only configurations
+and with `ap_mode: always_on` or `ap_mode: wisp`.
 
 ```yaml
 select:
@@ -508,6 +510,8 @@ select:
 
 Changing the mode disconnects WiFi. The select updates once the device reconnects in the new mode.
 If it cannot reconnect within 30 seconds, it restores the previous mode and tries again.
+The device waits for any ongoing OTA update to finish before restoring the previous mode.
+Restoring `Auto` may reconnect the device on a different band or to a different access point.
 
 The device must be connected to WiFi. It ignores changes while roaming, running its own access point,
 or installing an OTA update.
