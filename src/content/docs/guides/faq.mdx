@@ -60,6 +60,25 @@ most new development happens. Based on the current state of hardware support wit
   Espressif that the ESP8266 depends on has no WPA3 support, and ESPHome cannot add it. As more routers switch to
   WPA3-only networks, ESP8266 devices will no longer be able to connect.
 
+<details>
+<summary>Why can't ESPHome switch the ESP8266 to an SDK that has WPA3?</summary>
+
+Espressif's [ESP8266 RTOS SDK](https://github.com/espressif/ESP8266_RTOS_SDK) added WPA3 in version 3.4, but it is not a
+way forward for ESPHome:
+
+- **A different software base.** ESPHome on the ESP8266 is built on the Arduino core, which uses Espressif's older
+  NONOS SDK, and that SDK has no WPA3. Moving to the RTOS SDK means porting the whole ESP8266 platform to a different
+  framework, and every existing device would switch to new low-level code.
+- **Little real-world use.** Most ESP8266 projects stayed on the Arduino core, so the RTOS SDK never got wide use. Its
+  bugs have not been found and fixed the way the NONOS SDK's have, and there has been no new release since version 3.4
+  in April 2021.
+- **Bugs ESPHome cannot fix.** The WiFi software in both SDKs is a closed-source library from Espressif. ESPHome can
+  change its own code, but it cannot fix a fault inside that library.
+
+That effort is better spent on the ESP32 variants, which support WPA3 and are actively developed by Espressif.
+
+</details>
+
 ### LibreTiny (BK72xx, RTL87xx, LN882x)
 
 If you have an off-the-shelf smart home device with a Beken, Realtek, or Lightning Semi chip,
