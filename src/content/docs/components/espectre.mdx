@@ -169,12 +169,12 @@ espectre:
 
 If you have several access points, set the `bssid` of the one with the strongest signal in the WiFi
 [`networks`](/components/wifi/#connecting-to-multiple-networks) entry. A signal between -40 and -70 dBm works well.
+Pinning a `bssid` can leave the device offline if that access point is unavailable or uses a different band.
 
-On ESP32-C5, the SDK follows the WiFi component's `band_mode`. Start with 2.4 GHz, because detection on 5 GHz has
-not been characterized. The SDK uses a 20 MHz channel width.
-
-To test both bands from Home Assistant, add the [WiFi Band Mode Select](/components/wifi/#wifi-band-mode-select).
-Pinning a single `bssid` can prevent the device from connecting on the other band.
+On the ESP32-C5, the SDK uses the configured WiFi `band_mode` at startup and a 20 MHz channel width.
+To test both bands from Home Assistant, leave `wifi.band_mode` at its default (`AUTO`) and add the
+[WiFi Band Mode Select](/components/wifi/#wifi-band-mode-select).
+Select `2.4 GHz` first because detection on 5 GHz has not been characterized.
 
 ### Wi-Fi Settings
 
