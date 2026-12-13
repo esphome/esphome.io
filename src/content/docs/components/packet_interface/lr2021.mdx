@@ -47,9 +47,9 @@ A send that becomes several radio packets, such as a large packet split by a
 each packet in turn, and other components do not run meanwhile. Validation warns when this can take more than 4
 seconds; use a smaller `max_packet_size` or `max_queue_length`, or faster radio settings.
 
-The radio waits at most 4 seconds for a packet to be sent, so the largest packet must take less, with a margin. At
-125 kHz this needs a `max_packet_size` of 157 or less at spreading factor 11, and 75 or less at 12; a larger one is
-rejected, with the largest that fits.
+The packet interface allows at most 4 seconds for the radio to send a packet, so the largest packet must take less, with
+a margin. At 125 kHz this needs a `max_packet_size` of 157 or less at spreading factor 11, and 75 or less at 12; a
+larger one is rejected, with the largest that fits.
 
 With a [reliability layer](/components/packet_interface/#reliability), the `timeout` must allow for the largest packet
 that any device on the channel can send, and an acknowledgement. Without a `timeout`, the link works one out for that
