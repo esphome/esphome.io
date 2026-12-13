@@ -5,7 +5,7 @@ title: "Magnetic Variation"
 import APIRef from '@components/APIRef.astro';
 
 The `magnetic_variation` sensor platform gives the magnetic variation (declination) at a position: the angle from true
-north to magnetic north, in degrees, east positive. A true bearing less the variation is the magnetic bearing.
+north to magnetic north, in degrees, east positive. A true bearing minus the variation is the magnetic bearing.
 
 It is calculated from the [World Magnetic Model](https://www.ncei.noaa.gov/products/world-magnetic-model) 2025
 (WMM2025), from the latitude and longitude of other sensors, such as a [GPS](/components/gps/). The model is valid
@@ -38,8 +38,8 @@ sensor:
 
 - **latitude** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that gives the latitude, in degrees.
 - **longitude** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that gives the longitude, in degrees.
-- **altitude** (*Optional*, [ID](/guides/configuration-types/#id)): The sensor that gives the altitude, in meters. Without
-  it, an altitude of 0 m is used.
+- **altitude** (*Optional*, [ID](/guides/configuration-types/#id)): The sensor that gives the altitude, in meters.
+  Without it, an altitude of 0 m is used.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time source](/components/time/) for the date.
   Without it, or before it has the time, the date the firmware was built is used.
 - **update_distance** (*Optional*, distance): How far the position must move before the variation is calculated again.
@@ -53,7 +53,7 @@ magnetic track:
 
 ```yaml
 uart:
-  rx_pin: GPIO44
+  rx_pin: GPIOXX
   baud_rate: 9600
 
 gps:
