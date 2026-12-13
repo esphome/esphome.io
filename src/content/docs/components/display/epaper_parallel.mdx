@@ -146,6 +146,9 @@ as the pixel data, so the board needs no other component for the panel.
   keeps it on between updates and turns every register output off before [deep sleep](/components/deep_sleep/).
 - The battery voltage is on `GPIO14` through a 1:2 divider: read it with an [ADC sensor](/components/sensor/adc/)
   with `attenuation: 12db` and a `multiply: 2` filter. A user button is on `GPIO21`.
+- Each line starts with the register writes that pulse LE, so it takes 328 pixel clocks instead of 260, and each frame
+  about 26% longer than on the LilyGo T5 S3 Pro at the same `pclk_frequency`. A full update takes about 0.45 s at the
+  default `20MHz`.
 - The configuration register strobe is on `GPIO0`, which is also the BOOT button, so ESPHome warns about it as a
   strapping pin.
 
