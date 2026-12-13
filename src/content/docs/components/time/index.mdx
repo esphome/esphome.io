@@ -315,6 +315,25 @@ with the current time representation of that format option.
 | `%X`          | **Time** representation                                                                                                                                                            | 16:31:42                 |
 | `%%`          | A literal `%` character                                                                                                                                                            | %                        |
 
+### C library time functions
+
+ESPHome does not set the `TZ` environment variable. Instead, `::localtime()`, `::localtime_r()` and `::mktime()` in
+lambdas use the `timezone:` configured on a time component, so they work in local time like `.now()`. `::mktime()`
+takes local fields and returns the UTC timestamp:
+
+```cpp
+time_t now = id(sntp_time).utcnow().timestamp;
+struct tm *t = ::localtime(&now);
+t->tm_hour = 0;
+t->tm_min = 0;
+t->tm_sec = 0;
+t->tm_isdst = -1;                 // let mktime() pick the offset for midnight
+time_t midnight = ::mktime(t);    // local midnight as a UTC timestamp
+```
+
+Calling `setenv("TZ", ...)` or `tzset()` has no effect on these functions, and `%Z` in `::strftime()` does not show
+the configured zone; use the `ESPTime` methods above where possible.
+
 ## See Also
 
 - <APIRef text="real_time_clock.h" path="time/real_time_clock.h" />
