@@ -315,11 +315,11 @@ with the current time representation of that format option.
 | `%X`          | **Time** representation                                                                                                                                                            | 16:31:42                 |
 | `%%`          | A literal `%` character                                                                                                                                                            | %                        |
 
-### C library time functions
+### C Library Time Functions
 
 `ESPTime` (`.now()`, `.utcnow()` and the fields above) is the recommended way to work with time in lambdas. For code
-that already uses the C library, `::localtime()`, `::localtime_r()` and `::mktime()` are wrappers around the same
-time zone code, so they follow the `timezone:` configured on a time component. For example, local midnight with
+that already uses the C library, `::localtime()`, `::localtime_r()` and `::mktime()` on microcontrollers are wrappers
+around the same time zone code, so they follow the `timezone:` configured on a time component. For example, local midnight with
 `ESPTime`:
 
 ```cpp
@@ -342,8 +342,10 @@ t->tm_isdst = -1;               // let mktime() pick the offset for midnight
 time_t midnight = ::mktime(t);  // local midnight as a UTC timestamp
 ```
 
-ESPHome does not use the `TZ` environment variable, so `setenv("TZ", ...)` and `tzset()` have no effect on these
-functions, and `%Z` in `::strftime()` does not show the configured zone.
+On microcontrollers ESPHome does not use the `TZ` environment variable, so `setenv("TZ", ...)` and `tzset()` have
+no effect on these functions, and `%Z` and `%z` in `::strftime()` do not show the configured zone. On the
+[host platform](/components/host/) these functions are the system's own, and ESPHome sets `TZ` from `timezone:` for
+them.
 
 ## See Also
 
