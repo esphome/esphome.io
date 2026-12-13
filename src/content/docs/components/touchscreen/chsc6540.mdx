@@ -6,7 +6,7 @@ title: "CHSC6540 Touch Screen Controller"
 import APIRef from '@components/APIRef.astro';
 
 The `chsc6540` touchscreen platform allows using touch screen controllers based on the CHSC6540 chip with ESPHome.
-The [I²C](/components/i2c) is required to be set up in your configuration for this touchscreen to work.
+The [I²C](/components/i2c/) is required to be set up in your configuration for this touchscreen to work.
 
 This controller is used on VIEWE ESP32-S3 display boards, such as the 3.5" ST7796 320×480 board. It is not compatible
 with the [chsc6x](/components/touchscreen/chsc6x/) platform: the CHSC6540 reports its point count and 12-bit
@@ -20,10 +20,9 @@ touchscreen:
   - platform: chsc6540
     id: my_touchscreen
     display: my_display
-    interrupt_pin: GPIO4
 ```
 
-### Configuration variables
+### Configuration Variables
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually set the ID of this touchscreen.
 - **address** (*Optional*, int): The I²C address of the controller. Defaults to `0x2E`.
@@ -34,29 +33,13 @@ touchscreen:
   no `interrupt_pin` is set. Defaults to `50ms`.
 - All other options from [Touchscreen](/components/touchscreen/#config-touchscreen).
 
-### Sample config for the VIEWE 3.5" ESP32-S3 board
+## VIEWE 3.5" ESP32-S3 Board
+
+On this board the touch controller uses fixed pins: SDA `GPIO1`, SCL `GPIO3`, interrupt `GPIO4`, and reset `GPIO2`.
+Set up the [I²C](/components/i2c/) bus on SDA and SCL, and the ST7796 panel with the
+[MIPI SPI](/components/display/mipi_spi/) display platform. The touchscreen entry is then:
 
 ```yaml
-i2c:
-  sda: GPIO1
-  scl: GPIO3
-
-spi:
-  clk_pin: GPIO40
-  mosi_pin: GPIO45
-
-display:
-  - platform: mipi_spi
-    model: ST7796
-    id: my_display
-    dimensions:
-      width: 320
-      height: 480
-    cs_pin: GPIO42
-    dc_pin: GPIO41
-    reset_pin: GPIO39
-    # ... remaining display options for your board
-
 touchscreen:
   - platform: chsc6540
     id: my_touchscreen
@@ -66,6 +49,7 @@ touchscreen:
       mode:
         input: true
         pullup: true
+    reset_pin: GPIO2
 ```
 
 ## See Also
