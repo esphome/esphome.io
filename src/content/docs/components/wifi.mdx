@@ -227,8 +227,8 @@ wifi:
   Defaults to `false`, which saves about 6 KB of flash.
 
 - **band_mode** (*Optional*, string): Only on `esp32-c5`. Controls which WiFi frequency band the device uses.
-  Possible values are `AUTO` (use both 2.4 GHz and 5 GHz), `2.4GHZ` (2.4 GHz only), and `5GHZ` (5 GHz only).
-  If not specified, it defaults to `AUTO`.
+  Possible values are `AUTO` (allow either band), `2.4GHZ` (2.4 GHz only), and `5GHZ` (5 GHz only).
+  Defaults to `AUTO`. To change the mode at runtime, add a [WiFi Band Mode Select](#wifi-band-mode-select).
 
 - **phy_mode** (*Optional*, string): Only on `esp8266`. Pins the radio to a specific 802.11 PHY mode.
   Possible values are `AUTO`, `11B`, `11G`, and `11N`. Defaults to `AUTO`, which leaves the SDK at
@@ -490,6 +490,28 @@ wifi:
   # ...
   power_save_mode: none
 ```
+
+## WiFi Band Mode Select
+
+On the ESP32-C5, you can change the WiFi band from Home Assistant without reflashing the device.
+Configure a WiFi network or enable WiFi provisioning to use the select.
+Omit `band_mode` under `wifi:` or set it to `AUTO`.
+
+```yaml
+select:
+  - platform: wifi
+    band_mode:
+      name: "WiFi Band Mode"
+```
+
+- **band_mode** (**Required**, [Select](/components/select/#base-select-configuration)): Choose `Auto`, `2.4 GHz`,
+  or `5 GHz`. In `Auto`, the device can connect on either band.
+
+ESPHome publishes the selected mode before restarting WiFi. This restart can interrupt an OTA update.
+If WiFi is disabled, the device applies the selected mode the next time you enable WiFi.
+
+The device keeps the selected mode even if it cannot reconnect. The WiFi `reboot_timeout` setting still applies.
+The select returns to `Auto` on reboot.
 
 <span id="wifi-min_auth_mode"></span>
 
