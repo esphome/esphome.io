@@ -63,10 +63,10 @@ movement. It cannot tell whether a person who stays still is in the room.
   between them. `distinct` only needs different timestamps. Applies to every traffic source. See
   [Reading the Diagnostics](#reading-the-diagnostics) for when to use `distinct`.
 - **motion_on_hits** (*Optional*, int): How many detector evaluations in a row must be above the threshold to
-  report motion. Range 1 to 20. Defaults to `4`, about 1 second at the default `evaluation_interval`. Raise it if
+  report motion. Range 1 to 255. Defaults to `4`, about 1 second at the default `evaluation_interval`. Raise it if
   short bursts trigger motion. Lower it if motion is reported too late.
 - **motion_off_hits** (*Optional*, int): How many detector evaluations in a row must be below the threshold to
-  clear motion. Range 1 to 20. Defaults to `3`.
+  clear motion. Range 1 to 255. Defaults to `3`.
 
 You can also change `motion_on_hits` and `motion_off_hits` at runtime with the [numbers](#numbers), and
 `traffic_generator_target_mac` with the [text](#text).
@@ -350,9 +350,9 @@ number:
   Automatically selected when omitted.
 - **threshold** (*Optional*): The movement score above which an evaluation counts toward motion. Range 0 to 1,
   step 0.01. As with the [movement score](#movement-score), each algorithm has its own scale.
-- **motion_on_hits** (*Optional*): Runtime value of [`motion_on_hits`](#configuration-variables). Range 1 to 20.
+- **motion_on_hits** (*Optional*): Runtime value of [`motion_on_hits`](#configuration-variables). Range 1 to 255.
 - **motion_off_hits** (*Optional*): Runtime value of [`motion_off_hits`](#configuration-variables).
-  Range 1 to 20.
+  Range 1 to 255.
 
 Each number supports all options from [Number](/components/number/).
 
