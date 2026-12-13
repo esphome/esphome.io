@@ -63,19 +63,20 @@ most new development happens. Based on the current state of hardware support wit
 <details>
 <summary>Why can't ESPHome switch the ESP8266 to an SDK that has WPA3?</summary>
 
-Espressif's [ESP8266 RTOS SDK](https://github.com/espressif/ESP8266_RTOS_SDK) added WPA3 in version 3.4, but it is not a
-way forward for ESPHome:
+Espressif's [ESP8266 RTOS SDK](https://github.com/espressif/ESP8266_RTOS_SDK) added WPA3 in version 3.4. Switching to it
+would get WPA3, but it would leave ESP8266 devices worse off overall:
 
-- **A different software base.** ESPHome on the ESP8266 is built on the Arduino core, which uses Espressif's older
-  NONOS SDK, and that SDK has no WPA3. Moving to the RTOS SDK means porting the whole ESP8266 platform to a different
-  framework, and every existing device would switch to new low-level code.
-- **Little real-world use.** Most ESP8266 projects stayed on the Arduino core, so the RTOS SDK never got wide use. Its
-  bugs have not been found and fixed the way the NONOS SDK's have, and there has been no new release since version 3.4
-  in April 2021.
-- **Bugs ESPHome cannot fix.** The WiFi software in both SDKs is a closed-source library from Espressif. ESPHome can
-  change its own code, but it cannot fix a fault inside that library.
+- **Less tested.** ESPHome on the ESP8266 is built on the Arduino core, which uses Espressif's older NONOS SDK. That
+  SDK runs on a very large number of devices worldwide and its problems are well known. The RTOS SDK never got wide
+  use, so it has had far less testing in the field and by users.
+- **Just as unsupported.** Neither SDK is being developed any more. The NONOS SDK has had no new features since
+  December 2019 and only one release since 2021; the RTOS SDK has had no release since version 3.4 in April 2021.
+- **Never fixed.** The WiFi software in both SDKs is a closed-source library from Espressif. ESPHome cannot fix a fault
+  inside it, and with both SDKs dead upstream, Espressif will not fix it either.
 
-That effort is better spent on the ESP32 variants, which support WPA3 and are actively developed by Espressif.
+So the switch would trade a well-tested SDK for one with less testing, the same lack of support, and bugs that will
+never be fixed, all at the cost of porting the whole ESP8266 platform. The ESP32 variants support WPA3 and are actively
+developed by Espressif, so they are the way forward.
 
 </details>
 
