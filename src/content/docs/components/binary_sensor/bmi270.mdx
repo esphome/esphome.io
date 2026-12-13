@@ -4,8 +4,7 @@ title: "BMI270 Advanced Features Binary Sensors"
 ---
 
 The `bmi270` binary sensor platform provides access to the various on-chip advanced features binary sensors in a BMI270 Accelerometer/Gyroscope
-([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf), [legacy datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/application_notes_1/bst-bmi270-an002-01.pdf)) with ESPHome.
-with ESPHome. This platform requires a [`motion`](/components/motion/) component to be configured with the `bmi270`
+([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf), [legacy datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/application_notes_1/bst-bmi270-an002-01.pdf)) with ESPHome. This platform requires a [`motion`](/components/motion/) component to be configured with the `bmi270`
 platform, which handles the accelerometer and gyroscope data processing and configures the device. See that component
 for more information.
 
@@ -18,6 +17,8 @@ binary_sensor:
   - platform: bmi270
     type: any_motion
     name: "BMI270 Any Motion"
+    threshold: 0.1g
+    duration: 200ms
   - platform: bmi270
     type: single_tap
     name: "BMI270 Single Tap"
@@ -26,8 +27,18 @@ binary_sensor:
 ## Configuration variables
 
 - **bmi270_id** (*Optional*, string): The ID of the BMI270 motion component to use.
-- **type** (*Required*, string): The type of binary sensor. One of `any_motion`, `no_motion`, `significant_motion`, `single_tap`, `double_tap`, `triple_tap`.
-  > [!NOTE]: `single_tap`, `double_tap` and `triple_tap` load the legacy configuration file, which cannot be combined with features that need the standard one on the same sensor.
+- **type** (*Required*, string): The type of binary sensor. One of `any_motion`, `no_motion`, `significant_motion`,
+  `single_tap`, `double_tap`, `triple_tap`. Each type can be used once per BMI270.
+  > [!NOTE]
+  > `single_tap`, `double_tap` and `triple_tap` load the legacy configuration file, which cannot be combined with
+  > features that need the standard one on the same BMI270. Their settings are in the motion platform's
+  > [`tap`](/components/motion/bmi270/#tap-options-load-the-legacy-configuration-file) block.
+- **threshold** (*Optional*, float): `any_motion`: the acceleration change, in g, that counts as movement. Defaults to
+  `0.083g`. `no_motion`: the largest change, in g, that still counts as stillness. Defaults to `0.07g`. At most `1g`.
+  Not available for `significant_motion` or the taps.
+- **duration** (*Optional*, [Time](/guides/configuration-types/#time)): How long the condition must last before the
+  sensor turns on. Must be a multiple of `20ms`, at most `163820ms`. Defaults to `100ms` for `any_motion` and
+  `no_motion`, `5000ms` for `significant_motion`. Not available for the taps.
 - All other options from [Binary Sensor](/components/binary_sensor).
 
 ## See Also
