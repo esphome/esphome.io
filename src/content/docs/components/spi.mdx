@@ -117,8 +117,9 @@ nRF52832 has only `spi2`. `spi2` runs at up to 8 MHz, and `spi3` at up to 32 MHz
 higher rate, or `interface: software` on a bus that must not use a hardware controller.
 
 A bus that asks for a controller that is not free fails validation. A bus that leaves `interface` at `any` gets the
-software implementation when no controller is free, as does a bus whose pins are on a GPIO expander. Set
-`interface: hardware` on the bus that needs the speed, so that a fallback is reported instead of happening quietly.
+software implementation when no controller is free, as does a bus whose pins are on a GPIO expander. For 16 or 32
+MHz, set `interface: spi3`. For a bus that only needs a hardware controller, set `interface: hardware`, so that a
+fallback is reported instead of happening quietly.
 
 The pins of `spi3` are set to high drive, which SPIM3 needs at 16 and 32 MHz.
 
