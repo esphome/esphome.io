@@ -103,8 +103,9 @@ The action accepts these fields and evaluates templated values when the automati
 - **value** (*Optional*, integer, templatable): 32-bit raw data field. Defaults to `0`.
 - **expect_reply** (*Optional*, boolean, templatable): Wait for a reply before releasing the bus. Defaults to `true`.
   Standard requests (`0x0200`, `0x0300`, `0x0400`) require `true`. Use `false` for documented one-way commands.
-- **on_response** (*Optional*, automation): Runs once for a matching reply. Lambdas can use `command`, `source`,
-  `value_id` (16-bit), and `value` (32-bit). One-way commands have no reply.
+- **on_response** (*Optional*, automation): Runs once for a matching reply, before the hub releases the bus.
+  To send another request from `on_response`, first use `wait_until` with `vbus.can_request` as in the script above.
+  Lambdas can use `command`, `source`, `value_id` (16-bit), and `value` (32-bit). One-way commands have no reply.
 - **on_error** (*Optional*, automation): Runs once if the request fails. The string `reason` is `busy` if another
   request is active, `invalid_request` for invalid arguments, `grant_timeout` if no grant arrives, `reply_timeout`
   if the lease runs out while waiting for the reply, `bus_lost` if bus access is lost, or `stopped` on shutdown.
