@@ -75,10 +75,8 @@ The following reference covers refresh policy, validation and optional integrati
 ### DeltaSol CS Plus Setting Snapshots
 
 The controller profile reads settings from a **DeltaSol CS Plus with firmware 1.11**. Configure the
-[UART](/components/uart/) and [RX/TX hardware](/components/vbus/#hardware-connection) first. The profile supplies the
-protocol
-addresses and shares one receiver, transmitter and settings cache. Existing broadcast sensors continue receiving
-telemetry on the same hub. This example is read-only: it neither changes settings nor adds number or select entities.
+[UART](/components/uart/) and [RX/TX hardware](/components/vbus/#hardware-connection) first. The profile sets the
+protocol addresses and shares the hub with your existing broadcast sensors. This example only reads settings.
 
 ```yaml
 vbus:
@@ -88,11 +86,11 @@ vbus:
     model: deltasol_cs_plus
     update_interval: 5min
     on_snapshot:
-    - lambda: |-
-        int32_t language;
-        if (id(solar_controller).get_value(55, language)) {
-          ESP_LOGI("solar", "Confirmed language setting: %d", int(language));
-        }
+      - lambda: |-
+          int32_t language;
+          if (id(solar_controller).get_value(55, language)) {
+            ESP_LOGI("solar", "Confirmed language setting: %d", int(language));
+          }
 ```
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): ID used by controller actions and lambdas.
@@ -102,12 +100,12 @@ vbus:
 - **on_snapshot** (*Optional*, [Automation](/automations/)): Runs after a complete settings snapshot, on its expiry,
   or when an incompatible firmware broadcast invalidates it. Check `has_fresh_snapshot()` before using values.
 
-The profile supplies controller address `0x2211` and client address `0x0020`; explicit values must match.
-The nested `transmit.transactions.controller` spelling remains supported. Configure the profile in one location only.
-Advanced `transmit` options, such as `lease_duration`, can be combined with `controller`.
-Generic TX still requires an explicit destination. The profile owns the polling queue:
-`controller` and generic `polling` are mutually exclusive. Manual bus, raw transaction and queue actions on that hub
-are rejected. Hubs without the profile keep their existing behavior.
+The profile accepts grants from the CS Plus (`grant_source: 0x2211`) and uses client address `source: 0x0020`.
+Both are set automatically. If you specify either under `transmit`, use the matching value. You can also adjust
+`lease_duration` there. Configure `controller` either on the hub or under `transmit.transactions`, once per hub.
+
+The profile manages its own queue. On that hub `vbus.can_request` stays false and you cannot combine the profile
+with generic `polling`, manual datagrams, raw transaction actions or queue actions. Other hubs remain independent.
 
 #### Reading And Retaining Settings
 
