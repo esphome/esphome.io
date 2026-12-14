@@ -100,10 +100,8 @@ The following reference covers refresh policy, validation and optional integrati
 ### DeltaSol CS Plus Setting Snapshots
 
 The controller profile reads settings from a **DeltaSol CS Plus with firmware 1.11**. Configure the
-[UART](/components/uart/) and [RX/TX hardware](/components/vbus/#hardware-connection) first. The profile supplies the
-protocol
-addresses and shares one receiver, transmitter and settings cache. Existing broadcast sensors continue receiving
-telemetry on the same hub. This example is read-only: it neither changes settings nor adds number or select entities.
+[UART](/components/uart/) and [RX/TX hardware](/components/vbus/#hardware-connection) first. The profile sets the
+protocol addresses and shares the hub with your existing broadcast sensors. This example only reads settings.
 
 ```yaml
 vbus:
@@ -113,11 +111,11 @@ vbus:
     model: deltasol_cs_plus
     update_interval: 5min
     on_snapshot:
-    - lambda: |-
-        int32_t language;
-        if (id(solar_controller).get_value(55, language)) {
-          ESP_LOGI("solar", "Confirmed language setting: %d", int(language));
-        }
+      - lambda: |-
+          int32_t language;
+          if (id(solar_controller).get_value(55, language)) {
+            ESP_LOGI("solar", "Confirmed language setting: %d", int(language));
+          }
 ```
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): ID used by controller actions and lambdas.
@@ -127,12 +125,12 @@ vbus:
 - **on_snapshot** (*Optional*, [Automation](/automations/)): Runs after a complete settings snapshot, on its expiry,
   or when an incompatible firmware broadcast invalidates it. Check `has_fresh_snapshot()` before using values.
 
-The profile supplies controller address `0x2211` and client address `0x0020`; explicit values must match.
-The nested `transmit.transactions.controller` spelling remains supported. Configure the profile in one location only.
-Advanced `transmit` options, such as `lease_duration`, can be combined with `controller`.
-Generic TX still requires an explicit destination. The profile owns the polling queue:
-`controller` and generic `polling` are mutually exclusive. Manual bus, raw transaction and queue actions on that hub
-are rejected. Hubs without the profile keep their existing behavior.
+The profile accepts grants from the CS Plus (`grant_source: 0x2211`) and uses client address `source: 0x0020`.
+Both are set automatically. If you specify either under `transmit`, use the matching value. You can also adjust
+`lease_duration` there. Configure `controller` either on the hub or under `transmit.transactions`, once per hub.
+
+The profile manages its own queue. On that hub `vbus.can_request` stays false and you cannot combine the profile
+with generic `polling`, manual datagrams, raw transaction actions or queue actions. Other hubs remain independent.
 
 #### Reading And Retaining Settings
 
@@ -189,19 +187,21 @@ vbus:
     writes:
       require_write_arm: true
       on_setting_result:
-      - lambda: |-
-          ESP_LOGI("solar", "Setting %u finished with status %u", value_id, unsigned(status));
+        - logger.log:
+            format: "Setting %u finished with status %u"
+            args: [value_id, "static_cast<unsigned>(status)"]
+
 button:
-- platform: template
-  name: Use Italian Display Language
-  on_press:
-  - vbus.arm_writes:
-      id: solar_controller
-      enabled: true
-  - vbus.set_setting:
-      id: solar_controller
-      value_id: 55
-      value: 4
+  - platform: template
+    name: Use Italian Display Language
+    on_press:
+      - vbus.arm_writes:
+          id: solar_controller
+          enabled: true
+      - vbus.set_setting:
+          id: solar_controller
+          value_id: 55
+          value: 4
 ```
 
 - **writes** (*Optional*, mapping or string): Enables validated controller writes. It sends nothing by itself.
@@ -215,11 +215,11 @@ button:
     Arguments are `uint16_t value_id` and `vbus::SettingWriteStatus status`.
 
 The `vbus.set_setting` action requires the **controller ID**, a 16-bit `value_id` and a floating-point `value`.
-Both the value ID and value can be [templated](/automations/templates/). Values use each setting's scale, rather
-than the raw wire integer; for example, `60.0` represents 60 degrees for a setting with scale 0.1.
+Both the value ID and value can be [templated](/automations/templates/). Use the displayed value. For a setting
+in tenths of a degree, enter `60.0` for 60 degrees. ESPHome applies the scale when sending the request.
 Only the profile's 84 known settings can be requested. Out-of-range values, off-step values, unknown enum options,
 non-finite values, stale snapshots and settings that do not apply are rejected. A request also needs current telemetry,
-an idle controller and an unsuspended hub. Acceptance starts validation; it does not mean the change has been applied.
+an idle controller and an unsuspended hub. Wait for `on_setting_result` to check the outcome.
 Rejected requests report their own `value_id` through `on_setting_result`, including when another write is active.
 Rejecting a second request leaves the active write and its status unchanged.
 
@@ -231,8 +231,7 @@ constraints.
 
 Each accepted request first reads its dependencies again, including the hydraulic scheme, unit system, current value
 and related limits or function flags. It validates applicability, supported options, step sizes and relationships
-against
-these fresh replies. For example, a pump minimum must remain below its maximum. If the requested value already matches
+against these fresh replies. For example, a pump minimum must remain below its maximum. If the requested value already matches
 the freshly read value, the request finishes without sending a write.
 
 Otherwise, the existing transaction manager sends one `0x0200` write, receives a matching acknowledgement and reads the
@@ -244,14 +243,13 @@ Completion statuses are:
 
 - `SETTING_WRITE_STATUS_SUCCESS`: acknowledgement, matching readback, release and resumed telemetry confirmed the
   change.
-- `SETTING_WRITE_STATUS_UNCHANGED`: fresh preflight already matched; no write was sent.
+- `SETTING_WRITE_STATUS_UNCHANGED`: the value already matched, so ESPHome skipped the write.
 - `SETTING_WRITE_STATUS_FAILED`: the request ended before any write was handed to the UART.
 - `SETTING_WRITE_STATUS_UNCERTAIN`: a write was handed to the UART, but complete confirmation was lost. The controller
   may have changed.
 
-An uncertain result blocks further writes until a new complete settings scan establishes the current state. Retained
-values
-are not proof that the interrupted write had no effect. OTA cancellation has the same rule; late replies cannot restart
+An uncertain result blocks further writes until a complete scan establishes the current state. The previous value may
+still be visible while the scan runs. The same rule applies if OTA interrupts a write. Late replies cannot restart
 verification or replay the write. `vbus.resume_polling` only resumes reads.
 
 Verified numeric changes update the confirmed cached value. A verified enum change or an uncertain write requests a
@@ -259,15 +257,14 @@ fresh, read-only scan because the available controls or their units may have cha
 usual 60-second scan limit and is prepared on the next main-loop iteration when telemetry and polling are available.
 If they are unavailable, the controller checks again once per second without keeping its loop busy.
 Until it completes, `has_fresh_snapshot()` is false and further writes are rejected. `has_recent_snapshot()` still
-reports
-whether the last complete snapshot is within its 660-second expiry, so displays can retain confirmed values while
+reports whether the last complete snapshot is within its 660-second expiry, so displays can retain confirmed values while
 waiting.
 An incompatible firmware broadcast discards both fresh and retained context immediately. No refresh retries a write.
 
 ### CS Plus Numeric Setting Controls
 
 The `vbus` number platform exposes confirmed numeric settings from a DeltaSol CS Plus 1.11 controller profile.
-It uses that profile's existing reads and write validation; adding a number does not create another polling cycle.
+Numbers share the profile's polling cycle and write validation. Enable `writes` on your controller first.
 
 For several controls on one controller, use setting names as keys under a single platform entry:
 
@@ -280,7 +277,7 @@ number:
 ```
 
 Each setting accepts the usual Number options. An optional `controller_id` at the platform level binds all controls
-in that entry. The existing single-parameter form below remains supported; use one form per platform entry.
+in that entry. You can also configure one `parameter` per entry, as below. Use one form per entry.
 
 ```yaml
 vbus:
@@ -321,9 +318,8 @@ An invalid or busy request is rejected and logged while retaining the confirmed 
 During ordinary scans or failed refreshes, confirmed values remain available until the cache expiry described above.
 Numbers also retain their confirmed values while the controller refreshes context after a setting change or uncertain
 write; this retained display does not prove that an uncertain write had no effect. Further writes wait for fresh
-context.
-Actual expiry or inapplicability invalidates the value, while retaining the last advertised range. Recovery publishes
-one confirmed value. Entity updates are processed one per loop to bound work on smaller devices.
+context. If a value expires or no longer applies, it becomes unavailable. The last advertised range stays in place.
+On recovery the entity publishes the confirmed value once. ESPHome updates one entity per loop to limit work on smaller devices.
 
 Clock settings use minutes after midnight. `system_time` updates from valid, changed P1 broadcasts without P2 reads;
 an invalid clock field retains the last valid clock. A clock update does not trigger `on_snapshot` as a new complete
@@ -335,9 +331,8 @@ than on every settings scan. Availability or value changes alone do not incremen
 
 #### Numeric Parameter Keys
 
-These are the profile's numeric settings. Units below are the engineering units used by the profile; valid ranges,
-steps and availability are supplied by the controller context. A table entry does not mean that every hydraulic scheme
-supports that setting. Clock fields use minutes after midnight; native time controls are an alternative where available.
+The current hydraulic scheme and enabled functions determine which settings apply and their ranges and steps.
+Clock fields use minutes after midnight.
 
 **General Settings**
 
@@ -443,9 +438,8 @@ select:
     holiday_cooling: {}
 ```
 
-Each nested setting accepts the usual Select options, including custom `options` labels. The single-parameter form
-below remains supported. A group must contain at least one known setting; do not combine `parameter` and setting keys
-within the same entry.
+Each nested setting accepts the usual Select options, including custom `options` labels. Specify at least one
+setting per group. You can also use one `parameter` per entry, as shown below. Use one form per entry.
 
 The `vbus` select platform exposes the 26 enumerated settings of the DeltaSol CS Plus 1.11 profile.
 It shares the controller's existing scans and validated write path with number controls.
@@ -506,8 +500,7 @@ arm the controller once before the change. No boot, restored state, polling or r
 Only options allowed by the current hydraulic scheme, enabled functions and related settings are advertised.
 Commands are validated again against fresh dependency reads. A selected option is not published optimistically:
 acknowledgement, independent readback, bus release and resumed telemetry must confirm the write.
-Without adaptive polling, an enum change also requests a full context scan before updating select states. With adaptive
-polling, affected dependencies are refreshed where needed; a language-only change needs no extra scan.
+After a confirmed option change the controller profile refreshes the settings before updating select states.
 
 During this refresh or an uncertain write, recent confirmed states remain visible, and further writes wait for fresh
 context. A retained display is not proof that an uncertain write had no effect. Equal confirmed states are not published
@@ -525,7 +518,7 @@ controls and consider `disabled_by_default: true` when adding them to Home Assis
 
 #### Select Parameter Keys and Raw Values
 
-The table lists all defined options. A controller may permit only a subset in its current context.
+The list includes all defined options. A controller may allow only a subset in its current context.
 Display labels can be translated with `options` while preserving these raw values.
 
 **General Settings**
