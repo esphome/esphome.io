@@ -336,6 +336,8 @@ interval:
   - interval: 60s
     then:
       - lambda: |-
+          // open() does not create missing directories
+          id(data_file).make_directories(true);
           auto file = id(data_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
           if (!file)
             return;
