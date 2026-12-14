@@ -70,8 +70,9 @@ sensor:
 - **interrupts** (*Optional*, dict): Routes advanced features to the BMI270's INT1 and INT2 pins, for example to wake
   the ESP from deep sleep. Each key is a feature that has a [binary sensor](/components/binary_sensor/bmi270/) on this
   BMI270, and its value is `pin1`, `pin2` or a list of both. A pin listed here must have `output_enabled: true`.
-  Features that are not listed still update their binary sensor; they do not need a wired pin. See the
-  [interrupt pins example](#interrupt-pins-example).
+  Features that are not listed still update their binary sensor: they are routed to a pin whose output is off, so they
+  do not need a wired pin. When both pins have `output_enabled: true`, every feature with a binary sensor must be
+  listed. See the [interrupt pins example](#interrupt-pins-example).
   Keys: `any_motion`, `no_motion`, `significant_motion`.
 - **pin1** (*Optional*): Electrical settings of the INT1 pin. All options default to `false`.
   - **active_high** (*Optional*, boolean): Drive the pin high while the interrupt is active, instead of low.
