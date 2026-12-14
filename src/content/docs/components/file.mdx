@@ -20,6 +20,8 @@ that fails, including one for a path that was never set, reports no file.
 file:
   - id: config_file
     path: /config.txt
+  - id: data_file
+    path: /logs/2026/data.csv
   - id: log_file
     max_path_length: 32
 ```
@@ -72,7 +74,8 @@ Lines logged before the file is set up at boot are not written. With
 `boot_log_buffer_size` set on the [logger](/components/logger/), the
 [`logger.replay_boot_logs` action](/components/logger/#logger-replay_boot_logs-action) in `on_boot` writes them too.
 When the filesystem is busy with another call, as when a log line comes from inside a filesystem call, the line is
-lost. After the path changes, with `file.set_path` or `file.rename`, the next line is written to the new path.
+lost. After the path changes, with `file.set_path` or `file.rename` (with its default `update_path: true`), the next
+line is written to the new path.
 
 ## `file.exists` Condition
 
@@ -193,8 +196,8 @@ Configuration variables:
 - **append** (*Optional*, boolean): Add to the end of the file. When `false`, the file is emptied first. Defaults to
   `true`.
 
-Exactly one of `text` and `data` is needed. The lambda equivalents for this are `id(data_file).write(data, len,
-append)` and `id(data_file).write_printf(append, format, ...)`.
+Exactly one of `text` and `data` is needed. The lambda equivalents for this are
+`id(data_file).write(data, len, append)` and `id(data_file).write_printf(append, format, ...)`.
 
 ## `file.remove` Action
 
@@ -333,14 +336,16 @@ interval:
   - interval: 60s
     then:
       - lambda: |-
-          auto file = id(log_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
+          // open() does not create missing directories
+          id(data_file).make_directories(true);
+          auto file = id(data_file).open(filesystem::OPEN_WRITE | filesystem::OPEN_CREATE | filesystem::OPEN_APPEND);
           if (!file)
             return;
           if (file.write("tick\n", 5) != 5 || file.close() != filesystem::FsError::FS_ERROR_NONE) {
             ESP_LOGW("file", "Write failed");
             return;
           }
-          ESP_LOGI("file", "%s is %u bytes", id(log_file).get_path(), (unsigned) id(log_file).get_size());
+          ESP_LOGI("file", "%s is %u bytes", id(data_file).get_path(), (unsigned) id(data_file).get_size());
 ```
 
 ## See Also
