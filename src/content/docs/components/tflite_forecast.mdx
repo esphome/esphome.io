@@ -6,8 +6,7 @@ title: "TFLite Forecast"
 The `tflite_forecast` component predicts how warm a floor heated room will be in 1, 3, 6, 12, 24 and 48 hours, with
 the forecast model of [tiny-thermal-model](https://github.com/nliaudat/tiny-thermal-model). It records the room
 temperature, the thermostat target, the outdoor temperature and the solar radiation, and publishes a forecast every
-15 minutes. It runs on the [TFLite Micro Runtime](/components/tflite_micro_runtime/), which it loads in the
-background.
+15 minutes. It runs the model on the ESP32 with TensorFlow Lite Micro.
 
 It only predicts. It takes no valve input, so heating control and safety limits have to stay outside it.
 
@@ -54,8 +53,11 @@ Add one entry per room.
 - **require_api_connection** (*Optional*, boolean): Record nothing while Home Assistant is not connected. Requires the
   [API](/components/api/) component. Defaults to `false`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of this entry.
-- **tensor_arena_size**, **compressed**, **debug** (*Optional*): As for the
-  [TFLite Micro Runtime](/components/tflite_micro_runtime/).
+- **tensor_arena_size** (*Optional*, bytes): The memory reserved to run the model, from `8KB` to `2000KB`. Estimated
+  from the model if left out.
+- **compressed** (*Optional*, boolean): Store the model compressed in flash and inflate it into RAM to load it.
+  Defaults to `false`.
+- **debug** (*Optional*, boolean): Enable debug logging for this entry. Defaults to `false`.
 
 ## When There Is No Forecast
 
@@ -79,6 +81,5 @@ what happens before relying on them. The details are in the
 
 ## See Also
 
-- [TFLite Micro Runtime](/components/tflite_micro_runtime/)
 - [Sensor](/components/sensor/)
 - [Time](/components/time/)
