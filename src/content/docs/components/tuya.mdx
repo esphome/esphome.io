@@ -175,7 +175,8 @@ The component counts heartbeats that the MCU does not answer. A heartbeat is una
 heartbeats in a row that are answered at the first send take one off the count again. A reply to the second send takes
 nothing off, because a stalled MCU answers late. An MCU that skips a heartbeat now and then is therefore never acted
 on, a silent one after `missed_heartbeats` heartbeats in a row, and one that answers only some of its heartbeats in
-time after some more. The action runs when the count reaches `missed_heartbeats`.
+time after some more. The action runs when the count reaches `missed_heartbeats`. Without `mcu_watchdog` an unanswered
+heartbeat is logged as a warning, once until the MCU answers again.
 
 ### Reboot
 
@@ -232,10 +233,10 @@ tuya:
 - While the pin is held low nothing is sent and nothing is read. Afterwards the datapoints are queried again, ahead
   of the commands that waited.
 - After a reset the warning status of the component stays until the MCU answers a heartbeat at the first send
-  again. A late reply or a reply to the second send does not end it, and a reply without its status byte counts as
-  a missed heartbeat; after a skipped reset with no reset before it, which did not restart the MCU, such a reply
-  is an answer. When the MCU still leaves `missed_heartbeats` heartbeats unanswered after a reset, the pin is held
-  low again.
+  again. A late reply or a reply to the second send does not end it. When the MCU still leaves `missed_heartbeats`
+  heartbeats unanswered after a reset, the pin is held low again.
+- After a reset a heartbeat reply without its status byte counts as a missed heartbeat. After a skipped reset with
+  no reset before it, the MCU was not restarted, so such a reply is an answer.
 - After three resets in a row that were skipped or brought no answer the module reboots, under the rule of
   `reboot`: not before the MCU has answered the working mode query. Until then the resets go on and the
   configuration dump says that this reboot is not armed.
@@ -256,8 +257,6 @@ is the number of times the pin was held low:
 [E][tuya]: UART bus cannot hold TX low, rebooting
 [E][tuya]: UART bus did not release TX after the MCU reset, rebooting
 ```
-
-Without `mcu_watchdog` an unanswered heartbeat is logged as a warning, once until the MCU answers again.
 
 ## MCU Without Heartbeat
 
