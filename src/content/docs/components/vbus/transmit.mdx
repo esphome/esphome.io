@@ -6,19 +6,19 @@ description: "Send a P2 datagram from an ESPHome automation on a RESOL VBus."
 ## Optional Transmission
 
 To send a command, connect a [transmit-capable VBus interface](/components/vbus/#hardware-connection) and
-configure the controller address under `transmit`. Each automation chooses the command and parameter to send.
-ESPHome waits for that controller to grant access, sends the datagram on the same bus, and handles release.
+enable `transmit: {}` on the hub. Each automation chooses a command and parameter.
+By default ESPHome sends the request to the controller that granted access. Set `destination` on an action to
+address another device on the same bus. ESPHome returns the bus to the controller that granted it in either case.
 Receiving broadcasts requires only the [receive configuration](/components/vbus/#receive-only).
 
 These two buttons read the system scheme and temperature unit on a DeltaSol CS Plus running firmware 1.11.
-Use the address and parameter IDs documented for your own controller and firmware.
+Use the parameter IDs documented for your own controller and firmware.
 
 ```yaml
 vbus:
   id: solar_bus
   uart_id: resol_uart
-  transmit:
-    destination: 0x2211
+  transmit: {}
 
 button:
   - platform: template
@@ -28,6 +28,14 @@ button:
           id: solar_bus
           command: 0x0300
           value_id: 1
+          on_response:
+            - logger.log:
+                format: "System scheme: %u"
+                args: ["static_cast<unsigned>(value)"]
+          on_error:
+            - logger.log:
+                format: "Could not read the scheme: %s"
+                args: [reason]
   - platform: template
     name: "Read Temperature Unit"
     on_press:
@@ -40,7 +48,7 @@ button:
 Each hub holds one request at a time. If you press the second button while the first request is waiting or in flight,
 ESPHome rejects the second request with a warning and keeps the first. Press the second button again after the exchange
 finishes. The echo of its release can arrive while the next request is waiting.
-Use the [`on_datagram` trigger](/components/vbus/receive/#p2-datagram-automation) to handle controller replies.
+Use `on_response` to handle the reply to a particular request. The hub’s [`on_datagram` trigger](/components/vbus/receive/#p2-datagram-automation) observes all valid P2 datagrams.
 
 To make two requests from one script, use `vbus.can_request` with `wait_until`:
 
@@ -65,7 +73,7 @@ script:
 ```
 
 The condition is true when the hub can accept a new request, including after a timeout.
-Use `on_datagram` to check the controller’s reply. On a receive-only hub the condition is always false.
+On a receive-only hub the condition is always false.
 
 Set both `rx_pin` and `tx_pin` on the [serial UART](/components/uart/) used by the VBus hub. Use 9600 baud,
 8 data bits, no parity, and 1 stop bit. For UART debugging leave `dummy_receiver` disabled so VBus receives every byte. TCP and USB serial bridges can buffer traffic long enough for a grant to expire.
@@ -76,9 +84,9 @@ Give VBus a dedicated UART. Move serial logging to another port or disable it wi
 
 ### Transmit Configuration
 
-- **destination** (**Required**, integer): VBus address of the controller offering the grant.
+- **grant_source** (*Optional*, integer): Only accept grants from this controller address. By default any controller on this bus can grant access.
 - **source** (*Optional*, integer): Client address. Defaults to `0x0020`. Choose an unused address distinct from
-  `destination`. Addresses must be nonzero with the high bit of each byte clear.
+  other devices on this bus. Addresses must be nonzero with the high bit of each byte clear.
 - **lease_duration** (*Optional*, Time): Maximum time from receipt of a grant, including the 100 ms contention
   period. Defaults to `500ms`; accepts `200ms` to `1000ms`. The transmitter accounts for buffered RX and reserves time to release the bus.
   It skips a grant when there is too little time left to send safely. Choose a value shorter than your controller’s bus timeout.
@@ -88,17 +96,24 @@ Give VBus a dedicated UART. Move serial logging to another port or disable it wi
 The action accepts these fields and evaluates templated values when the automation calls it.
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): VBus hub for this request.
+- **destination** (*Optional*, integer, templatable): Address to send this request to. Omit it to address the controller granting the bus.
 - **command** (**Required**, integer, templatable): P2 command with the high bit of each byte clear.
   ESPHome manages the grant (`0x0500`) and release (`0x0600`) commands internally.
 - **value_id** (*Optional*, integer, templatable): 16-bit parameter identifier. Defaults to `0`.
 - **value** (*Optional*, integer, templatable): 32-bit raw data field. Defaults to `0`.
 - **expect_reply** (*Optional*, boolean, templatable): Wait for a reply before releasing the bus. Defaults to `true`.
   Standard requests (`0x0200`, `0x0300`, `0x0400`) require `true`. Use `false` for documented one-way commands.
+- **on_response** (*Optional*, automation): Runs once for a matching reply, before the hub releases the bus.
+  To send another request from `on_response`, first use `wait_until` with `vbus.can_request` as in the script above.
+  Lambdas can use `command`, `source`, `value_id` (16-bit), and `value` (32-bit). One-way commands have no reply.
+- **on_error** (*Optional*, automation): Runs once if the request fails. The string `reason` is `busy` if another
+  request is active, `invalid_request` for invalid arguments, `grant_timeout` if no grant arrives, `reply_timeout`
+  if the lease runs out while waiting for the reply, `bus_lost` if bus access is lost, or `stopped` on shutdown.
 
 The action returns immediately. The hub waits up to 10 seconds for a fresh grant. Before sending, it checks that
-the line is quiet. On UART drivers that report free TX space, it also checks that a full frame will fit. For standard requests it then waits for a valid `0x0100` reply from the controller
+the line is quiet. On UART drivers that report free TX space, it also checks that a full frame will fit. For standard requests it then waits for a valid `0x0100` reply from the addressed device
 to its own address with the matching parameter ID. For other commands with `expect_reply` enabled it waits for a
-valid P2 reply from the controller to its own address. A local echo does not qualify. A raw write needs a separate
+valid P2 reply from the addressed device to its own address. A local echo does not qualify. A raw write needs a separate
 readback if you want to verify that the controller applied the value.
 
 Use one transmitting client on the bus and dedicate the UART to VBus. If the lease expires or the controller
@@ -116,7 +131,6 @@ vbus:
   id: solar_bus
   uart_id: resol_uart
   transmit:
-    destination: 0x2211
     transactions:
       on_result:
         - lambda: |-
@@ -133,9 +147,12 @@ button:
           value_id: 1
 ```
 
-Only one request can be pending per hub. A second action invoked while the first waits for the bus or its result is
-rejected and receives no result. An accepted action stores its arguments when invoked and returns immediately.
-The component then waits for a fresh grant and sends the stored request on that hub.
+Both actions target the controller that grants the bus. Set `grant_source` under `transmit` to accept grants only
+from a specific controller, such as `0x2211` for the CS Plus.
+
+The action stores its arguments and returns immediately. Only one request can be pending per hub, including
+`vbus.send_datagram` requests. Before starting another action, use `wait_until` with `vbus.can_request`, even in
+`on_result`. A rejected transaction logs a warning and does not trigger `on_result`.
 
 ### Transaction Configuration
 
@@ -173,22 +190,22 @@ value before deciding whether to try again. The transaction manager does not aut
 
 ## Periodic Polling And Queued Writes
 
-Add `polling` under `transmit.transactions` to request bus grants automatically and read a configured list of P2
-values. The existing RX sensors continue to receive broadcast telemetry. Use controller-specific value IDs;
-this scheduler does not discover IDs, create Home Assistant entities or validate controller-specific settings.
+Add `polling` under `transmit.transactions` to read a list of P2 values periodically. RX sensors continue to
+receive broadcasts. Use the IDs for your controller and firmware. Polling alone does not create Home Assistant
+entities or validate controller-specific settings.
 
 ```yaml
 vbus:
   id: solar_bus
   transmit:
-    destination: 0x2211
     transactions:
       polling:
         value_ids: [1, 2, 3]
         rx_value_ids: [3]
         on_value:
-          - lambda: |-
-              ESP_LOGI("solar", "Value %u changed to %u", value_id, value);
+          - logger.log:
+              format: "Value %u changed to %u"
+              args: [value_id, "static_cast<unsigned>(value)"]
 ```
 
 The example IDs are placeholders. In this example, ID `3` is already covered by RX telemetry, so polling reads only
@@ -212,9 +229,8 @@ produce a second `on_value` publication.
   Arguments are `uint16_t value_id` and `uint32_t value`. Values remain raw, without scaling or signed conversion.
 - **on_result** (*Optional*, [Automation](/automations/)): Runs for each completed queued transaction, expired
   unsent write, cancelled unsent write and read that times out waiting for a bus grant. Arguments and statuses match
-  [transaction results](#transaction-configuration). `grant_id` is `0` for an unsent request that expired or was
-  cancelled;
-  its value is `0` and must not be used as a measurement.
+  [transaction results](#transaction-configuration). An expired or cancelled unsent request returns zero for both
+  `grant_id` and `value`. Check the status before using the value.
 
 A refresh schedules each eligible ID once. Further refreshes and `queue_read` calls coalesce pending or active reads
 of the same ID. Successful write verification also satisfies a pending read of that ID. The read cursor continues
@@ -237,8 +253,8 @@ the cache without calling `on_value`. Use this callback to publish measurements,
 The existing `on_datagram` and `transactions.on_result` callbacks keep reporting their respective raw traffic and
 transaction completions.
 
-Polling owns the transmitter on this hub. Use the queue actions below for additional work. Validation rejects
-`vbus.send_datagram`, `vbus.read_value` and `vbus.write_value` on a hub with polling enabled.
+Polling owns the transmitter on this hub, so `vbus.can_request` stays false. Use the queue actions below for
+additional work. Validation rejects `vbus.send_datagram`, `vbus.read_value` and `vbus.write_value` on the same hub.
 Other hubs remain independent.
 
 ### Queue Actions
@@ -292,10 +308,10 @@ ota:
 
 Both actions require the VBus hub's `id` with polling enabled. Repeating either action has no effect.
 Suspension reports `TRANSACTION_STATUS_CANCELLED` once for the active operation and each unsent write through
-`polling.on_result`. Unsent writes use `grant_id: 0`; the active operation retains its grant identifier.
+`polling.on_result`. Unsent writes use `grant_id: 0`. The active operation retains its grant identifier.
 The transaction manager also reports cancellation for its active operation. No further verification request or release
 frame is started during suspension. A frame already handed to the UART may finish, and a sent write may already have
-changed the controller: cancellation does not undo a write. Late replies cannot restart the cancelled operation.
+changed the controller. Cancellation cannot undo a write. Late replies cannot restart the cancelled operation.
 
 `vbus.resume_polling` schedules a fresh read of the configured non-RX IDs. It does not restore or retry discarded
 writes.
@@ -311,7 +327,6 @@ cycle or write control. Existing broadcast RX sensors can run on the same VBus h
 ```yaml
 vbus:
   transmit:
-    destination: 0x2211
     transactions:
       polling:
         id: controller_values
@@ -325,7 +340,8 @@ sensor:
     name: Controller Parameter
 ```
 
-The destination and value ID are examples; replace them with documented values for the controller.
+Replace `0x1234` in both places with a documented ID for your controller. If you need to restrict which
+controller can grant the bus, set `grant_source` under `transmit`.
 
 - **polling_id** (**Required**, [ID](/guides/configuration-types/#id)): Polling component supplying the value.
 - **value_id** (**Required**, integer): 16-bit ID in that polling component's `value_ids` list. IDs in `rx_value_ids`
@@ -347,7 +363,7 @@ ID without adding bus requests, and each polling component keeps its own cache.
 
 Only new raw values enter the sensor filters. For a callback on every successful refresh, including unchanged values,
 use `polling.on_result`. This generic sensor does not impose an age expiry or controller-specific applicability policy.
-Those policies need controller-specific information; retained state alone does not prove that the controller is online.
+A retained value alone does not tell you whether the controller is online.
 As with other ESPHome numeric sensors, values are represented as 32-bit floats, so large raw integers can be rounded.
 
 ## See Also
