@@ -41,11 +41,15 @@ update:
 When a recent Home Assistant is connected through the [Native API](/components/api/), it checks the manifest for the
 device instead. The device asks it whenever a check is due and does not download the manifest itself, which saves the 20 to 30 KB of memory the secure (HTTPS) connection needs; on a device
 that also runs a [Bluetooth Proxy](/components/bluetooth_proxy/) this keeps the check from running out of memory.
-Installing an update still downloads the firmware on the device.
+Installing an update still downloads the firmware on the device. Because the answer decides which firmware an install
+flashes, the device only accepts it over an [encrypted](/components/api/#configuration-variables) API connection, or
+over a plaintext one when its [ESPHome OTA](/components/ota/esphome/) has no password and so already accepts firmware
+from the network.
 
 The device downloads the manifest itself when no such client is connected (for example with only
 [MQTT](/components/mqtt/), or an older Home Assistant), after waiting up to a minute after boot for one to connect, and
-when the client cannot reach the manifest or does not answer within a minute.
+when the client cannot reach the manifest or does not answer within a minute. Pressing the check button checks right
+away.
 
 The release notes (`summary`) are kept on the device while MQTT, an `on_update_available` automation or a connected
 client that does not check manifests may read them, and while no client is connected. Home Assistant reads them from
