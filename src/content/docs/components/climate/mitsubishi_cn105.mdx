@@ -85,6 +85,7 @@ climate:
 - Fan modes: `AUTO`, `QUIET`, `LOW`, `MEDIUM`, `MIDDLE`, `HIGH`
 - Swing modes: `OFF`, `VERTICAL`, `HORIZONTAL`, `BOTH` (configurable via `supported_swing_modes`)
 - Vane direction selects
+- [Installer function numbers](#installer-function-settings)
 
 > [!NOTE]
 > The current action comes from the unit's operating status, which is read together with the room temperature once
@@ -215,6 +216,143 @@ defines the hub options on the `climate:` entry.
       horizontal_vane_direction:
         name: "Horizontal Vane"
   ```
+
+### Number
+
+- **mitsubishi_cn105_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Mitsubishi CN105 hub to use.
+- **installer_settings** (**Required**, list or `all`): Functions to expose. Use one number platform entry per hub.
+  Each list entry supports:
+  - **code** (**Required**, integer): A unique function code from `101` to `163`.
+  - **mode** (*Optional*, string): The number's display mode. Defaults to `BOX`.
+  - All other options from [Number](/components/number/#config-number), such as `name`, `id`, and
+    `disabled_by_default`.
+- **recover_on_write** (*Optional*, boolean): Allow a new number command after a failed installer transaction to start
+  a fresh read, validated write, and readback verification. Defaults to `false`; use the query button to recover first.
+  Applies to all installer numbers on this platform entry. See [Recovery After Failure](#recovery-after-failure)
+  before enabling this option: recovery can unexpectedly interrupt heating or cooling.
+
+Installer numbers default to the `config` entity category and accept whole setting numbers from `1` to `3`.
+See [Installer Function Settings](#installer-function-settings) for examples and interruption warnings.
+These are setting identifiers, not physical units. A reported value of `0` remains visible and can be changed to
+`1`, `2`, or `3`, but `0` cannot be selected as a new setting.
+
+### Button
+
+- **mitsubishi_cn105_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Mitsubishi CN105 hub to use.
+- **query_params** (**Required**, [Button](/components/button/)): Reads both installer pages and updates configured
+  installer numbers. Supports all standard button options and defaults to the `diagnostic` entity category.
+
+## Installer Function Settings
+
+Installer functions configure installation parameters such as temperature sensor selection, automatic power recovery,
+and fan behavior. Their meanings and supported settings vary by indoor unit. Consult the installation or service
+manual for your exact equipment before changing them; ESPHome does not assign model-specific meanings to function codes.
+
+Installer numbers require a top-level `mitsubishi_cn105:` hub, as shown in the
+[example configuration](#example-configuration). They use the standard [Number](/components/number/) interface.
+
+> [!WARNING]
+> Reading or writing installer functions can stop the indoor unit, even when only discovering the initial values.
+> With installer numbers configured, discovery runs after every reboot, OTA update, or brown-out. Heating or cooling
+> can therefore be interrupted without a button press or number command, up to three times if discovery fails.
+> ESPHome saves local climate settings before installer access and attempts to restore them afterward. Newer pending
+> climate commands take precedence. Restoration requires working communication and the unit accepting the commands.
+
+### Selected Functions
+
+Expose only the functions you need:
+
+```yaml
+number:
+  - platform: mitsubishi_cn105
+    mitsubishi_cn105_id: hp
+    installer_settings:
+      - code: 125
+        name: "Heating Thermo-Off Fan"
+```
+
+The descriptive name is user supplied. The example does not define the meaning of function 125 for every model.
+
+### All Function Codes
+
+Alternatively, expose every possible function code:
+
+```yaml
+number:
+  - platform: mitsubishi_cn105
+    mitsubishi_cn105_id: hp
+    installer_settings: all
+```
+
+This creates 63 number entities for codes 101 through 163, including codes your equipment may not support.
+Missing or ambiguous functions report an unknown value and cannot be changed.
+
+### Reading and Changing Settings
+
+When installer numbers are configured, initial discovery starts after climate status initializes. Failed discovery
+permits up to three attempts at intervals of at least 30 seconds. Successful discovery is not repeated by ordinary
+climate polling or Home Assistant reconnections. Each discovery attempt can interrupt equipment operation.
+
+See the [Number](#number) and [Button](#button) configuration options above.
+
+Before applying a change, ESPHome reads both installer pages fresh and modifies only the requested setting,
+preserving every unrelated byte. It then reads both pages again to verify the result. The number state updates from
+confirmed readback rather than immediately showing the requested value. A missing write acknowledgement or a nonzero
+write-response status triggers readback without automatically repeating the write. Nonzero response statuses are logged.
+
+A pending climate command can cancel an installer operation; the cancellation is logged.
+Only one installer operation can be outstanding. Additional requests are refused and logged. Failed reads or
+unverified writes report unknown values and log the failure. Installer values are not polled periodically, so changes
+made through another controller may not appear until the next installer transaction.
+
+### Querying Installer Settings
+
+We recommend configuring the optional `query_params` button to read the current installer settings without changing
+any installer function.
+The button requires installer number entities configured on the same Mitsubishi CN105 hub.
+Use it to refresh values after changes made through another controller, or to recover unknown values after a failed
+transaction without rebooting or requesting another installer write.
+
+```yaml
+button:
+  - platform: mitsubishi_cn105
+    mitsubishi_cn105_id: hp
+    query_params:
+      name: "Query Installer Settings"
+```
+
+The button uses the same climate snapshot and restoration as other installer reads: it can stop the unit, and normal
+climate commands may be sent afterward to restore operation. A press is refused and logged if climate status is not
+initialized, an installer transaction is pending, or the previous transaction still needs climate reconciliation.
+
+The button does not introduce automatic installer rereads or write retries.
+
+### Recovery After Failure
+
+By default, a failed installer transaction leaves installer numbers unknown and refuses further number commands.
+Use the query button to read the current settings again; a successful query clears the warning and allows writes.
+
+Set `recover_on_write: true` on the `number` platform entry to allow a new number command after a failure to start a
+fresh transaction without first pressing the query button. ESPHome reads both pages, validates the requested function,
+writes only that function, and verifies both pages. It does not automatically retry the earlier failed write.
+Requests remain refused while another installer operation or climate restoration is pending.
+
+> [!WARNING]
+> Enabling `recover_on_write` can cause unexpected service interruptions: a number command issued while values are
+> unknown after a failure now accesses the installer pages and can stop heating or cooling. This includes commands
+> from automations. Each new command after a failure can cause another interruption. Leave this option disabled if
+> recovery should require an explicit query-button press. Climate restoration still requires working communication
+> and the unit accepting the commands.
+
+```yaml
+number:
+  - platform: mitsubishi_cn105
+    mitsubishi_cn105_id: hp
+    recover_on_write: true
+    installer_settings:
+      - code: 125
+        name: "Heating Thermo-Off Fan"
+```
 
 ## `vane.on_state` Trigger
 
