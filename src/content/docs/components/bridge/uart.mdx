@@ -44,8 +44,9 @@ bridge:
 - On ESP32, the UART driver hands over received bytes in batches of `rx_full_threshold` bytes, or after a pause of
   `rx_timeout` characters. A frame that ends on a full batch ends only when the next batch would be due, and a frame
   that starts within that time can be joined to it.
-- So a bus that is a bridge end defaults to `rx_full_threshold: 120`, the highest value. Then only a frame that ends on
-  a full batch of 120 bytes waits: about 132 ms after its last byte at 9600 baud, 145 ms with parity or two stop bits.
+- So a bus that is a bridge end defaults to `rx_full_threshold: 120`, the highest value, unless its `rx_timeout` is
+  `0`: without the pause a short frame would wait for a full batch. Then only a frame that ends on a full batch of
+  120 bytes waits: about 132 ms after its last byte at 9600 baud, 145 ms with parity or two stop bits.
   A value set on the bus is kept. A lower one joins frames whose length is a multiple of it: with 8, the usual default
   at 9600 baud, an 8-byte frame waits about 15 ms. A pause inside a frame splits it more often with a high value. On a
   low-power UART the highest value is `10`; see [Hardware UARTs](/components/uart/#hardware-uarts).
