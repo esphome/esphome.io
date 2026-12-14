@@ -162,12 +162,13 @@ When the poll period changes back to 0, the three values return to these minimum
 they must be whole numbers of seconds, not expressions. A supervision value of 0 turns that setting off, and polling
 does not turn it back on.
 
-### Faster replies to Home Assistant (ESP32)
+### Fetching Home Assistant's acknowledgements (ESP32)
 
-Messages for a SED wait at its parent until the next poll. With a long `poll_period`, Home Assistant's reply to the
-device's last message would also wait that long. On ESP32, after the [Native API](/components/api/) sends to Home
-Assistant, the device polls its parent up to 8 times, 188 ms apart, and stops as soon as Home Assistant has
-acknowledged what was sent. This needs no configuration and does nothing when `poll_period` is 188 ms or less.
+Messages for a SED wait at its parent until the next poll, including Home Assistant's acknowledgements of what the
+device sent. On ESP32, after the [Native API](/components/api/) sends to Home Assistant, the device polls its parent up
+to 8 times, 188 ms apart, and stops as soon as Home Assistant has acknowledged everything. Messages from Home Assistant
+that arrive later still wait for the next poll. This needs no configuration and does nothing when `poll_period` is
+188 ms or less.
 
 ### Public API
 
