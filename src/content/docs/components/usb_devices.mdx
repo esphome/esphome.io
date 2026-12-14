@@ -1,0 +1,82 @@
+---
+description: "Instructions for listing the USB devices connected to the USB host of an ESP32 in ESPHome"
+title: "USB Devices"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `usb_devices` component lists the USB devices that are connected to the [USB Host](/components/usb_host/),
+also devices behind hubs. It gives one text sensor per device slot and an optional sensor with the number of
+connected devices, and it writes the list to the log whenever it changes.
+
+The component uses its own USB Host client. It reads the descriptors of every device, but it never claims an
+interface, so it works next to components such as [USB UART](/components/usb_uart/) that use a device.
+
+This component requires the [USB Host](/components/usb_host/) component, and so it is available on the ESP32
+variants that support it. To list devices behind a hub, set `enable_hubs: true` there.
+
+```yaml
+# Example configuration entry
+usb_devices:
+
+sensor:
+  - platform: usb_devices
+    count:
+      name: "USB Device Count"
+
+text_sensor:
+  - platform: usb_devices
+    devices:
+      - name: "USB Device 1"
+      - name: "USB Device 2"
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval of a full rescan of the
+  connected devices. Connects and disconnects of devices are handled at once; the rescan finds devices whose events
+  were missed and hubs that were connected or removed without a device behind them. Defaults to `60s`.
+
+## Sensor
+
+- **usb_devices_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `usb_devices` component.
+- **count** (**Required**): The number of connected devices, hubs included. All options from
+  [Sensor](/components/sensor/#config-sensor).
+
+## Text Sensor
+
+- **usb_devices_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `usb_devices` component.
+- **devices** (**Required**, list): One text sensor per device slot, 1 to 16 slots. All options from
+  [Text Sensor](/components/text_sensor/#config-text_sensor).
+
+Each slot shows one device as `name - classes - speed - VID:PID`, for example:
+
+```text
+TP-Link UB500 Adapter - Bluetooth / Wireless - Full-Speed - 2357:0604
+HP, Inc HyperX Cloud III - HID + Audio - Full-Speed - 03F0:03CC
+USB HUB - Hub - Full-Speed - 1A86:8091
+```
+
+- **name**: The product string of the device, with the manufacturer in front when the product string does not
+  contain it. Control characters and no-break spaces become a space; other characters outside printable ASCII
+  are shown as `?`.
+- **classes**: The USB classes of all interfaces of the device, so a composite device shows each of its functions.
+  Recognised are Audio, Serial / CDC, HID, Keyboard, Mouse, Printer, Mass Storage, Hub, Smart Card, Video,
+  Bluetooth / Wireless and Vendor-specific; other classes are shown as `Class 0xNN`. A keyboard or mouse is
+  recognised when it uses the HID boot protocol.
+- **speed**: The speed the USB host negotiated with the device: Low-Speed, Full-Speed or High-Speed.
+
+Devices come first and hubs last, each group in order of USB address, so a device can move to another slot when
+another device is connected or removed. A slot without a device shows `-`. When more devices are connected than
+there are slots, the last ones are left out of the slots and a warning is logged; the count still includes them.
+
+> [!NOTE]
+> The component lists the devices that the USB Host of ESP-IDF has enumerated. A device that fails enumeration,
+> for example because no host channel is free, is not listed. Every connected device takes one host channel of
+> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two.
+
+## See Also
+
+- [USB Host](/components/usb_host/)
+- <APIRef text="usb_devices.h" path="usb_devices/usb_devices.h" />
