@@ -4,12 +4,19 @@ description: "Control TMCM-1240 CANopen stepper modules with current settings an
 ---
 
 The `tmcm1240` component extends [CiA 402 drive control](/components/cia402/) for the TMCM-1240 with CANopen firmware.
-It requires an existing [CANopen client](/components/canopen/). Create one `tmcm1240` instance for each motor;
+It requires an existing [CANopen hub](/components/canopen/). Create one `tmcm1240` instance for each motor;
 do not also create a `cia402` instance for the same node.
 
 ```yaml
+canopen:
+  id: motion_hub
+  canbus_id: motion_can  # ID of the configured CAN bus
+  node_id: 1             # Local ESPHome node ID
+
 tmcm1240:
-  node_id: 32
+  id: motor
+  canopen_id: motion_hub
+  node_id: 32            # Remote drive node ID
   profile_velocity: 1000
   acceleration: 2000
   deceleration: 2000

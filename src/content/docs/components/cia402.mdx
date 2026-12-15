@@ -3,14 +3,21 @@ title: "CiA 402 Drives"
 description: "Control CANopen drive states, profile-position moves, and stopping."
 ---
 
-The `cia402` component controls a drive through an existing [CANopen client](/components/canopen/).
+The `cia402` component controls a drive through an existing [CANopen hub](/components/canopen/).
 It uses expedited SDOs to check drive states and acknowledge each step of a command sequence.
 Configure a heartbeat producer on the drive and use `canopen.nmt` to place it in the operational state.
 The component does not start, enable, reset, or move a drive automatically at boot.
 
 ```yaml
+canopen:
+  id: motion_hub
+  canbus_id: motion_can  # ID of the configured CAN bus
+  node_id: 1             # Local ESPHome node ID
+
 cia402:
-  node_id: 32
+  id: drive
+  canopen_id: motion_hub
+  node_id: 32            # Remote drive node ID
   profile_velocity: 1000
   acceleration: 2000
   deceleration: 2000
@@ -19,7 +26,7 @@ cia402:
 ## Configuration Variables
 
 - **id** (*Optional*, ID): ID used by actions and derived device components.
-- **canopen_id** (*Optional*, ID): CANopen client to use.
+- **canopen_id** (*Optional*, ID): CANopen hub to use. The hub needs its own local node ID.
 - **node_id** (**Required**, integer): Remote node address, from 1 to 127. Only one drive component may own each node.
 - **profile_velocity** (**Required**, integer): Profile speed in the drive's velocity units, from 1 to 2147483647.
 - **acceleration** (**Required**, integer): Acceleration in the drive's acceleration units, from 1 to 2147483647.
@@ -30,7 +37,7 @@ cia402:
   `0x607D:2`). Set both together, with minimum no greater than maximum. The component rejects targets outside this
   range and writes both limits before profile-position moves. When omitted, existing drive limits are left unchanged.
 - **heartbeat_timeout** (*Optional*, Time): Maximum heartbeat age for accepting and continuing commands.
-  Defaults to `1500ms`. Range: `1ms` to `10min`.
+  Defaults to `1500ms`. Range: `1ms` to `65535ms`.
 - **operation_timeout** (*Optional*, Time): Maximum duration of a command sequence. Defaults to `30s`.
   Range: `1ms` to `10min`. Increase this for longer moves.
 - **update_interval** (*Optional*, Time): Idle polling interval for statusword, operating mode, position, and velocity.
