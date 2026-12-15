@@ -7,6 +7,8 @@ The `template` humidifier creates an experimental humidifier entity. Without lin
 in-memory model only: it does not control hardware or measure humidity, and it does not restore its model state after
 a restart.
 
+The example below is optional; it shows how to constrain the humidity range and define modes.
+
 ```yaml
 humidifier:
   - platform: template
@@ -37,8 +39,9 @@ humidifier:
 - All options from [Humidifier Component](/components/humidifier/#configuration-variables).
 
 The model starts off and inactive, with unknown current and target humidity and an empty mode. The configured modes
-do not select an initial mode. Without linked entities, current humidity and activity must be supplied by code; the
-template platform does not read a sensor or infer activity from the on/off state.
+do not select an initial mode. Without linked entities, the template platform leaves current humidity unknown and
+activity inactive; it does not read a sensor or infer activity from the on/off state. To expose a measured humidity
+or an active state, link a `current_humidity` sensor and an `active` binary sensor.
 
 ## Linked Entities
 
