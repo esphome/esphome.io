@@ -202,7 +202,8 @@ service (command `0x20`) is always answered. When no source has a value yet, or 
 values, they are sent again every 30 seconds, up to 10 times; a warning is logged when that ends without success.
 Values sent with `tuya.send_weather` outside a request do not end these tries. A warning is also logged once per
 streak when a request or an `update_interval` frame finds no value to send. Frames still queued when the weather service
-is reset, for example by a restart of the MCU, are dropped and a warning is logged.
+is reset, for example by a restart of the MCU, are dropped and a warning is logged; `on_error` of a
+`tuya.send_weather` whose values are dropped runs.
 
 ### Configuration Variables
 
@@ -329,8 +330,9 @@ tuya:
 This action sends weather values to the MCU. Outside `on_weather_request` the values are sent at once in a frame of
 their own. One such frame waits for the MCU at a time: until the MCU has acknowledged it, further values are not sent
 and a warning is logged. The action is done when the frame is queued: values of such a frame that the MCU does not
-acknowledge, or that a restart of the MCU drops, are not sent again and only a warning is logged. `on_error` runs
-when the values, or some of them, are not taken; the actions after `tuya.send_weather` run in both cases. Nothing is
+acknowledge, or that a restart of the MCU drops, are not sent again: a warning is logged and `on_error` runs later.
+`on_error` also runs when the values, or some of them, are not taken; the actions after `tuya.send_weather` run in
+every case. Nothing is
 sent before the MCU has enabled the weather service. A value the MCU did not ask for is skipped with a warning,
 which is not an error: `on_error` does not run for it while another value of the action is sent. In `on_weather_request` a value given twice keeps its
 first value, a warning is logged and `on_error` runs;
@@ -359,8 +361,9 @@ Configuration variables:
   asked for. It also runs when a
   part of the values is sent and a value is left out because it is too long or the frame is full; in
   `on_weather_request` for a string over 99 bytes, a value given twice and more than 128 values, not for a full
-  frame. It covers what is known when the action returns: values lost later, because the MCU does not acknowledge
-  the frame or restarts, only log a warning.
+  frame. Outside `on_weather_request` it also runs later, after the action has returned, when the MCU does not
+  acknowledge the frame or restarts before it has: the values are lost and not sent again. The actions can send
+  them again; values in an answer to a request are tried again by the component.
 - **forecast** (*Optional*, list): The values of the forecast days, as in [`weather`](#tuya-weather).
 - Any value of the [table](#tuya-weather) (*Optional*, [templatable](/automations/templates)): An integer for the
   values sent as integer, a string for the others, `wind_speed` included (`"2.7"`). At least one value is
