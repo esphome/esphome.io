@@ -75,8 +75,8 @@ uart:
     baud_rate: 9600
 
 switch:
-  # This is needed to power the external sensor.
-  # The sensor receives 3.3V from this pin, which is driven HIGH at boot by restore_mode: ALWAYS_ON.
+  # Only needed when RJ9 pin 1 (power) is wired to a GPIO instead of 3V3; omit this block otherwise.
+  # restore_mode: ALWAYS_ON drives the pin HIGH at boot to supply 3.3V to the sensor.
   - platform: gpio
     pin: GPIOXX  # A different GPIO connected to WTS01 power (RJ9 pin 1)
     id: WTS01_sensor_power
