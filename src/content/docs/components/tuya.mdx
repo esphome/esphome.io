@@ -363,7 +363,8 @@ Configuration variables:
   `on_weather_request` for a string over 99 bytes, a value given twice and more than 128 values, not for a full
   frame. Outside `on_weather_request` it also runs later, after the action has returned, when the MCU does not
   acknowledge the frame or restarts before it has: the values are lost and not sent again. The actions can send
-  them again; values in an answer to a request are tried again by the component.
+  them again; values in an answer to a request are tried again by the component. It runs once per call: a call
+  that left a value out has run it when the action returned and does not run it again for a lost frame.
 - **forecast** (*Optional*, list): The values of the forecast days, as in [`weather`](#tuya-weather).
 - Any value of the [table](#tuya-weather) (*Optional*, [templatable](/automations/templates)): An integer for the
   values sent as integer, a string for the others, `wind_speed` included (`"2.7"`). At least one value is
