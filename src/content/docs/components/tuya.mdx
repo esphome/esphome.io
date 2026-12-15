@@ -200,6 +200,8 @@ is on its way, gets the result `0x00` and no second frame: the MCU sends `0x20` 
 answer then counts for the 20 minutes as the answer to the request. Enabling the
 service (command `0x20`) is always answered. When no source has a value yet, or when the MCU does not acknowledge the
 values, they are sent again every 30 seconds, up to 10 times; a warning is logged when that ends without success.
+The answer to a request that left out a value is also built and sent again every 30 seconds, up to 10 times, until
+it is complete.
 Values sent with `tuya.send_weather` outside a request do not end these tries. A warning is also logged once per
 streak when a request or an `update_interval` frame finds no value to send. Frames still queued when the weather service
 is reset, for example by a restart of the MCU, are dropped and a warning is logged; `on_error` of a
