@@ -64,11 +64,17 @@ The unit of measurement, icon, accuracy and device class default to those of the
 - A drop of more than 10% of a positive total is taken as the source starting again from zero, as a meter does after
   a restart, so the source's new value is added to the total.
 - A smaller drop is taken as noise and is not counted. The rise back to the earlier value is not counted either.
+- A single wrong low value, such as a `0` that a meter sends after a failed read, is taken as such a restart. The
+  next correct value then adds the whole total of the source to the period. Remove such values with a
+  [filter](/components/sensor/#sensor-filters) on the source sensor, for example `filter_out: 0`. A value of `NaN`
+  is ignored.
 - With `period`, the period ends at the local time boundary. If the device was off for one or more whole periods,
   the last completed period's total is unknown, and a sensor with `report: previous` reports an unknown value until
   the next period ends. The source's rise while the device was off is then not counted in any period.
 - After a restart with `period` and `restore`, the sensor reports nothing until the time source has a valid time,
   so that each change is counted in the period it belongs to.
+- With `period`, a time source that sets the clock back to just before the start of the running period does not
+  end that period.
 - With `interval`, the first period ends one interval after boot.
 
 ## `sensor.period_delta.reset` Action
