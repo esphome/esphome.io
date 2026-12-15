@@ -47,8 +47,13 @@ text_sensor:
 ## Text Sensor
 
 - **usb_devices_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `usb_devices` component.
-- **devices** (**Required**, list): One text sensor per device slot, 1 to 16 slots. All options from
+- **devices** (*Optional*, list): One text sensor per device slot, 1 to 16 slots. All options from
   [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **host_channels** (*Optional*): The host channels of the USB controller that are in use and in total, for example
+  `15/16`. With a host on both USB controllers of the ESP32-P4, both are shown, for example `HS 15/16, FS 2/8`.
+  All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+
+At least one of **devices** and **host_channels** is required.
 
 Each slot shows one device as `name - classes - speed - VID:PID`, for example:
 
@@ -74,7 +79,8 @@ there are slots, the last ones are left out of the slots and a warning is logged
 > [!NOTE]
 > The component lists the devices that the USB Host of ESP-IDF has enumerated. A device that fails enumeration,
 > for example because no host channel is free, is not listed. Every connected device takes one host channel of
-> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two.
+> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two. Use
+> **host_channels** to see how many are left.
 
 ## See Also
 
