@@ -124,8 +124,17 @@ The Wi-Fi module itself does not sleep: the component answers every sleep reques
 module stays awake. The device works, but uses more battery than with its original firmware. Set the baud rate of the
 [UART bus](/components/uart/) to the one of the MCU, usually 9600 or 115200.
 
-When the MCU does not answer a command, the component shows a warning and asks the MCU for its product info again
-until it answers. Writes made in the meantime are sent once the MCU has reported its full state again.
+When the MCU does not answer a command, or the UART is not working, the component shows a warning and asks the MCU
+for its product info again until it answers. Writes made in the meantime are sent once the MCU has reported its full
+state again.
+
+Some version 3 MCUs report changes made at the device, such as a turned knob, only when asked. Until the MCU sends a
+report on its own, the component asks it for its full state every 60 seconds. Writes wait until the MCU has answered.
+
+When the MCU restarts, for example after a battery change, the component reads its full state again and sets up its
+entities again, like with the standard protocol. Entities that restore a value, such as a
+[Tuya number](/components/number/tuya/) with `restore_value: true`, send that value to the MCU again. `on_mcu_ready`
+runs only once after boot.
 
 ```yaml
 uart:
