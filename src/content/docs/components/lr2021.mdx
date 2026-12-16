@@ -5,8 +5,6 @@ title: "LR2021 Component"
 
 import APIRef from '@components/APIRef.astro';
 
-<span id="lr2021"></span>
-
 The LR2021 component allows you to configure the Semtech LR2021 transceiver in ESPHome. The transceiver is
 connected via the [SPI Bus](/components/spi/). The component uses the sub-GHz path, from 150 MHz to 1090 MHz, which
 covers the 433 MHz, 868 MHz and 915 MHz ISM bands. The LR2021's 2.4 GHz path is not supported.
@@ -25,12 +23,10 @@ lr2021:
   irq_pin: P1.01
   irq_dio: 8
   tcxo_voltage: 1_6V
-  regulator: LDO
   frequency: 917MHz
   modulation: LORA
   bandwidth: 250_0kHz
   spreading_factor: 7
-  preamble_size: 8
   crc_enable: true
   pa_power: 22
 ```
@@ -100,8 +96,8 @@ lr2021:
   adjust. Defaults to `8`.
 - **preamble_detect** (*Optional*, int): Minimum length of the preamble in bytes required by the receiver, at most
   4. The preamble detector is off if the value is `0`. Defaults to `2`.
-- **sync_value** (*Optional*, list): Synchronization bytes, 1 to 8 bytes, sent after the preamble and before the
-  payload.
+- **sync_value** (*Optional*, list): Synchronization bytes, up to 8, sent after the preamble and before the
+  payload. Defaults to none, so no sync bytes are sent.
 - **shaping** (*Optional*, enum): Transmitter data shaping can be `GAUSSIAN_BT_0_3`, `GAUSSIAN_BT_0_5`,
   `GAUSSIAN_BT_0_7`, `GAUSSIAN_BT_1_0` or `NONE`. Defaults to `NONE`.
 - **whitening_enable** (*Optional*, bool): Enables data whitening, compatible with the SX126x. Defaults to `false`.
@@ -220,7 +216,7 @@ A frequency from a lambda outside 150 to 1090 MHz is ignored, with a warning in 
 
 This [action](/automations/actions/#all-actions) sends a packet. It waits until the packet is sent, and nothing
 else runs meanwhile. With slow LoRa settings, such as spreading factor 12 at 7.8 kHz, that can be minutes for a long
-packet.
+packet; the 4 second limit of the [packet interface](/components/packet_interface/lr2021/) does not apply here.
 
 ```yaml
 on_...:
