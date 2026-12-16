@@ -1,0 +1,87 @@
+---
+description: "Instructions for setting up speaker level speakers in ESPHome."
+title: "Speaker Level Speaker"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `speaker_level` speaker platform sits in front of another [speaker component](/components/speaker/) and measures
+the level of the audio that passes through it. The audio itself is passed on unchanged and no delay is added. Use the
+[Speaker Level Sensor](/components/sensor/speaker_level/) to read the levels.
+
+Audio reaches a speaker well before it is heard, because the speakers further down the chain buffer it. This component
+keeps each measurement until the output speaker reports that its audio has been played, and only then publishes it.
+The levels therefore follow what you hear, which makes them suitable for animations such as a talking mouth or a level
+meter.
+
+For the same measurement on a microphone, see the [Sound Level Sensor](/components/sensor/sound_level/).
+
+This platform only works on ESP32 based chips.
+
+> [!WARNING]
+> Audio and voice components consume a significant amount of resources (RAM and CPU) on the device.
+>
+> **Crashes are likely to occur** if you include too many additional components in your device's
+> configuration. In particular, Bluetooth/BLE components are known to cause issues when used in
+> combination with Voice Assistant and/or other audio components.
+
+```yaml
+# Example configuration entry
+speaker:
+  - platform: speaker_level
+    id: speaker_level_id
+    output_speaker: output_speaker_id
+    measurement_duration: 50ms
+```
+
+## Configuration Variables
+
+- **output_speaker** (**Required**, [ID](/guides/configuration-types/#id)): The [speaker](/components/speaker/) to
+  pass the audio on to.
+- **measurement_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The duration of audio covered by
+  each measurement. Ranges from `20ms` to `60s`. Defaults to `1000ms`.
+- All other options from [Speaker Component](/components/speaker/#config-speaker), except `audio_dac`. Set
+  `audio_dac` on the output speaker instead: volume and mute are passed on to the output speaker, which controls its
+  own audio DAC.
+
+The audio passes through unchanged, so the audio format (bits per sample, channels and sample rate) is taken from the
+output speaker. A speaker that sends audio to the `speaker_level` speaker, such as a
+[resampler](/components/speaker/resampler/), is checked against the output speaker's limits. Audio with 16, 24 or 32
+bits per sample is measured, in mono or stereo. 8-bit audio is passed on without being measured. If the format
+changes while playing, the output speaker is restarted with the new format.
+
+## Measuring Announcements
+
+To measure only the announcements of a [Speaker Source Media Player](/components/media_player/speaker_source/), place
+the `speaker_level` speaker between the announcement resampler and its [mixer](/components/speaker/mixer/) input.
+Then point a [Speaker Level Sensor](/components/sensor/speaker_level/) at `announcement_level`.
+
+```yaml
+speaker:
+  - platform: i2s_audio
+    id: i2s_speaker
+    # ...
+  - platform: mixer
+    id: mixing_speaker
+    output_speaker: i2s_speaker
+    source_speakers:
+      - id: announcement_mixing_input
+      - id: media_mixing_input
+  - platform: speaker_level
+    id: announcement_level
+    output_speaker: announcement_mixing_input
+    measurement_duration: 50ms
+  - platform: resampler
+    id: announcement_resampling_speaker
+    output_speaker: announcement_level
+  - platform: resampler
+    id: media_resampling_speaker
+    output_speaker: media_mixing_input
+```
+
+## See Also
+
+- [Speaker Level Sensor](/components/sensor/speaker_level/)
+- [Sound Level Sensor](/components/sensor/sound_level/)
+- [Speaker Component](/components/speaker/)
+- <APIRef text="speaker_level.h" path="speaker_level/speaker_level.h" />
