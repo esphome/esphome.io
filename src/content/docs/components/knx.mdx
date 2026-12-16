@@ -1,0 +1,199 @@
+---
+title: "KNX"
+description: "Instructions for connecting ESPHome to a KNX installation over KNXnet/IP routing."
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `knx` component lets an ESPHome device take part in a [KNX](https://www.knx.org/) installation. It sends and
+receives group telegrams over KNXnet/IP routing, which carries them as UDP multicast on the local network.
+The device needs a network connection, such as [WiFi](/components/wifi/) or [Ethernet](/components/ethernet/),
+and works on ESP32, LibreTiny and host.
+
+Automations receive telegrams with the [`on_telegram` trigger](#on_telegram-trigger) and send them with the
+[`knx.write`](#knx-write-action), [`knx.respond`](#knx-respond-action) and [`knx.read`](#knx-read-action) actions.
+
+```yaml
+# Example configuration entry
+knx:
+  individual_address: 1.0.250
+  ip: {}
+  on_telegram:
+    - group_address: 1/1/1
+      then:
+        - logger.log: "Telegram on 1/1/1"
+```
+
+## Requirements and Limits
+
+- To reach devices on twisted pair, the installation needs a KNX IP **router**. An IP interface that only
+  offers tunnelling is not enough. Devices that speak KNXnet/IP routing themselves need no router.
+- The device is not programmed with ETS. Individual and group addresses are written in the YAML configuration.
+- KNX Secure (KNX IP Secure and KNX Data Secure) is not supported.
+- Tunnelling and a direct connection to twisted pair are not supported.
+- Group addresses use the three-level form, for example `1/2/3`.
+
+### Router Filter Table
+
+A KNX IP router normally forwards only the group addresses in its filter table, which ETS builds from the devices
+of the project. ETS does not know the ESPHome device, so telegrams to and from it can be dropped without any
+error on either side. If the device and a twisted pair device cannot hear each other:
+
+- Add a dummy device to the ETS project on the IP line and link it to every group address the ESPHome device uses,
+  then download the router again. This is the recommended way.
+- Or set the router to forward all group telegrams. Most routers only offer this for some main groups.
+
+### Individual Address
+
+Choose an individual address that no other device uses and that belongs to the line the IP network forms.
+With a router at `1.1.0`, the IP side is the main line `1.0`, so `1.0.250` is a suitable address. Reserve the
+address in the ETS project, for example with the dummy device.
+
+## Configuration Variables
+
+- **individual_address** (**Required**, string): The individual address of this device, for example `1.0.250`.
+- **ip** (**Required**): The KNXnet/IP routing connection. Use `ip: {}` for the defaults.
+
+  - **multicast_address** (*Optional*, IPv4 address): The multicast address of the installation.
+    Defaults to `224.0.23.12`.
+  - **port** (*Optional*, int): The UDP port. Defaults to `3671`.
+
+- **on_telegram** (*Optional*, [Automation](/automations/)): An automation to perform when a group telegram is
+  received. See [`on_telegram` Trigger](#on_telegram-trigger).
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+## Datapoint Types
+
+A datapoint type (DPT) says how the value of an action is packed into a telegram. Both sides must use the same type;
+take it from the group address in ETS or from the manual of the other device. Write it as a main number (`9`) or with
+the sub number in quotes (`"9.001"`). Without the quotes YAML reads the value as a number and drops trailing zeros, so
+`5.010` becomes `5.01`, which is rejected.
+
+| DPT | Value | Range |
+| --- | --- | --- |
+| `1` | 1 bit, for example on/off | 0 or 1 |
+| `2` | 2 bit, control with priority | 0 to 3 |
+| `3` | 4 bit, relative dimming or blind control | 0 to 15 |
+| `5` | 8 bit unsigned | 0 to 255 |
+| `5.001` | 8 bit, percentage | 0 to 100 |
+| `5.003` | 8 bit, angle | 0 to 360 |
+| `6` | 8 bit signed | -128 to 127 |
+| `7` | 16 bit unsigned | 0 to 65535 |
+| `8` | 16 bit signed | -32768 to 32767 |
+| `9` | 16 bit float, for example temperature | -671088.64 to 670433.28 |
+| `12` | 32 bit unsigned | 0 to 4294967295 |
+| `13` | 32 bit signed | -2147483648 to 2147483647 |
+| `14` | 32 bit float | |
+| `20` | 8 bit mode, same as `5` | 0 to 255 |
+
+Apart from `5.001` and `5.003`, the sub number does not change how the value is packed, so `9.001` (temperature)
+and `9.007` (humidity) are both type `9`. A value outside the range is limited to the range when it is sent.
+
+Values are 32 bit floats, which hold whole numbers exactly only up to 16777216. Larger values of the types
+`12` and `13`, such as a high energy counter, lose their last digits.
+
+## Actions
+
+### `knx.write` Action
+
+This action sends a value to a group address as a write telegram.
+
+```yaml
+on_...:
+  - knx.write:
+      group_address: 3/1/0
+      dpt: "9.001"
+      value: 21.5
+```
+
+Configuration variables:
+
+- **group_address** (**Required**, string): The group address to send to.
+- **dpt** (**Required**, string): The [datapoint type](#datapoint-types) of the value.
+- **value** (**Required**, float, [templatable](/automations/templates/)): The value to send.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
+
+### `knx.respond` Action
+
+This action sends a response telegram, the answer to a read request. It takes the same options as
+[`knx.write`](#knx-write-action).
+
+### `knx.read` Action
+
+This action sends a read request to a group address. The answer arrives like any other telegram, at the
+triggers that listen on that address.
+
+```yaml
+on_...:
+  - knx.read:
+      group_address: 1/2/3
+```
+
+Configuration variables:
+
+- **group_address** (**Required**, string): The group address to read.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
+
+## `on_telegram` Trigger
+
+This automation is performed for group telegrams the device receives. Without `group_address` it runs for every
+telegram on the network, which can be many per second in a large installation.
+
+```yaml
+knx:
+  # ...
+  on_telegram:
+    - group_address: 0/0/1
+      then:
+        - logger.log: "Telegram on 0/0/1"
+```
+
+Configuration variables:
+
+- **group_address** (*Optional*, string or list): Only run for telegrams sent to this group address, or to one of
+  the addresses in a list.
+
+These variables are available in [lambdas](/automations/templates/):
+
+- `group_address` (`uint16_t`): The group address the telegram was sent to.
+- `source` (`uint16_t`): The individual address of the sender.
+- `service` (`knx::Service`): `SERVICE_READ`, `SERVICE_RESPONSE` or `SERVICE_WRITE`.
+- `data` (`std::span<const uint8_t>`): The payload; empty for a read request. A value of 6 bits or fewer, such as
+  DPT 1, is one byte.
+
+The variables are only valid while the telegram is handled, so actions that wait, such as `delay` and `wait_until`,
+are not allowed in this automation. To act later, store what you need in a
+[global variable](/components/globals/) and start a [script](/components/script/).
+
+This example answers read requests on a group address, so that other devices can ask for a value:
+
+```yaml
+knx:
+  # ...
+  on_telegram:
+    - group_address: 4/1/1
+      then:
+        - if:
+            condition:
+              lambda: return service == knx::Service::SERVICE_READ;
+            then:
+              - knx.respond:
+                  group_address: 4/1/1
+                  dpt: "9.001"
+                  value: !lambda return id(room_temperature).state;
+```
+
+## Sending Limits
+
+Telegrams are sent with a pause of 20 ms between them, so at most 50 per second, and up to 16 wait in a queue.
+A telegram that does not fit the queue is dropped with a warning in the log. When a router reports that it is
+busy, sending pauses for the time the router asks for. Telegrams still waiting when the network connection is lost
+are discarded with a warning in the log.
+
+On ESP32 the component enlarges the receive buffer of the network stack so that bursts of telegrams are not lost.
+On LibreTiny the buffer keeps its default size, and telegrams of a large burst can be missed.
+
+## See Also
+
+- [Automations](/automations/)
+- <APIRef text="knx_hub.h" path="knx/knx_hub.h" />
