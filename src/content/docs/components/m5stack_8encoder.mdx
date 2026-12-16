@@ -93,7 +93,8 @@ These virtual lights do not control the unit's on-board RGB LEDs.
 The following example adds one virtual light. Configure the hub and native API separately.
 The switch has priority: when it is off, rotation is discarded and button presses are ignored.
 An attempt to turn the light on from Home Assistant is immediately reverted while the switch is off.
-A switch change is applied within the polling interval and the additional `20ms` interval below.
+The switch must remain stable for `30ms` before its state changes. The polling loop and the additional `20ms`
+interval below also contribute to the response time. Controls use the last debounced switch state during this delay.
 
 ```yaml
 globals:
@@ -121,8 +122,9 @@ light:
     output: virtual_output
     gamma_correct: 1.0
     default_transition_length: 0s
-    restore_mode: ALWAYS_OFF
+    restore_state: none
     initial_state:
+      state: false
       brightness: 50%
     on_turn_on:
       - if:
@@ -154,6 +156,8 @@ binary_sensor:
     type: switch
     id: master
     name: "Master Switch"
+    filters:
+      - delayed_on_off: 30ms
   - platform: m5stack_8encoder
     type: button
     channel: 1
