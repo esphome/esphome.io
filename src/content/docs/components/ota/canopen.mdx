@@ -9,9 +9,9 @@ for devices with no network other than CAN. It uses the program download objects
 dictionary, so any CANopen tool that implements them can send the firmware.
 
 The node must be a CANopen node (a `canopen` component with a `node_id`), with at most one `canopen` OTA entry per
-`canopen` component. It works on the platforms with an OTA backend (ESP32, ESP8266, RP2040 / RP2350, BK72xx,
-RTL87xx), as the [native OTA](/components/ota/esphome/) does, except LN882x: there a reset during the update would
-install the image before the host has checked it. Nothing of this platform is compiled in without it.
+`canopen` component. It works on ESP32, ESP8266 and RP2040 / RP2350. It is not available on the LibreTiny platforms
+(BK72xx, RTL87xx, LN882x): their bootloaders install a complete download at the next reset, so a reset during the
+update would install the image before the host has checked it. Nothing of this platform is compiled in without it.
 
 ```yaml
 # Example configuration entry
@@ -64,11 +64,13 @@ Sub-index `0` of each object is the number of programs, `1`.
 3. Read `0x1F57:1`: `0` when the image was written without errors.
 4. Read `0x1F56:1` and compare it with the CRC-32 of the file (as Python's `zlib.crc32()`). The node doesn't know
    the expected image, so this check is the host's.
-5. Write `1` (start) to `0x1F51:1`. The node finishes the update and reboots about two seconds later.
+5. Write `1` (start) to `0x1F51:1`. The node finishes the update and reboots about two seconds later. The reply to
+   this write only accepts the image: the node checks it afterwards, so read `0x1F57:1` and `0x1F51:1` again, or wait
+   for the node's boot-up message, to learn the result.
 
-If anything fails, write `0` (stop): the update is discarded. A new download after an interrupted one needs stop and
-clear again. An update without a write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, so a host that went
-away doesn't keep the node busy. The application keeps running during the whole update, in any NMT state.
+If anything fails, write `0` (stop): the update is discarded. A failure stays in `0x1F57` until the next clear, and
+start is refused until then. A new download after an interrupted one needs stop and clear again. An update without an accepted write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, with an error in
+`0x1F57`, so a host that went away doesn't keep the node busy. The application keeps running during the whole update, in any NMT state.
 
 The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
 ESP8266), uncompressed: a gzip file (`.bin.gz`) is refused at its first byte, with "data format unknown" in
