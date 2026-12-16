@@ -1,7 +1,7 @@
 export interface SiteBanner {
   /** Bold lead-in, always shown. */
   title: string;
-  /** Supporting sentence, hidden on narrow screens. */
+  /** Supporting sentence after the title. */
   text?: string;
   /** Call to action at the end of the banner. */
   linkText: string;
