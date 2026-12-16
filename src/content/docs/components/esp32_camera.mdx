@@ -300,6 +300,42 @@ on_...:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
 
+## Changing Settings at Runtime
+
+The `esp32_camera` switch, number and select platforms add controls for the camera settings, so they can be changed
+while the camera runs. Each entry is optional and takes the options of its entity type.
+
+```yaml
+switch:
+  - platform: esp32_camera
+    vertical_flip:
+      name: Vertical Flip
+      restore_mode: RESTORE_DEFAULT_OFF
+    horizontal_mirror:
+      name: Horizontal Mirror
+
+number:
+  - platform: esp32_camera
+    contrast:
+      name: Contrast
+
+select:
+  - platform: esp32_camera
+    resolution:
+      name: Resolution
+```
+
+- **esp32_camera_id** (*Optional*, [ID](/guides/configuration-types/#id)): The camera.
+
+| Platform | Options |
+| -------- | ------- |
+| `switch` | `vertical_flip`, `horizontal_mirror`, `aec2`, `test_pattern` |
+| `number` | `contrast`, `brightness`, `saturation`, `ae_level`, `aec_value`, `agc_value`, `jpeg_quality` |
+| `select` | `special_effect`, `wb_mode`, `aec_mode`, `agc_mode`, `agc_gain_ceiling`, `resolution` |
+
+Numbers and selects start from the values of the `esp32_camera` configuration and are not saved across reboots. A
+switch restores its state when `restore_mode` asks for it. Changing the resolution restarts the camera.
+
 ## Configuration examples
 
 **Ai-Thinker Camera**:
