@@ -21,7 +21,10 @@ time:
 
 sensor:
   - platform: pulse_meter
-    id: energy_total
+    pin: GPIOXX
+    name: "Power"
+    total:
+      id: energy_total
     # ...
   - platform: period_delta
     name: "Energy Today"
@@ -44,15 +47,17 @@ sensor:
 - **sensor_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the sensor that reports the total.
 - **period** (*Optional*, string): The calendar period. One of `hourly`, `daily`, `weekly`, `monthly` or `yearly`.
   Weeks start on Monday. Exactly one of `period` and `interval` must be given.
-- **interval** (*Optional*, [Time](/guides/configuration-types/#time)): A fixed period, measured from boot, of at
-  least 1 s. Exactly one of `period` and `interval` must be given.
+- **interval** (*Optional*, [Time](/guides/configuration-types/#time)): A fixed period, measured from boot, from 1 s
+  to about 49 days (`4294967294ms`). Exactly one of `period` and `interval` must be given.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The time source that gives the calendar period.
   Only used with `period`. Defaults to the only time source in the configuration.
 - **report** (*Optional*, string): `current` for the change so far in the running period, or `previous` for the
   change over the last completed period. Defaults to `current`.
 - **restore** (*Optional*, boolean): Keep the running total and the last completed period's total over a restart.
   With `interval`, only the last completed period's total is kept, because intervals are measured from boot.
-  Defaults to `true`.
+  Defaults to `true`. The totals are saved with each new value of the source, and written to flash at the
+  [preferences](/components/preferences/) `flash_write_interval`. Set `restore: false` if they need not survive a
+  restart.
 - All other options from [Sensor](/components/sensor/).
 
 The unit of measurement, icon, accuracy and device class default to those of the source sensor. With
@@ -79,7 +84,9 @@ The unit of measurement, icon, accuracy and device class default to those of the
 
 ## `sensor.period_delta.reset` Action
 
-This [action](/automations/actions/#all-actions) sets the running period's total to `0`.
+This [action](/automations/actions/#all-actions) sets the running period's total to `0`. With
+`report: current` it publishes `0`; with `report: previous` nothing is published, and the period ending next reports
+only what came after the reset.
 
 ```yaml
 on_...:
