@@ -52,11 +52,11 @@ partitions unreadable.
 - **offset** (*Optional*): Where the partition starts on the chip, such as `0` or `4MB`. A multiple of 4096 bytes.
   Defaults to the end of the partition before it, or `0` for the first.
 - **size** (*Optional*): The size of the partition, such as `64KB`. A multiple of 4096 bytes. Only the last partition
-  can leave it out, and it then runs to the end of the chip.
+  can leave it out, and it then runs to the end of the chip. Every partition must end within the first 16 MiB.
 
 List the partitions in the order of their offsets; they must not overlap. A partition that does not fit in the chip
-found at boot has no media and logs an error. Use either the chip's own ID or its partitions, not both, since the chip's
-ID covers the whole chip.
+found at boot has no media and logs an error. When partitions are set, point each filesystem at a partition ID, not at
+the chip's `id`, which covers the whole chip.
 
 ```yaml
 # Example configuration entry
@@ -78,7 +78,7 @@ filesystem:
 On nRF52 the component turns off Zephyr's own QSPI flash driver. Some board definitions, such as the Adafruit
 ItsyBitsy nRF52840, have a QSPI flash chip whose driver takes the QSPI pins at boot, even when no chip answers.
 
-The `spi3` interface of the nRF52840 runs at up to 32 MHz; see [SPI Bus](/components/spi/).
+The `spi3` interface of the nRF52840 runs at up to 32 MHz; see [nRF52 Interfaces](/components/spi/#nrf52-interfaces).
 
 ```yaml
 # Example configuration entry for the flash chip of a Seeed MeshTracker-X1
