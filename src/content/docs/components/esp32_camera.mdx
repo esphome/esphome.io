@@ -182,6 +182,14 @@ White Balance Setting:
   - `office`  : White balance office mode
   - `home`  : White balance home mode
 
+Autofocus Setting:
+
+- **autofocus** (*Optional*): Enable the autofocus of an OV5640 that has a lens motor; see [Autofocus](#autofocus).
+
+  - **mode** (*Optional*, enum): `auto` keeps the picture in focus, `manual` focuses only on request. Defaults to `auto`.
+  - **timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait for autofocus operations,
+    `100ms` to `20s`. Defaults to `2s`.
+
 Single Image Settings:
 
 - **capture_delay** (*Optional*, [Time](/guides/configuration-types/#time)): Wait this long before a
@@ -299,6 +307,45 @@ on_...:
 ```
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+
+## Autofocus
+
+The OV5640 autofocus firmware is uploaded to the sensor each time the camera starts. Using one of the actions below
+also enables autofocus, with the default settings. Other sensors log a warning and the actions do nothing.
+
+```yaml
+esp32_camera:
+  # ...
+  autofocus:
+    mode: manual
+```
+
+### `esp32_camera.trigger_focus` Action
+
+Runs one autofocus cycle.
+
+```yaml
+on_...:
+  then:
+    - esp32_camera.trigger_focus: my_camera
+```
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+
+### `esp32_camera.set_focus_position` Action
+
+Stops the automatic focus and moves the lens to a position.
+
+```yaml
+on_...:
+  then:
+    - esp32_camera.set_focus_position:
+        id: my_camera
+        position: 512
+```
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+- **position** (**Required**, [templatable](/automations/templates/), int): Lens position from 0 to 1023.
 
 ## Configuration examples
 
