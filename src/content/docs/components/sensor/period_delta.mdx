@@ -25,7 +25,10 @@ sensor:
     name: "Power"
     total:
       id: energy_total
-    # ...
+      unit_of_measurement: kWh
+      device_class: energy
+      filters:
+        - multiply: 0.001  # 1000 pulses per kWh
   - platform: period_delta
     name: "Energy Today"
     sensor_id: energy_total
