@@ -80,8 +80,9 @@ wifi:
   - **password** (*Optional*, string): The password for the access point. Leave empty for
     no password.
 
-  - **channel** (*Optional*, int): The channel the AP should operate on from 1 to 14.
-    Defaults to 1.
+  - **channel** (*Optional*, int): The channel the AP should operate on from 1 to 14. With `dpp:`, it must match the
+    DPP listen channel; see [Wi-Fi Easy Connect](#wi-fi-easy-connect).
+    Defaults to 1, or with `dpp:` to the DPP listen channel (6 unless set).
 
   - **manual_ip** (*Optional*): Manually set the IP options for the AP. Same options as
     manual_ip for station mode.
@@ -248,7 +249,9 @@ wifi:
 
 - **dpp** (*Optional*): Let a phone provision the network with Wi-Fi Easy Connect. ESP32 only. See
   [Wi-Fi Easy Connect](#wi-fi-easy-connect).
-  - **channels** (*Optional*, list of int): The channels the device listens on for a configurator. Defaults to `[6]`.
+  - **channels** (*Optional*, list of int): The channels the device listens on for a configurator. Defaults to the
+    access point's channel with `ap:`, otherwise `[6]`. With `ap:`, one channel only, the same as the access point's;
+    see [Wi-Fi Easy Connect](#wi-fi-easy-connect).
   - **device_info** (*Optional*, string): Free text carried in the URI, such as a serial number, that some
     configurators show. It cannot contain spaces.
   - **private_key** (*Optional*, string): The bootstrapping private key, 32 bytes written as 64 hexadecimal
@@ -434,6 +437,25 @@ wifi:
 
 The [QR Code](/components/qr_code/) display component renders the URI from `on_dpp_uri` once a lambda passes it to
 `set_value()`.
+
+While the device listens, the radio stays on the listen channels, so an access point on another channel cannot be
+reached. With `ap:`, the device therefore listens on the access point's channel only:
+
+- When only the access point's `channel` is set, the device listens on that channel.
+- When only `dpp: channels:` is set, it must hold one channel, and the access point uses it.
+- When neither is set, both use channel 6.
+- Two different channels, or more than one listen channel, are a configuration error.
+- On the ESP32-C5, `band_mode: 5GHZ` with `ap:` is a configuration error, since the access point then uses a 5 GHz
+  channel and the device listens on 2.4 GHz channels only.
+
+```yaml
+# Example configuration entry
+wifi:
+  ap:
+    ssid: Fallback Hotspot
+    channel: 11
+  dpp:
+```
 
 ## User Entered Credentials
 
