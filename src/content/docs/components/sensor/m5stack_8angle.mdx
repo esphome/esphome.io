@@ -3,24 +3,24 @@ description: "Setting up the M5Stack Unit 8 Angle input device with 8 knobs."
 title: "M5Stack Unit 8 Angle"
 ---
 
-import { Image } from 'astro:assets';
 import Figure from '@components/Figure.astro';
 import m5stack8angleImg from './images/m5stack_8angle.jpg';
 import APIRef from '@components/APIRef.astro';
 
 ## Component/Hub
 
-The `m5stack_8angle` platform allows to use the [m5angle](https://docs.m5stack.com/en/unit/UNIT%208Angle) input device with ESPHome.
+The `m5stack_8angle` platform allows to use the [m5angle](https://docs.m5stack.com/en/unit/UNIT%208Angle) input device
+with ESPHome.
 It has 8 knobs, a switch and can individually drive 9 RGB LEDs.
 
 <Figure
   src={m5stack8angleImg}
-  alt=""
+  alt="M5Stack Unit 8Angle with eight knobs and a slide switch"
   caption="The m5stack_8angle unit."
   layout="constrained"
 />
 
-The `m5stack_8angle` component communicates through an [I²C](/components/i2c) bus and uses a default address of 0x43.
+The `m5stack_8angle` component communicates through an [I²C](/components/i2c/) bus and uses a default address of 0x43.
 
 ```yaml
 # Example configuration entry
@@ -28,15 +28,17 @@ m5stack_8angle:
     id: m5stack_8angle_base
 ```
 
-### Configuration variables
+### Configuration Variables
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
-- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [I²C Component](/components/i2c) if you need
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [I²C
+  Component](/components/i2c/) if you need
 - **address** (*Optional*, int): Manually specify the I²C address of the device. Defaults to `0x43`.
 
-## Knob's position sensor
+## Knob Position Sensors
 
-The position of the 8 knobs can be made available as sensors with values between 0-1 (with 0 being the leftmost position).
+The position of the 8 knobs can be made available as sensors with values between 0-1 (with 0 being the leftmost
+position).
 
 ```yaml
 sensor:
@@ -51,14 +53,16 @@ sensor:
     name: "Knob 2"
 ```
 
-### Configuration variables
+### Configuration Variables
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor. Defaults to `10s`.
-- **bit_depth** (*Optional*, one of `12 bit` or `8 bit`  ) determines the precision of the analog readout, defaults to `8bit`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor.
+  Defaults to `10s`.
+- **bit_depth** (*Optional*, one of `12 bit` or `8 bit`  ) determines the precision of the analog readout, defaults to
+  `8bit`.
 - **raw** (*Optional*, boolean) if true, the sensor returns the raw readout value of the knob.
-- All other options from [Sensor](/components/sensor).
+- All other options from [Sensor](/components/sensor/).
 
-## Input switch binary sensor
+## Input Switch Binary Sensor
 
  A binary sensor indicating the state of the switch on the device.
 
@@ -69,9 +73,10 @@ binary_sensor:
     name: "Switch"
 ```
 
-### Configuration variables
+### Configuration Variables
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor. Defaults to `10s`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor.
+  Defaults to `10s`.
 - All other options from [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
 
 ## Lights
@@ -88,13 +93,15 @@ light:
         - addressable_rainbow:
 ```
 
-### Configuration variables
+### Configuration Variables
 
+- **type** (*Optional*, string): `rgb` for the nine RGB LEDs (default), or `virtual` for a knob-controlled light.
 - All options from [Light](/components/light/#config-light).
 
-## Read knob's positions and switch state in Lambdas
+## Read Knob Positions and Switch State in Lambdas
 
-You can trigger the readout of the position of an individual knob through `float value = id(...)->read_knob_pos(index);` and of the switch through `int value = id(...)->read_switch();`.
+You can trigger the readout of the position of an individual knob through `float value = id(...)->read_knob_pos(index);`
+and of the switch through `int value = id(...)->read_switch();`.
 A negative return value indicates a failure to read the state.
 
 ```yaml
@@ -126,6 +133,69 @@ light:
                         hsv.hue = 0;
                     it[8] = hsv;
 ```
+
+## Virtual Lights
+
+Virtual mode exposes up to eight brightness-only lights to Home Assistant. Each knob controls one light;
+the Unit's slide switch controls all configured lights. This mode does not drive the Unit's RGB LEDs.
+Enable `virtual_lights` on the hub, then configure each light with `type: virtual`:
+
+```yaml
+m5stack_8angle:
+  virtual_lights: {}
+
+light:
+  - platform: m5stack_8angle
+    type: virtual
+    channel: 1
+    name: "CH1"
+```
+
+### Configuration Variables
+
+Under the hub's **virtual_lights** (*Optional*) mapping:
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): Pause between complete input
+  cycles. Defaults to `50ms`. This does not include the time spent sampling the ten registers in a cycle.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): ID of the virtual-light controller.
+
+For each virtual light:
+
+- **type** (**Required**, string): Set to `virtual`.
+- **channel** (**Required**, int): Channel from `1` to `8`. Channel `1` corresponds to knob `0` on the case,
+  and channel `8` corresponds to knob `7`. Each channel can be assigned once per hub.
+- **m5stack_8angle_id** (*Optional*, [ID](/guides/configuration-types/#id)): Parent hub. Specify this when
+  multiple hubs are configured.
+- All other options from [Light](/components/light/).
+
+### Control Behavior
+
+Clockwise rotation increases brightness and counterclockwise rotation decreases it. The 12-bit ADC value
+maps to an integer percentage using `100 - round(raw * 100 / 4095)`. Zero percent turns the light off.
+Unchanged percentages do not produce updates. Home Assistant stores brightness on a 0–255 scale and
+shows it as a percentage in the user interface.
+
+- **SW = 0:** All virtual lights turn off. Knob movement does not change the lights. A remote turn-on
+  request is corrected to off before user automations or Home Assistant receive an on state.
+- **SW = 1:** The lights synchronize to their knob positions. Each knob then controls its own channel.
+  Home Assistant changes remain until that knob changes to another whole percentage or SW cycles off and on.
+- **Communication failure or invalid input:** All virtual lights turn off. A warning is set, and the
+  controller retries after one second. Valid input restores the current knob positions when SW is on.
+
+Virtual mode requires exclusive access to the Unit. Do not configure its sensor, binary sensor or RGB
+light platforms on the same hub, or call its register-reading methods from lambdas. Other devices on
+the I²C bus can still be used.
+
+### Input Timing
+
+The first input cycle begins five seconds after setup. Each register is selected with a write ending in
+STOP and read immediately in a separate START/read transaction. There is no deliberate delay between
+selection and reading. The next register is selected on the next main-loop iteration.
+
+The switch is checked before and after sampling all eight knobs. Values are published only after the
+second switch check, so an off switch takes priority over the sampled brightness values. Refresh latency
+includes those main-loop iterations, the configured inter-cycle pause, API batching and network delivery.
+The component does not guarantee a fixed end-to-end latency in Home Assistant.
 
 ## See Also
 
