@@ -86,4 +86,41 @@ describe("collectPageAnchors", () => {
   test("returns nothing for a page with no headings or anchors", () => {
     assert.deepEqual(anchors("Just a paragraph.\n\n---\n"), []);
   });
+
+  describe("live blog posts", () => {
+    const livePost = (body) => `---\ntitle: Incident\nlive: true\n---\n\n${body}`;
+
+    test("adds the Updates heading, each update's anchor and its title, newest first", () => {
+      const page = livePost(
+        [
+          "## What happened",
+          "",
+          ':::live-update{time="2026-12-14T10:00:00Z" title="First"}',
+          "One.",
+          ":::",
+          "",
+          ':::live-update{time="2026-12-14T12:30:45Z"}',
+          "Two, without a title.",
+          ":::",
+          "",
+        ].join("\n"),
+      );
+      assert.deepEqual(anchors(page), [
+        "what-happened",
+        "updates",
+        "update-20261214-123045",
+        "update-20261214-100000",
+        "first",
+      ]);
+    });
+
+    test("adds nothing more to a live post with no updates yet", () => {
+      assert.deepEqual(anchors(livePost("## What happened\n")), ["what-happened"]);
+    });
+
+    test("parses update blocks on a page that is not live, without adding update anchors", () => {
+      const page = '## Example\n\n:::live-update{time="2026-12-14T10:00:00Z" title="First"}\nOne.\n:::\n';
+      assert.deepEqual(anchors(page), ["example"]);
+    });
+  });
 });
