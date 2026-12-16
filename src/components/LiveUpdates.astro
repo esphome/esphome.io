@@ -6,7 +6,14 @@
 import { getCollection } from "astro:content";
 import { formatUpdateTime, getLiveUpdates } from "../lib/live-updates.mjs";
 
-const livePosts = (await getCollection("docs", (entry) => entry.id.startsWith("blog/") && entry.data.live === true))
+// Drafts are left out in production, so an unpublished update never reaches
+// the page source.
+const livePosts = (
+  await getCollection(
+    "docs",
+    (entry) => entry.id.startsWith("blog/") && entry.data.live === true && !(import.meta.env.PROD && entry.data.draft),
+  )
+)
   .map((entry) => ({ entry, latest: getLiveUpdates(entry)[0] }))
   .filter(({ latest }) => latest)
   .map(({ entry, latest }) => ({

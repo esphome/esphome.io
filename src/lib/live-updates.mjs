@@ -62,17 +62,47 @@ export function formatUpdateTime(time) {
 }
 
 /**
- * The updates in a post's Markdown, newest first, as { time, title, anchor }.
- * Empty for posts that are not live.
+ * The source with fenced code blocks blanked out, so an example of the
+ * live-update syntax in a code block is not read as an update. The timeline
+ * (remarkLiveUpdates) only uses real update blocks too.
  */
-export function getLiveUpdates(entry) {
-  if (entry.data?.live !== true || !entry.body) return [];
-  const updates = [...entry.body.matchAll(OPENING)].map((match) => {
-    const time = parseTime(attribute(match[1], "time"), entry.id);
+function withoutCodeBlocks(source) {
+  let fence = null;
+  return source
+    .split("\n")
+    .map((line) => {
+      if (fence) {
+        const close = line.match(/^\s*(`{3,}|~{3,})\s*$/);
+        if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
+        return "";
+      }
+      const open = line.match(/^\s*(`{3,}|~{3,})/);
+      if (open) {
+        fence = open[1];
+        return "";
+      }
+      return line;
+    })
+    .join("\n");
+}
+
+/**
+ * The updates in Markdown source, newest first, as { time, title, anchor }.
+ * Throws on a time that isn't UTC or on two updates with the same time.
+ */
+export function parseLiveUpdates(source, where) {
+  const updates = [...withoutCodeBlocks(source).matchAll(OPENING)].map((match) => {
+    const time = parseTime(attribute(match[1], "time"), where);
     return { time, title: attribute(match[1], "title"), anchor: updateAnchor(time) };
   });
-  checkUnique(updates, entry.id);
+  checkUnique(updates, where);
   return updates.sort((a, b) => b.time - a.time);
+}
+
+/** The updates in a live post, newest first. Empty for posts that are not live. */
+export function getLiveUpdates(entry) {
+  if (entry.data?.live !== true || !entry.body) return [];
+  return parseLiveUpdates(entry.body, entry.id);
 }
 
 /** When a post was last changed: its newest update, or its own date. */
