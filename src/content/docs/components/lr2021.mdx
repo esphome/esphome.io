@@ -245,8 +245,8 @@ channel the published value rises toward the level of that traffic.
 Samples are taken only while the radio is in receive mode, so set `rx_start: true` or use the `lr2021.set_mode_rx`
 action. If no sample could be taken in an update interval, the sensor publishes `NaN`.
 
-With FSK modulation the radio must have a `sync_value` set. Without one, the radio cannot tell that a packet is
-arriving once its preamble has passed, and the packet's power would count as noise.
+With FSK modulation the radio must have a `sync_value` set and a nonzero `preamble_detect`. Without them, the radio
+cannot tell that a packet is arriving, and the packet's power would count as noise.
 
 ```yaml
 # Example configuration entry
@@ -265,7 +265,8 @@ sensor:
   least 20ms. Defaults to `100ms`.
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the median of the samples is
-  published. At most 1000 samples are kept, so this may be at most 1000 times `sample_interval`. Defaults to `10s`.
+  published. At most 1000 samples are kept, so this may be at most 1000 times `sample_interval`. It cannot be
+  `never`. Defaults to `10s`.
 
 - **noise_floor** (**Required**): The noise floor in dBm.
 
