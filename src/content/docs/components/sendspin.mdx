@@ -20,7 +20,8 @@ stream a microphone to the server; see [Source](#source). The
 [Sendspin Switch](/components/switch/sendspin/) can stop the client so no server
 connects.
 
-Every connection to a Sendspin server is encrypted. By default any server on the network may play on the device.
+Every connection to a Sendspin server is encrypted. By default any server on the network may play on the device,
+and start the [source](#source) stream if one is configured.
 Turn off [unpaired access](#unpaired-access) to allow only servers that have [paired](#pairing) with it.
 
 This platform only works on ESP32-based chips, with the [ESP-IDF framework](/components/esp32/).
@@ -61,10 +62,10 @@ sendspin:
   value, including in `secrets.yaml` when using `!secret`, for example `"01234567"`, since an unquoted number is
   rejected. Cannot be combined with a [dynamic pairing code](#dynamic-pairing-code). See
   [Static Pairing Code](#static-pairing-code).
-- **unpaired_access** (*Optional*, boolean): Whether servers that have not paired with the device may play on
-  it. Set to `false` once a server is paired so only paired servers can play. Defaults to `true`. To change it at
-  runtime, use a [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` instead; the two cannot
-  be combined.
+- **unpaired_access** (*Optional*, boolean): Whether servers that have not paired with the device may use it,
+  including starting the [source](#source) stream. Set to `false` once a server is paired so only paired servers
+  can use the device. Defaults to `true`. To change it at runtime, use a
+  [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` instead; the two cannot be combined.
 - **source** (*Optional*, mapping): Streams a microphone to the Sendspin server. See [Source](#source).
 
   - **microphone** (**Required**, [Microphone Source Configuration](/components/microphone/#config-microphone-source)):
@@ -122,8 +123,9 @@ Sendspin server. The server then pairs with the device without a pairing code or
 
 ## Unpaired Access
 
-While `unpaired_access` is `true`, any server on the network may play on the device without pairing. When it is
-`false`, servers that have not paired can still connect to pair, but cannot play. A
+While `unpaired_access` is `true`, any server on the network may use the device without pairing: it can play on
+the device and, with [source](#source) configured, start the source stream and receive its audio. When it is
+`false`, servers that have not paired can still connect to pair, but cannot play or start the source stream. A
 [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` can turn it on and off at runtime instead.
 
 > [!WARNING]
@@ -135,9 +137,13 @@ While `unpaired_access` is `true`, any server on the network may play on the dev
 ## Source
 
 With `source` configured, the device can stream a microphone to the Sendspin server, for example to share a line
-input or a room microphone. The server decides when the stream runs. The device starts the microphone when the
-server opens the stream and stops it when the stream closes. `on_streaming_started` and `on_streaming_stopped` run at
-those moments.
+input. The server decides when the stream runs. The device starts the microphone when the server opens the stream
+and stops it when the stream closes. `on_streaming_started` and `on_streaming_stopped` run at those moments.
+
+> [!WARNING]
+> While [unpaired access](#unpaired-access) is on, any Sendspin server on the network can start the source stream
+> and receive its audio. If the source is a microphone, set `unpaired_access: false` and offer a way to
+> [pair](#pairing), so only paired servers can listen.
 
 Each chunk carries the time its audio was captured, so the server can line it up with other audio.
 
