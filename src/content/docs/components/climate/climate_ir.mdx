@@ -764,12 +764,33 @@ This platform controls Pioneer mini-split air conditioners that use the PD Pione
 These units are manufactured by Parker Davis (the "PD" in the protocol name). It has been tested with
 the ESPIR1 IR adapter module. Other Pioneer mini-split models that use the same protocol may also work.
 
-Supported modes are Off, Cool, Heat, Dry, and Fan Only. Fan speeds Auto, Low, Medium, and High are supported.
-Swing modes Off, Vertical, Horizontal, and Both are supported. The ECO preset is supported.
+Supported modes are Off, Cool, Heat, Dry, and Fan Only. Fan speeds Auto, Low, Medium, and High are supported,
+along with the custom fan modes described below. Swing modes Off, Vertical, Horizontal, and Both are supported.
+The ECO preset is supported.
 
 - **use_fahrenheit** (*Optional*, boolean): When enabled, the target temperature is sent in half-degree
   Fahrenheit steps and the unit display shows Fahrenheit. When disabled, whole-degree Celsius is used.
   Defaults to `false`.
+
+The remote's fan button cycles through eight steps. Besides the standard fan modes, each step is available as a
+custom fan mode:
+
+| Custom fan mode | Remote step | Same as standard fan mode |
+|-----------------|-------------|---------------------------|
+| `Oscillate`     | The fan pulses from low to high | Auto |
+| `Speed 1`       | Lowest speed | Low |
+| `Speed 2`       | Second speed | |
+| `Speed 3`       | Third speed | Medium |
+| `Speed 4`       | Fourth speed | |
+| `Speed 5`       | Fifth speed | |
+| `Speed 6`       | Highest speed | High |
+| `Strong`        | One step above speed 6 | |
+
+When the remote is used, the entity shows:
+
+- the standard fan mode (Auto, Low, Medium or High) for a step that has one (Oscillate, Speed 1, Speed 3 or Speed 6);
+- the custom fan mode for Speed 2, Speed 4, Speed 5 and Strong;
+- the custom fan mode it already shows, if the remote sends that same step.
 
 ```yaml
 # Example configuration entry
