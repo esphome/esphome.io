@@ -101,6 +101,32 @@ Releases all media keys.
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the keyboard.
 
+## Lock Binary Sensors
+
+The `tinyusb_keyboard` binary sensor platform reports the host's Caps Lock, Num Lock and Scroll Lock state. The host
+sends it when it attaches the keyboard and whenever a lock changes; until then the sensors have no state. While no host
+is attached they keep their last state.
+
+```yaml
+# Example configuration entry
+binary_sensor:
+  - platform: tinyusb_keyboard
+    capslock:
+      name: "Caps Lock"
+    numlock:
+      name: "Num Lock"
+    scrolllock:
+      name: "Scroll Lock"
+```
+
+- **tinyusb_keyboard_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the keyboard.
+- **capslock** (*Optional*): A binary sensor that is on while Caps Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+- **numlock** (*Optional*): A binary sensor that is on while Num Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+- **scrolllock** (*Optional*): A binary sensor that is on while Scroll Lock is on. All options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+
 ## See Also
 
 - [TinyUSB](/components/tinyusb/)
