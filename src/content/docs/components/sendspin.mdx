@@ -83,8 +83,8 @@ sendspin:
 
 ## Pairing
 
-A server pairs with the device once, and the device stores the result. A paired server can always play, even
-when [unpaired access](#unpaired-access) is off. The device can offer these ways to pair:
+A server pairs with the device once, and the device stores the result. A paired server can always play, and start
+the [source](#source) stream if one is configured, even when [unpaired access](#unpaired-access) is off. The device can offer these ways to pair:
 
 ### Static Pairing Code
 
@@ -143,9 +143,11 @@ and stops it when the stream closes. `on_streaming_started` and `on_streaming_st
 
 > [!IMPORTANT]
 > With `source` configured, [unpaired access](#unpaired-access) is off by default, so only paired servers can start
-> the stream. Offer a way to [pair](#pairing), or set `unpaired_access: true` to let any Sendspin server on the
+> the stream. Offer a way to [pair](#pairing), or set `unpaired_access: true` (or turn on a
+> [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access`) to let any Sendspin server on the
 > network play on the device and receive the source audio. Only do that if the source does not pick up room audio
-> (a line input rather than a physical microphone).
+> (a line input rather than a physical microphone). A device updated from an earlier release with an
+> `unpaired_access` switch keeps the switch's saved state, so check that it is off.
 
 Each chunk carries the time its audio was captured, so the server can line it up with other audio.
 
