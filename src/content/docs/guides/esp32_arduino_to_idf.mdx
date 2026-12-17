@@ -3,7 +3,7 @@ description: "Guide for migrating ESP32 devices from Arduino framework to ESP-ID
 title: "ESP32 Arduino to ESP-IDF Migration Guide"
 ---
 
-Starting with ESPHome 2026.1.0, the default framework for ESP32 will change from Arduino to ESP-IDF. This guide will
+Starting with ESPHome 2026.1.0, the default framework for ESP32 is ESP-IDF instead of Arduino. This guide will
 help you migrate your existing configurations or make an informed choice about which framework to use.
 
 > [!NOTE]
@@ -109,20 +109,6 @@ when available:
 | [fastled_spi](/components/light/fastled/)       | [spi_led_strip](/components/light/spi_led_strip/)             |
 | [neopixelbus](/components/light/neopixelbus/)   | [esp32_rmt_led_strip](/components/light/esp32_rmt_led_strip/) or [i2s_clockless_led_strip](/components/light/i2s_clockless_led_strip/) |
 
-**Arduino-Only Components:**
-
-The following components currently require Arduino framework and don't have ESP-IDF alternatives or native ESP-IDF support yet:
-
-- [heatpumpir](/components/climate/climate_ir/) - IR-based heat pump control
-- [midea](/components/climate/midea/) - Midea air conditioner control
-- [WLED Effect](/components/light/) - WLED UDP Realtime Control integration
-
-If you need these components, you will need to continue using the Arduino framework.
-
-> [!NOTE]
-> Component compatibility is constantly improving. Check the component documentation
-> or try compiling with ESP-IDF to see if alternatives have become available.
-
 ## Troubleshooting
 
 ### Compilation Errors
@@ -149,10 +135,11 @@ ESP-IDF generally offers better performance, but:
 ## Frequently Asked Questions
 
 **Q: Will Arduino framework be removed?**
-   A: No, Arduino framework will continue to be supported. Only the default is changing.
+   A: No, Arduino framework will continue to be supported. Only the default changed.
 
 **Q: Do I have to migrate immediately?**
-   A: No, but you should explicitly specify your framework choice to avoid the automatic change in 2026.1.0.
+   A: No. A configuration that does not set a framework builds with ESP-IDF since 2026.1.0; set `type: arduino` to
+   stay on Arduino.
 
 **Q: Can I switch back to Arduino if ESP-IDF doesn't work for me?**
    A: Yes, you can switch between frameworks at any time by changing your configuration.
