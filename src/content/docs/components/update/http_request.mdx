@@ -36,6 +36,27 @@ update:
 >
 > Use GitHub Pages URLs instead (e.g., `https://<user>.github.io/<repo>/firmware/manifest.json`) which do not redirect, or increase the buffer size.
 
+## Checks by Home Assistant
+
+When a recent Home Assistant is connected through the [Native API](/components/api/), it checks the manifest for the
+device instead. The device asks it whenever a check is due and does not download the manifest itself, which saves the 20 to 30 KB of memory the secure (HTTPS) connection needs; on a device
+that also runs a [Bluetooth Proxy](/components/bluetooth_proxy/) this keeps the check from running out of memory.
+The answer only sets what the entity shows. Installing an update fetches the manifest on the device and flashes the
+firmware it lists, so a client cannot choose the firmware. Because an answer of no update could still hold back an
+update, the device only asks over an [encrypted](/components/api/#configuration-variables) API connection, or over a
+plaintext one when its [ESPHome OTA](/components/ota/esphome/) has no password and so already accepts firmware from
+the network.
+
+The device downloads the manifest itself when no such client is connected (for example with only
+[MQTT](/components/mqtt/), or an older Home Assistant), after waiting up to a minute after boot for one to connect, and
+when the client cannot reach the manifest or does not answer within a minute. A device whose
+[HTTP Request](/components/http_request/) trusts only its own `ca_certificate_path` always checks the manifest itself. Pressing the check button checks right
+away.
+
+The release notes (`summary`) are kept on the device while MQTT, an `on_update_available` automation or a connected
+client that does not check manifests may read them, and while no client is connected. Home Assistant reads them from
+its own check.
+
 <span id="update_http_request-manifest_format"></span>
 
 ## Update Manifest Format
@@ -65,11 +86,12 @@ While `release_url` and `summary` are optional, all other fields shown here are 
 
 If `path` begins with:
 
-- `http` or `https` : `path` is treated as full URL which will be used to obtain the firmware binary.
+- `http://` or `https://` : `path` is treated as full URL which will be used to obtain the firmware binary.
 - A forward slash (`/` ): `path` will be appended to the hostname (an "absolute" path) specified for `source` (as above).
 - Any other character: `path` will be appended to `source` (as specified above) after trimming the manifest file name.
 
-Note that there may be multiple `builds` specified within a single JSON file.
+Note that there may be multiple `builds` specified within a single JSON file. The first build whose `chipFamily` matches
+the device is used; builds without a `chipFamily` are skipped.
 
 ## See Also
 
