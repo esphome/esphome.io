@@ -66,7 +66,8 @@ audio_dac:
 - **address** (*Optional*, int): The I²C address of the amplifier. The address is selected with a resistor on the
   `ADR` pin (see the datasheet). Defaults to `0x2D` for `tas5805m` and `0x4C` for `tas5825m`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the fault and power state
-  registers are read. Defaults to `1s`.
+  registers are read. With DSP filters configured, `never` is not allowed since a failed filter write is also
+  retried each update. Defaults to `1s`.
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the
   amplifier is connected to.
 - **dsp_filters** (*Optional*, mapping): The filters run by the amplifier's DSP. Only available on ESP32.
