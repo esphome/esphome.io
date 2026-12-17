@@ -157,7 +157,8 @@ mqtt:
   default [loop_interval](/components/esphome/#configuration-variables). A longer `watchdog_timeout` is kept, and `0s`
   leaves the watchdog off. A longer `loop_interval` needs a longer watchdog, up to the 60 second maximum; past a
   `loop_interval` of 16 seconds, or when a shorter timeout is set through `sdkconfig_options`, the build warns
-  instead. A main loop that hangs then takes up to the raised timeout to reset the device.
+  instead. A main loop that hangs then takes up to the raised timeout to reset the device. A link that trickles data
+  for longer than the raised timeout can still reset the device; set `idf_send_async: true` to avoid that.
 
 - **reboot_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time to wait before rebooting when no
   MQTT connection exists. Can be disabled by setting this to `0s`. Defaults to `15min`.
