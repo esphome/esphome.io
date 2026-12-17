@@ -16,8 +16,10 @@ sensor. It requires an internal configuration blob to be uploaded at each power-
 (handled automatically by this component).
 
 The BMI270's on-chip motion detection is available as `any_motion`, `no_motion` and `significant_motion`
-[binary sensors](/components/binary_sensor/bmi270/). ESPHome has not implemented its other advanced features yet:
-`step_counter`, `step_activity`, `wrist_wear`, `wrist_gesture`, `high_low_g`, `tap`, `flat`, and `orientation`.
+[binary sensors](/components/binary_sensor/bmi270/), and its tap detection as `single_tap`, `double_tap` and
+`triple_tap` binary sensors and the [tap triggers](#tap-detection). ESPHome has not implemented its other advanced
+features yet: `step_counter`, `step_activity`, `wrist_wear`, `wrist_gesture`, `high_low_g`, `flat`, and
+`orientation`.
 
 The BMI270 also exposes an auxiliary (secondary I²C master) interface that can optionally drive a
 [Bosch BMM150](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmm150-ds001.pdf)
@@ -73,13 +75,15 @@ sensor:
   Features that are not listed still update their binary sensor: they are routed to a pin whose output is off, so they
   do not need a wired pin. When both pins have `output_enabled: true`, every feature with a binary sensor must be
   listed. See the [interrupt pins example](#interrupt-pins-example).
-  Keys: `any_motion`, `no_motion`, `significant_motion`.
+  Keys: `any_motion`, `no_motion`, `significant_motion`, `tap`. `tap` needs a tap trigger or a tap binary sensor on
+  this BMI270, and covers single, double and triple taps.
 - **pin1** (*Optional*): Electrical settings of the INT1 pin. All options default to `false`.
   - **active_high** (*Optional*, boolean): Drive the pin high while the interrupt is active, instead of low.
   - **open_drain** (*Optional*, boolean): Use an open-drain output instead of push-pull.
   - **output_enabled** (*Optional*, boolean): Enable the pin's output.
   - **input_enabled** (*Optional*, boolean): Enable the pin's input.
 - **pin2** (*Optional*): Electrical settings of the INT2 pin, with the same options as `pin1`.
+- **tap** (*Optional*): Tap detection settings and triggers. See [Tap Detection](#tap-detection).
 
 - All other options from [Motion](/components/motion/).
 
@@ -109,6 +113,59 @@ binary_sensor:
 To wake from deep sleep, wire INT1 to an RTC-capable GPIO and set it as the `wakeup_pin` in
 [Deep Sleep](/components/deep_sleep/). `wakeup_pin` wakes on a high level and INT1 is active low by default, so set
 `active_high: true` under `pin1` (or mark the wakeup pin `inverted: true`).
+
+## Tap Detection
+
+The BMI270 detects single, double and triple taps on one axis. Taps fire the triggers below and turn on the
+`single_tap`, `double_tap` and `triple_tap` [binary sensors](/components/binary_sensor/bmi270/). Tap detection needs
+Bosch's legacy configuration file, so a BMI270 with any tap trigger or tap binary sensor loads that file instead of the
+standard one; the motion features keep working with it.
+
+```yaml
+motion:
+  - platform: bmi270
+    id: imu
+    tap:
+      threshold: 0.7g
+      on_tap:
+        - logger.log: "Tap"
+      on_double_tap:
+        - logger.log: "Double tap"
+      on_triple_tap:
+        - logger.log:
+            format: "Triple tap on axis %u"
+            args: [axis]
+```
+
+- **threshold** (*Optional*, float): How hard a tap must be, in g, in steps of 78.125 mg. At most `1.17g`. Defaults to
+  `0.7g`.
+- **axes** (*Optional*, list of string): The one axis the chip watches for taps: `x`, `y` or `z`. Defaults to `z`.
+- **max_gesture_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The time window for the whole
+  tap sequence. All taps of a double or triple tap must fall within it. A multiple of `5ms`; Bosch recommends `250ms`
+  to `1000ms`. Defaults to `650ms`.
+- **quiet_time_after_gesture** (*Optional*, [Time](/guides/configuration-types/#time)): How long the chip ignores
+  taps after it reports one. A multiple of `5ms`; Bosch recommends `250ms` to `500ms`. Defaults to `400ms`.
+- **wait_for_gesture_end** (*Optional*, boolean): Wait until `max_gesture_duration` has passed before reporting, so
+  the first tap of a double or triple tap is not also reported as a single tap. Defaults to `false`.
+- **on_tap** (*Optional*, [Automation](/automations/)): Runs on a single tap.
+- **on_double_tap** (*Optional*, [Automation](/automations/)): Runs on a double tap.
+- **on_triple_tap** (*Optional*, [Automation](/automations/)): Runs on a triple tap.
+
+The triggers receive `axis` (`uint8_t`, `0` to `2`, after `axis_map` and `transform_matrix`) and `negative`
+(`bool`, always `false`, since the BMI270 does not report the side of a tap). A `tap` block needs a trigger or a tap
+binary sensor on the same BMI270. Tap binary sensors without a `tap` block use the defaults above.
+
+The `motion.set_tap_threshold` action changes the threshold while the device runs:
+
+```yaml
+button:
+  - platform: template
+    name: "Firm taps"
+    on_press:
+      - motion.set_tap_threshold:
+          id: imu
+          threshold: 1g
+```
 
 ## See Also
 
