@@ -147,7 +147,8 @@ display:
 - **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
 - **vsync_front_porch** (*Optional*, int): The vertical front porch length.
 - **vsync_back_porch** (*Optional*, int): The vertical back porch length.
-- **pclk_frequency** (*Optional*): Set the pixel clock speed. Default is 8MHz.
+- **pclk_frequency** (*Optional*): Set the pixel clock speed, from 4MHz to 100MHz. Defaults to 40MHz unless the model
+  sets its own.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 
 The horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values are optional, but will
@@ -173,10 +174,11 @@ Displays needing a custom init sequence require an SPI bus to be configured, plu
   have a default init sequence, which can be overridden. A custom board can specify the init sequence using this
   variable (RPI displays should provide an empty sequence in which case the SPI bus is not required.)
 
-- **pixel_mode** (*Optional*, string): Set the pixel mode of the RGB bus interface - one of
-  `16bit` (default) or `18bit`.
+- **pixel_mode** (*Optional*, string): Set the pixel format of the panel - one of `16bit`, `18bit` or `24bit`
+  (`16`, `18` and `24` are also accepted). The default depends on the model, and is `16bit` if the model does not
+  set one. It is sent to the panel in the init sequence; the data bus stays 16 pins.
 - **invert_colors** (*Optional*): Inverts the display colors, (white becomes black.) Defaults to false.
-- **color_order** (*Optional*): Should be one of `bgr` (default) or `rgb`.
+- **color_order** (*Optional*): Should be one of `rgb` (default) or `bgr`.
 - **transform** (*Optional*): Transform the display presentation using hardware.
   This is typically used only to correct for displays that have x or y drivers wired backwards. To rotate the
   display the `rotation` option is preferred - it will automatically use hardware transform if possible.
