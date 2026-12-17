@@ -151,11 +151,13 @@ mqtt:
   The disadvantage is additional memory usage for the thread.
   Set this to true if you need to ensure that mqtt does not block the main thread, especially if you have poor network conditions.
 
-  When this is `false`, one publish on a stalled link can block the main loop for up to 32 seconds. So that this does not
-  reset the device, the ESP32 [watchdog_timeout](/components/esp32/#configuration-variables) is raised at build time,
-  to 41 seconds with the default `loop_interval`. A longer `loop_interval` needs a longer watchdog, up to the 60 second
-  maximum; past a `loop_interval` of 16 seconds, or when the timeout is set through `sdkconfig_options`, the build
-  warns instead. A main loop that hangs then takes that long to reset the device.
+  When this is `false`, one publish on a stalled link can block the main loop for up to 32 seconds. So that this
+  does not reset the device, the ESP32 [watchdog_timeout](/components/esp32/#configuration-variables) is raised at
+  build time, to 41 seconds with the default [loop_interval](/components/esphome/#configuration-variables). A longer
+  `watchdog_timeout` is kept, and `0s` leaves the watchdog off. A longer `loop_interval` needs a longer watchdog, up
+  to the 60 second maximum; past a `loop_interval` of 16 seconds, or when the timeout is set through
+  `sdkconfig_options`, the build warns instead. A main loop that hangs then takes up to the raised timeout to reset
+  the device.
 
 - **reboot_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time to wait before rebooting when no
   MQTT connection exists. Can be disabled by setting this to `0s`. Defaults to `15min`.
