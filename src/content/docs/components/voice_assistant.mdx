@@ -52,6 +52,8 @@ voice_assistant:
   to use to output the response. Cannot be used with `speaker` above.
 
 - **use_wake_word** (*Optional*, boolean): Enable wake word on the assist pipeline. Defaults to `false`.
+- **live_session** (*Optional*, boolean): Let Home Assistant run a pipeline as a live session, in which the device
+  listens while it speaks. Requires `media_player`. See [Live Sessions](#live-sessions) below. Defaults to `false`.
 - **conversation_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait before resetting the `conversation_id`
   sent to the voice assist pipeline, which contains the context of the current assist pipeline. Defaults to `300s`.
 - **tts_playback_start_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait for the
@@ -272,6 +274,40 @@ voice_assistant:
 > memory. If the buffers can't be allocated, the device logs an error and detects wake words without verification
 > until Home Assistant reconnects, and `is_wake_word_audio_active()` returns `false`. Home Assistant 2026.12.0 or later
 > is required.
+
+## Live Sessions
+
+In a live session, the device and Home Assistant exchange audio without turns. The microphone stays open while the
+device plays the audio of the session, so the user can interrupt a response. Home Assistant runs a pipeline as a live
+session when its conversation agent supports it.
+
+```yaml
+voice_assistant:
+  id: va
+  microphone: mic_id
+  media_player: media_player_id
+  live_session: true
+```
+
+When a pipeline is a live session:
+
+- The media player plays one audio stream from the start of the pipeline to its end, as an announcement. Home
+  Assistant sends this stream as WAV.
+- The device does not go through the listening, thinking and replying stages. `on_start` and `on_end` are called as
+  usual. `on_intent_start` is called after each turn of the user and `on_tts_start` after each response.
+- `voice_assistant.stop` ends the session and stops its audio. The session also ends when the media player stops
+  its audio stream.
+- An announcement from Home Assistant ends the session. The device then plays the announcement.
+- If the audio does not start within `tts_playback_start_timeout`, the session ends and `on_error` is called with the
+  code `live-playback-failed`.
+- Home Assistant can start a session on the device.
+
+Use `id(va).is_live_session()` in a lambda to change the behavior of the device during a live session, for example to
+show one LED animation for the whole session.
+
+> [!NOTE]
+> The microphone hears the speaker of the device. Use a microphone with echo cancellation, or the conversation agent
+> hears its own responses.
 
 ## Push to Talk
 
