@@ -67,9 +67,11 @@ will set the correct pins and dimensions for the display.
 | Model                  | Manufacturer   | Product Link                                                                                                     |
 | ---------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
 | JC1060P470             | Guition        | [JC1060P470 product page](https://aliexpress.com/item/1005008328088576.html)                                     |
+| JC1060P470-V2          | Guition        | [JC1060P470-V2 product page](https://aliexpress.com/item/1005008328088576.html)                                  |
 | JC4880P443             | Guition        | [JC4880P443 product page](https://aliexpress.com/item/1005009618259341.html)                                     |
 | JC8012P4A1             | Guition        | [JC8012P4A1 product page](https://aliexpress.com/item/1005008789890066.html)                                     |
 | JC8012P4A1-V2          | Guition        | [JC8012P4A1-V2 product page](https://aliexpress.com/item/1005008789890066.html)                                     |
+| LILYGO-T-DISPLAY-P4-AMOLED-V1 | LilyGO     | [T-Display-P4 product page](https://wiki.lilygo.cc/products/t-display-series/t-display-p4/)                      |
 | M5STACK-TAB5           | M5Stack        | [TAB5 product page](https://shop.m5stack.com/products/m5stack-tab5-iot-development-kit-esp32-p4)                 |
 | M5STACK-TAB5-ST7123    | M5Stack        | [TAB5 product page](https://shop.m5stack.com/products/m5stack-tab5-iot-development-kit-esp32-p4)                 |
 | M5STACK-TAB5-ST7121    | M5Stack        | [TAB5 product page](https://shop.m5stack.com/products/m5stack-tab5-iot-development-kit-esp32-p4)                 |
@@ -111,6 +113,23 @@ Units manufactured with a lower batch number should use model `JC8012P4A1`
 
 Selecting the incorrect driver will show horizontal lines on the display.
 
+> [!NOTE]
+> The `LILYGO-T-DISPLAY-P4-AMOLED-V1` model is for the V1 T-Display-P4 fitted with the 4.1-inch AMOLED panel. The
+> panel reset is on the board's XL9535 I/O expander, so the configuration must include an [XL9535](/components/xl9535/)
+> at address `0x20` on the I²C bus using GPIO7 (SDA) and GPIO8 (SCL). The display also needs
+> [LDO](/components/esp_ldo/) channel 3 set to 2.5V, and the configuration must include [PSRAM](/components/psram/).
+>
+> The touchscreen uses the `gt9895` touchscreen platform.
+
+> [!NOTE]
+> The Guition JC1060P470 (also sold under JC1060P470C_I_W_Y) has two hardware revisions with different display
+> panels requiring different model selections.
+>
+> Units whose rear label shows `V2` after the material number (2026 batches) should use model `JC1060P470-V2`.
+> Units without the `V2` marking should use model `JC1060P470`.
+>
+> Selecting the incorrect driver will show a white or blank screen with a band of vertical noise.
+
 ## Configuration
 
 ```yaml
@@ -122,13 +141,17 @@ display:
 
 ### Configuration options
 
-All [graphical display configuration](/components/display#display-configuration) options are available, plus the following. For integrated display boards
+All [graphical display configuration](/components/display/#display-configuration) options are available, plus the following. For integrated display boards
 most of the configuration will be set by default, but can be overridden if needed.
 
 - **model** (**Required**): Chosen from the lists of supported chips and models above, or `CUSTOM` for custom displays.
-- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema)): The RESET pin, if required.
-- **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema)): An optional pin to enable the display, if required. A list of pins can be provided for displays that require multiple enable pins. A full pin configuration may be provided
+- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The RESET pin, if required.
+- **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): An optional pin to enable the display, if required. A list of pins can be provided for displays that require multiple enable pins. A full pin configuration may be provided
   to set the pin mode and inverted property. By default the pin will be driven high to enable the display.
+  If `enable_pin` is not set, the model's default enable pins are used, if it has any. A default enable pin
+  that is also used elsewhere in the configuration, for example by a GPIO switch, is left out, so you can
+  control that pin yourself. If every other use of the pin sets `allow_other_uses: true`, the pin is shared
+  with the display instead. Setting `enable_pin` replaces all of the model's default enable pins.
 
 - **color_order** (*Optional*): Should be one of `bgr` (default) or `rgb`. This specifies the order of the color channels in the display panel. The default is `bgr` for most displays, but some displays may require `rgb`. It does not affect the color order of the display buffer, which is always RGB.
 - **dimensions** (*Optional*): Dimensions of the screen, specified either as *width* **x** *height* (e.g `320x240`  ) or with separate config keys. If not provided the dimensions will be determined by the model selected. This is required for the `CUSTOM` model, and is optional for other models. The dimensions are specified in pixels, and the width and height must be greater than 0. The following keys are available:
@@ -139,6 +162,10 @@ most of the configuration will be set by default, but can be overridden if neede
   - **offset_height** (*Optional*, int): Specify an offset for the y-direction of the display. Default is 0.
 
 - **invert_colors** (*Optional*, boolean): Specifies whether the display colors should be inverted. Options are `true` or `false`. Defaults to `false`.
+- **brightness** (*Optional*, int): The brightness sent to the display at startup, from 0 to 255, for models that set
+  their brightness with a command and the `CUSTOM` model only. The default depends on the model; for the `CUSTOM`
+  model no brightness command is sent unless it is set. A [MIPI DSI brightness light](/components/light/mipi_dsi/)
+  can be used with models that have a default brightness, or with the `CUSTOM` model when this option is set.
 - **rotation** (*Optional*): Rotate the display presentation in software. Choose one of `0°`, `90°`, `180°`, or `270°`. If the driver chip supports hardware rotation for the given orientation this will be translated to the appropriate hardware command. If hardware rotation is not supported, the display will be rotated in software.
 - **transform** (*Optional*): If `rotation` is not sufficient, use this to transform the display. If this option is
   specified, then the `dimensions` option must also be provided. The value can either be the string `disabled` to disable hardware transform, or a dictionary.
@@ -205,6 +232,8 @@ rotation: 90
 Many displays have an integrated backlight, which may need to be turned on for the display to show. This backlight is not controlled
 by the driver, but can be controlled by a separate GPIO pin. Depending on the display, the backlight may be active high or active low, and may
 be able to be dimmed using a [Monochromatic](/components/light/monochromatic/) with a [Ledc](/components/output/ledc/).
+AMOLED displays do not have a backlight, and set their brightness with a command. To control the brightness while
+running, use a [MIPI DSI brightness light](/components/light/mipi_dsi/).
 
 ## Touchscreens
 
@@ -214,4 +243,5 @@ A touchscreen, if present, must be configured separately. See the [Touchscreen](
 
 - [Display Component](/components/display/)
 - [LVGL Graphics](/components/lvgl/)
+- [MIPI DSI Display Brightness](/components/light/mipi_dsi/)
 - <APIRef text="mipi_dsi.h" path="mipi_dsi/mipi_dsi.h" />

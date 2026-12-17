@@ -39,8 +39,41 @@ pipsolar:
 
 ### Configuration variables
 
-- **id** (**Required**, [ID](/guides/configuration-types#id)): The id to use for this pipsolar component.
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The id to use for this pipsolar component.
 - **uart_id** (*Optional*): The uart Bus ID
+- **protocol** (*Optional*, enum): The protocol the inverter talks. One of `PI30` or `PI17`. Defaults to `PI30`.
+  See [Protocols](#protocols).
+
+### Protocols
+
+`PI30` is the protocol of the PIP and Axpert off-grid inverters. It offers the entities in the main list of
+each section below, and all binary sensors, switches and outputs.
+
+`PI17` is the protocol of the Infini and MPI hybrid inverters. It offers only the sensors and text sensors in the
+separate PI17 lists below, and the [`pipsolar.set_bms_info`](#pipsolar-set_bms_info-action) and
+[`pipsolar.set_energy_meter_info`](#pipsolar-set_energy_meter_info-action) actions. Three sensors work with
+both protocols and appear in both lists: `grid_frequency`, `inverter_heat_sink_temperature` and
+`total_pv_generated_energy`. Binary sensors, switches and outputs are not available with PI17. Using an entity
+or action with a protocol that does not offer it is a configuration error.
+
+```yaml
+# Example configuration entry for a PI17 inverter
+pipsolar:
+  - id: inverter0
+    protocol: PI17
+
+sensor:
+  - platform: pipsolar
+    pipsolar_id: inverter0
+    pv_power1:
+      name: inverter0_pv_power1
+    pv_power2:
+      name: inverter0_pv_power2
+    ac_input_total_active_power:
+      name: inverter0_ac_input_total_active_power
+    total_pv_generated_energy:
+      name: inverter0_total_pv_generated_energy
+```
 
 ## Sensor
 
@@ -112,6 +145,24 @@ All sensors are normal sensors... so all sensor variables are working to.
 - **battery_voltage_offset_for_fans_on** (*Optional*): battery voltage offset for fans on
 - **eeprom_version** (*Optional*): eeprom version
 - **pv_charging_power** (*Optional*): pc charging power
+- **total_pv_generated_energy** (*Optional*): Total energy the PV input has produced, in Wh (QET query)
+- **total_output_load_energy** (*Optional*): Total energy delivered to the load, in Wh (QLT query)
+
+With the PI17 protocol only the following sensors are available:
+
+- **grid_frequency** (*Optional*): grid frequency
+- **inverter_heat_sink_temperature** (*Optional*): inverter heatsink temperature
+- **total_pv_generated_energy** (*Optional*): Total generated energy, in Wh. An inverter that is asleep at night
+  refuses this query; the sensor is then unknown until the inverter wakes up. A reading of 0 is ignored, so the
+  total never drops to zero.
+- **pv_voltage1** (*Optional*): voltage of PV input 1
+- **pv_voltage2** (*Optional*): voltage of PV input 2
+- **pv_current1** (*Optional*): current of PV input 1
+- **pv_current2** (*Optional*): current of PV input 2
+- **pv_power1** (*Optional*): power of PV input 1
+- **pv_power2** (*Optional*): power of PV input 2
+- **component_max_temp** (*Optional*): highest temperature of the inner components
+- **ac_input_total_active_power** (*Optional*): total active power on the AC side, negative while feeding in
 
 ## Binary Sensor
 
@@ -211,13 +262,21 @@ text_sensor:
 All sensors are normal text sensors... so all text sensor variables are working to.
 
 - **device_mode** (*Optional*): device mode response
-- **last_qpigs** (*Optional*): last qpigs reponse
-- **last_qpiri** (*Optional*): last qpiri reponse
-- **last_qmod** (*Optional*): last qmod reponse
-- **last_qflag** (*Optional*): last qflag reponse
-- **last_qpiws** (*Optional*): last qpiws reponse
-- **last_qt** (*Optional*): last qt reponse
-- **last_qmn** (*Optional*): last qmn reponse
+- **last_qpigs** (*Optional*): last qpigs response
+- **last_qpiri** (*Optional*): last qpiri response
+- **last_qmod** (*Optional*): last qmod response
+- **last_qflag** (*Optional*): last qflag response
+- **last_qpiws** (*Optional*): last qpiws response
+- **last_qt** (*Optional*): last qt response
+- **last_qmn** (*Optional*): last qmn response
+- **last_qet** (*Optional*): Raw response to the last QET query
+- **last_qlt** (*Optional*): Raw response to the last QLT query
+
+With the PI17 protocol only the following text sensors are available:
+
+- **last_gs** (*Optional*): Raw response to the last GS query
+- **last_ps** (*Optional*): Raw response to the last PS query
+- **last_et** (*Optional*): Raw response to the last ET query
 
 ## Switch
 
@@ -318,8 +377,79 @@ on_...:
 
 Configuration options:
 
-- **id** (**Required**, [ID](/guides/configuration-types#id)): The ID of the output.
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the output.
 - **value** (**Required**, percentage, [templatable](/automations/templates)): The target level.
+
+## `pipsolar.set_bms_info` Action
+
+This action passes the state of a lithium battery on to a PI17 inverter, as a battery management system (BMS)
+connected to the inverter would. The inverter expects this data regularly, so call the action every few seconds,
+for example each time new data arrives from the battery. The inverter does not acknowledge it.
+
+```yaml
+on_...:
+  then:
+    - pipsolar.set_bms_info:
+        id: inverter0
+        battery_voltage: !lambda return id(battery_voltage).state;
+        state_of_charge: !lambda return id(battery_soc).state;
+        charging_voltage: 53.2V
+        float_voltage: 52.5V
+        cutoff_voltage: 45V
+        max_charging_current: 40A
+        max_discharging_current: 40A
+        stop_discharging: !lambda return id(battery_soc).state < 20;
+```
+
+Configuration options:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the pipsolar component.
+- **battery_voltage** (**Required**, voltage, [templatable](/automations/templates/)): The battery voltage.
+- **state_of_charge** (**Required**, float, [templatable](/automations/templates/)): The state of charge in percent,
+  from 0 to 100.
+- **charging_voltage** (**Required**, voltage, [templatable](/automations/templates/)): The voltage to charge the
+  battery with.
+- **float_voltage** (**Required**, voltage, [templatable](/automations/templates/)): The float charging voltage.
+- **cutoff_voltage** (**Required**, voltage, [templatable](/automations/templates/)): The voltage below which
+  discharging stops.
+- **max_charging_current** (**Required**, current, [templatable](/automations/templates/)): The highest allowed
+  charging current.
+- **max_discharging_current** (**Required**, current, [templatable](/automations/templates/)): The highest allowed
+  discharging current.
+- **stop_charging** (*Optional*, boolean, [templatable](/automations/templates/)): Tell the inverter to stop
+  charging the battery. Defaults to `false`.
+- **stop_discharging** (*Optional*, boolean, [templatable](/automations/templates/)): Tell the inverter to stop
+  discharging the battery. Defaults to `false`.
+- **force_charging** (*Optional*, boolean, [templatable](/automations/templates/)): Tell the inverter to charge
+  the battery now. Defaults to `false`.
+
+Nothing is sent while one of the values is unknown (`NaN`), infinite or negative.
+
+## `pipsolar.set_energy_meter_info` Action
+
+This action passes the reading of an energy meter at the grid connection on to a PI17 inverter. The inverter
+uses it to decide how much power to convert, so call the action each time the meter gives a new reading,
+about once per second.
+
+```yaml
+on_...:
+  then:
+    - pipsolar.set_energy_meter_info:
+        id: inverter0
+        power: !lambda return id(grid_power).state;
+        max_feed_in_power: 10000
+```
+
+Configuration options:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the pipsolar component.
+- **power** (**Required**, float, [templatable](/automations/templates/)): The meter reading in W. Positive
+  while power is drawn from the grid, negative while power is fed in.
+- **max_feed_in_power** (**Required**, float, [templatable](/automations/templates/)): The highest power in W
+  that may be fed into the grid.
+
+A new reading replaces one that is still waiting to be sent, so the inverter always gets the newest value.
+Nothing is sent while one of the values is unknown (`NaN`) or infinite, or `max_feed_in_power` is negative.
 
 ## See Also
 

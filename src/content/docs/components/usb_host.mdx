@@ -31,19 +31,54 @@ usb_host:
 
 ## Configuration variables
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): The id to use for this component.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The id to use for this component.
 - **enable_hubs** (*Optional*, boolean): Whether to include support for hubs. Defaults to `false`.
 - **max_transfer_requests** (*Optional*, int): Maximum number of concurrent USB transfer requests. Range: 1-32. Defaults to `16`. Increase this value for high-throughput devices (e.g., USB UART at 115200+ baud) if you see "All X transfer slots in use" errors.
 - **max_packet_size** (*Optional*, int): Maximum USB packet size in bytes. Defaults to `64` (USB Full Speed). Valid option values are 64, 128, 256, 512 and 1024. Intended for use with USB-HS capable devices like the ESP32-P4.
+- **full_speed_only** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.3.3 or later. Run the high-speed USB port as a
+  full-speed and low-speed host. Set this when full-speed or low-speed devices (keyboards, mice, Bluetooth dongles) are
+  connected through a hub, including a hub built into the development board: the ESP-IDF USB host does not support
+  the split transactions these devices need behind a high-speed hub, and logs "Connected device is FS, transaction
+  translator (TT) is not supported". Devices behind a hub also need `enable_hubs: true`. With this option the hub
+  runs at full speed too, so high-speed devices are limited to 12 Mbit/s. Defaults to `false`.
+- **jtag_port** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.5.1 or later. Run the full-speed USB host on GPIO24 and
+  GPIO25, the pins of the USB Serial/JTAG unit, rather than on GPIO26 and GPIO27. Set this when the board's only USB
+  connector is wired to those pins. Devices run at full speed (12 Mbit/s), so leave `max_packet_size` at `64`. The USB
+  Serial/JTAG unit moves to GPIO26 and GPIO27 while the host runs, so USB flashing and logging through that connector
+  stop: set the [logger](/components/logger/)'s `hardware_uart` to `UART0`, or its `baud_rate` to `0`, and flash over
+  the air or in download mode. Cannot be used with `full_speed_only`. Defaults to `false`.
 - **devices** (*Optional*, list): A list of devices to configure.
 
 ## Device configuration options
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): An id to assign to the device.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): An id to assign to the device.
 - **vid** (**Required**, int): The vendor ID of the device. Use 0 as a wildcard.
 - **pid** (**Required**, int): The product ID of the device. Use 0 as a wildcard.
+- **manufacturer** (*Optional*, string): Only match a device whose USB manufacturer string is exactly this.
+- **product** (*Optional*, string): Only match a device whose USB product string is exactly this.
+- **interface_description** (*Optional*, string): Only match a device one of whose USB interfaces has exactly this
+  interface string.
 
-Setting both `vid` and `pid` to 0 will match any device.
+Setting `vid` and/or `pid` to 0 will disable filtering for that field. The `manufacturer`, `product`, and
+`interface_description` filters are exact and case-sensitive, and a device without that string descriptor does not
+match. Two configured devices must not be able to match the same USB device; the configuration is rejected if they
+could.
+
+The `manufacturer`, `product`, and `interface_description` filters tell apart devices that share a vendor and product
+ID:
+
+```yaml
+usb_host:
+  devices:
+    - id: device_a
+      vid: 0x303A
+      pid: 0x4001
+      product: ZBT-2
+    - id: device_b
+      vid: 0x303A
+      pid: 0x4001
+      product: ZWA-2
+```
 
 If a device is configured and a device is connected that matches the configuration, the device will be
 connected to the ESP32 and log entries will appear at the DEBUG level. If the log level is set to VERBOSE,
