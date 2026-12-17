@@ -311,11 +311,13 @@ on_...:
 
 ## Autofocus
 
-The OV5640 autofocus firmware is uploaded to the sensor each time the camera starts. Using one of the actions below
-also enables autofocus, with the default settings. Other sensors log a warning and the actions do nothing.
+The OV5640 autofocus firmware has to be uploaded to the sensor after each camera start, including the restart for a
+frame size change. The upload pauses the rest of the device for about 4 seconds. With `mode: auto` this happens at every
+start; with `mode: manual` it happens at the first focus request after a start.
 
-Setting up autofocus and triggering it pause the rest of the device while the sensor answers, which can take a few
-seconds if it does not.
+Using the action below also enables autofocus, in `manual` mode if there is no `autofocus:` block. Other sensors log a
+warning and the action does nothing. Each focus request pauses the device for about 1 second, longer if the sensor does
+not answer.
 
 ```yaml
 esp32_camera:
