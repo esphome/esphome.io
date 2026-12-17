@@ -32,14 +32,15 @@ ota:
 ```
 
 The secret names on this page follow the `<hostname>__<base>` shape the Device Builder writes to `secrets.yaml`, see
-[Using secrets.yaml](/guides/security_best_practices/#using-secrets-yaml). Without an API encryption key, a password
-authenticates the uploader but does not keep the image confidential:
+[Using secrets.yaml](/guides/security_best_practices/#using-secrets-yaml). Without an `api:` block, for example on a
+device that uses MQTT, give the OTA block its own key:
 
 ```yaml
-# Example configuration entry, password only (no API encryption key)
+# Example configuration entry, own key (no api: block)
 ota:
   - platform: esphome
-    password: !secret device_name__ota_password
+    encryption:
+      key: !secret device_name__ota_encryption_key
 ```
 
 ## Configuration variables
@@ -57,14 +58,14 @@ ota:
     the device rejects the current key the upload reconnects once with this one. Never built into the firmware.
     Remove it once the device runs the new key, the CLI says when. See [Changing the Key](#changing-the-key).
 
-- **password** (*Optional*, string): The password to use for updates. Not recommended for new devices, use
-  **encryption** instead. Cannot be combined with **encryption**, except next to **allow_plaintext_upload** for the
+- **password** (*Optional*, string): **Deprecated**, will be removed in ESPHome 2027.7.0; use **encryption**
+  instead. The password to use for updates. Cannot be combined with **encryption**, except next to **allow_plaintext_upload** for the
   one install that migrates a device still asking for it. To move an installed device from a password to
   encryption, see [Enabling Encryption on an Existing Device](#enabling-encryption-on-an-existing-device).
 - **allow_partition_access** (*Optional*, boolean): Only on `esp32`. Allow updating more partition types. Used for updating the partition table and the bootloader. Defaults to `false`.
 
 > [!IMPORTANT]
-> Prefer **encryption** over **password**; it keeps the firmware image confidential in transit, not just authenticated. If you use a password, always use a strong, unique one. See the [Security Best Practices](/guides/security_best_practices/#ota-encryption) guide for more information.
+> Use **encryption** instead of **password**; it keeps the firmware image confidential in transit, not just authenticated. The password only checks who is uploading and is deprecated. Until you move to encryption, use a strong, unique password. See the [Security Best Practices](/guides/security_best_practices/#ota-encryption) guide for more information.
 
 - **port** (*Optional*, int): The port to use for OTA updates. Defaults:
 
@@ -89,6 +90,12 @@ ota:
 
 ## Updating the Password
 
+> [!WARNING]
+> The OTA password is deprecated and will be removed in ESPHome 2027.7.0. Instead of changing or adding a password,
+> move the device to encryption, see [Enabling Encryption on an Existing Device](#enabling-encryption-on-an-existing-device).
+> The install that moves a device still asking for a password keeps working after 2027.7.0 through
+> **allow_plaintext_upload**.
+
 ### Changing an Existing Password
 
 Since the configured password is used for both compiling and uploading, the regular `esphome run <file>` command
@@ -112,9 +119,7 @@ replaced with the new password in the `ota:` section.
 
 ### Adding a Password
 
-If OTA is already enabled without a password, simply add a `password:` line to the existing `ota:` config block. If
-the device has an API encryption key, use [Encryption](#encryption) instead; a password next to an API key only serves
-older uploaders and warns at validation.
+Do not add a password to a device; the option is deprecated. Use [Encryption](#encryption) instead.
 
 ### Removing a Password
 
