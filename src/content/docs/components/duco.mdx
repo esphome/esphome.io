@@ -52,30 +52,76 @@ are listed with the configuration in the logs, so open the logs again once disco
 
 ```text
 [C][duco]: Discovered nodes:
-[C][duco]:   Node 1: type 17 (BOX)
-[C][duco]:   Node 2: type 8 (UCBAT)
-[C][duco]:   Node 3: type 12 (UCCO2)
-[C][duco]:   Node 4: type 12 (UCCO2)
-[C][duco]:   Node 52: type 18 (SWITCH)
-[C][duco]:   Node 67: type 9 (UC)
+[C][duco]:   Node 1: type 17 (BOX) network: Virtual
+[C][duco]:   Node 2: type 8 (UCBAT) network: RF
+[C][duco]:   Node 3: type 12 (UCCO2) network: RF
+[C][duco]:   Node 4: type 12 (UCCO2) network: RF
+[C][duco]:   Node 52: type 18 (SWITCH) network: RF
+[C][duco]:   Node 67: type 9 (UC) network: RF
 ```
+
+Discovery also reports each node's network type: `Wired`, `RF`, `Virtual`, or `-` when the node reports no network
+type or a code that discovery does not recognize.
 
 The known node types are:
 
-| Type | Name   | Node                         |
-| ---- | ------ | ---------------------------- |
-| 8    | UCBAT  | Battery powered remote       |
-| 9    | UC     | Wired wall switch            |
-| 10   | UCRH   | Humidity sensor              |
-| 10   | BSRH   | Built-in humidity sensor     |
-| 12   | UCCO2  | CO2 sensor                   |
-| 12   | BSCO2  | Built-in CO2 sensor          |
-| 13   | VLV    | Valve                        |
-| 17   | BOX    | The ventilation box itself   |
-| 18   | SWITCH | Sensor for the current mode  |
+| Type | Name     | Node |
+| ---- | -------- | ---- |
+| 1    | IQ       | IQ-unit |
+| 2    | CO2      | CO2 sensor |
+| 3    | RH       | Humidity sensor |
+| 4    | KLEP     | — |
+| 5    | TOP      | — |
+| 6    | COMB     | — |
+| 7    | CLIMA    | DucoTronic window vent |
+| 8    | UCBAT    | User Controller battery powered |
+| 9    | UC       | User Controller |
+| 10   | UCRH     | User Controller with humidity sensor |
+| 10   | BSRH     | Built-in humidity sensor |
+| 11   | UCVOC    | User Controller with VOC sensor |
+| 12   | UCCO2    | User Controller with CO2 sensor |
+| 12   | BSCO2    | Built-in CO2 sensor |
+| 13   | VLV      | Valve |
+| 14   | VLVRH    | Valve with humidity sensor |
+| 15   | VLVVOC   | Valve with VOC sensor |
+| 16   | VLVCO2   | Valve with CO2 sensor |
+| 17   | BOX      | The ventilation box itself |
+| 18   | SWITCH   | Switch sensor |
+| 19   | ACTUAT   | — |
+| 20   | UCBATRH  | Battery powered User Controller with humidity sensor |
+| 21   | PWMIN    | — |
+| 22   | IAV      | Intelligent Air Valve |
+| 23   | IAVRH    | Intelligent Air Valve with humidity sensor |
+| 24   | IAVVOC   | Intelligent Air Valve with VOC sensor |
+| 25   | IAVCO2   | Intelligent Air Valve with CO2 sensor |
+| 26   | BOILER   | — |
+| 27   | TRONIC   | Tronic Control Unit |
+| 28   | VLVCO2RH | Valve with CO2 and humidity sensor |
+| 29   | UCSUN    | User Controller 'Sun Control' |
+| 30   | UCVENT   | User Controller 'Ventilative Cooling' |
+| 31   | EAV      | External Air Valve |
+| 32   | EAVRH    | External Air Valve with humidity sensor |
+| 33   | EAVVOC   | External Air Valve with VOC sensor |
+| 34   | EAVCO2   | External Air Valve with CO2 sensor |
+| 35   | BSRH     | Built-in humidity sensor |
+| 36   | BSVOC    | Built-in VOC sensor |
+| 37   | BSCO2    | Built-in CO2 sensor |
+| 38   | MOTORRLY | Motor Relay |
+| 39   | WXSENSOR | Weather station or outside temperature sensor |
+| 40   | MOTORMB  | Modbus Motor |
+| 41   | DI       | Digital Input |
+| 42   | DO       | Digital Output |
+| 43   | COMM     | — |
+| 44   | RLYMB    | Modbus Relay |
+| 45   | PERILEX  | Perilex |
+| 46   | RO       | Relay Output |
+| 47   | HEATODA  | — |
+| 48   | AO       | — |
+| 49   | CSCO2    | — |
 
-`UCRH`/`BSRH` and `UCCO2`/`BSCO2` share their type number; discovery lists a built-in sensor by its `BSRH` or `BSCO2`
-name.
+A built-in sensor reports the type of the user controller it is built on (10 or 12) on the virtual network, so
+`UCRH`/`BSRH` and `UCCO2`/`BSCO2` share that number. Discovery logs the reported number with the built-in name, for
+example `type 10 (BSRH)`; types 35 and 37 only give those names.
 
 With the addresses you can add sensors, for example the CO2 level and temperature of the CO2 sensors above:
 
@@ -161,6 +207,7 @@ select:
 ## Number
 
 The number shows and changes the comfort temperature of the box, from 10.0 °C to 25.5 °C in steps of 0.1 °C.
+For a single-zone system, the original configuration remains supported and uses parameter address `0x12` by default:
 
 ```yaml
 number:
@@ -168,17 +215,68 @@ number:
     name: "Comfort Temperature"
 ```
 
+For a dual-zone system, use `comfort_temperature` to configure each zone separately:
+
+```yaml
+number:
+  - platform: duco
+    comfort_temperature:
+      - name: "Comfort Temperature Zone 1"
+        address: 0x13
+      - name: "Comfort Temperature Zone 2"
+        address: 0x14
+```
+
 ### Configuration Variables
+
+- **comfort_temperature** (*Optional*): A list of comfort temperature numbers. Use this instead of the top-level
+  `name` when configuring multiple zones.
+  - **address** (*Optional*, integer): The comfort temperature parameter address. Defaults to `0x12`.
+    On dual-zone systems, Zone 1 uses `0x13` and Zone 2 uses `0x14`.
+  - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is read.
+    Defaults to `60s`.
+  - All other options from [Number](/components/number/).
+- **duco_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Duco component to use. Only needed with more
+  than one.
+- All other options from [Number](/components/number/).
+- The original single-number configuration also accepts `address`, `update_interval`, and other
+  [Number](/components/number/) options directly under `platform: duco`.
+
+### Node Setpoints
+
+The CO2 and relative humidity setpoints of nodes that support them can be read and changed. They are configuration
+entities, so Home Assistant lists them under the device's configuration.
+
+```yaml
+number:
+  - platform: duco
+    co2_setpoint:
+      - name: "CO2 Setpoint"
+        address: 3
+    rh_setpoint:
+      - name: "Humidity Setpoint"
+        address: 5
+```
 
 - **duco_id** (*Optional*, [ID](/guides/configuration-types/#id)): The Duco component to use. Only needed with more
   than one.
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is read.
-  Defaults to `60s`.
-- All other options from [Number](/components/number/).
+- **co2_setpoint** (*Optional*): A list of CO2 setpoints of `UCCO2` and `BSCO2` nodes, from 0 to 2000 ppm in steps of
+  10 ppm.
+- **rh_setpoint** (*Optional*): A list of relative humidity setpoints of `UCRH` and `BSRH` nodes, from 0% to 90% in
+  steps of 5%.
+
+  Each `co2_setpoint` and `rh_setpoint` entry accepts:
+
+  - **address** (**Required**, int): Node address from `2` to `68`. For the box's built-in sensor, use the address
+    discovery lists for its `BSCO2` or `BSRH` node.
+  - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the setpoint is read.
+    Defaults to `60s`.
+  - All other options from [Number](/components/number/).
 
 ## Text Sensor
 
-Text sensors can report the serial number, software version, errors, uptime, and node type of the box or a node.
+Text sensors can report the serial number, software version, errors, uptime, node type and network type of the box or a
+node.
 
 ```yaml
 text_sensor:
@@ -216,6 +314,12 @@ text_sensor:
 - **node_type** (*Optional*): A list of node-type text sensors. Each entry accepts:
   - **address** (*Optional*, int): Node address from `1` to `68`. Defaults to `1`.
   - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the node type is read.
+    Defaults to `300s`.
+- **node_network_type** (*Optional*): A list of node network-type text sensors. Each reports `Wired`, `RF`,
+  `Virtual`, `-` (network type 0) or `unknown` (a code the firmware does not recognize). A node that answers without a
+  network type publishes nothing, so the sensor keeps its last value. Each entry accepts:
+  - **address** (*Optional*, int): Node address from `1` to `68`. Defaults to `1`.
+  - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the network type is read.
     Defaults to `300s`.
 
 All entries accept the options from [Text Sensor](/components/text_sensor/). The original single serial-number

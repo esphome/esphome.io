@@ -1,0 +1,47 @@
+---
+description: "Instructions for using a partition in the chip's own flash as a storage device in ESPHome."
+title: "Internal Flash"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `internal_flash` storage platform provides a [storage device](/components/storage/) on a data partition in the
+chip's own flash memory. The contents are kept when the device restarts or is updated. It is available on ESP32 only.
+
+Flash memory must be erased before it is written again, and each part of it can be erased a limited number of times,
+so use the [LittleFS filesystem](/components/filesystem/littlefs/) on this device. The FAT filesystem does not
+accept it.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: internal_flash
+    size: 1MB
+```
+
+## Configuration Variables
+
+- **partition** (*Optional*, string): The label of the partition, at most 16 bytes. It cannot contain a comma or
+  a control character, start with `#`, or start or end with a space. Defaults to `storage`. A partition used by the
+  system (such as `nvs`, `otadata` or `phy_init`), an encrypted partition, or a partition smaller than `8KB` is not
+  supported, and the component is marked as failed at boot.
+- **size** (*Optional*, [size](/components/storage/#sizes)): Add a partition of this size to the partition table that
+  ESPHome builds. It must be a multiple of `4KB`. The space comes from the two application partitions, so a large
+  partition leaves less room for the firmware. Leave it out to use a data partition that is already in the table, for
+  example one listed under `partitions` in the [ESP32 platform](/components/esp32/) or in a custom partition table.
+  The build fails if the partition is not in ESPHome's partition table. With a custom partition table, the
+  component is marked as failed at boot instead.
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+> [!IMPORTANT]
+> Adding or changing `size` changes the partition table. A normal update over the air keeps the old table, so the
+> partition will not be found. Flash the device over USB or serial, or
+> [update the partition table over the air](/components/ota/esphome/#updating-the-partition-table-on-esp32).
+>
+> The new table moves the partitions that follow the application partitions, including the one that holds saved
+> settings and any other `internal_flash` partition. Their contents are not moved with them, so saved settings and
+> stored files are lost.
+
+## See Also
+
+- <APIRef text="internal_flash.h" path="internal_flash/internal_flash.h" />
