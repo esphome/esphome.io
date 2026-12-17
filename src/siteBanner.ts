@@ -7,8 +7,6 @@ export interface SiteBanner {
   text?: string;
   /** Where the banner links to: the blog post that turned it on. */
   href: string;
-  /** The last day the banner is shown, as YYYY-MM-DD in UTC. */
-  until?: string;
 }
 
 /**
@@ -25,9 +23,9 @@ export interface SiteBanner {
  * `title` defaults to the post title, and `message` and `until` are optional.
  * `sitewide_banner: security` on its own also works. Only the newest post with
  * a banner is shown. A banner with `until` is left out of builds after that
- * day, and SiteBanner.astro also hides it in the browser from midnight UTC
- * after that day. The same field works on home-assistant.io and
- * music-assistant.io.
+ * day, so it disappears with the first deploy after that day. It is not hidden
+ * in the browser, so the banner never shows and then vanishes as a page loads.
+ * The same field works on home-assistant.io and music-assistant.io.
  */
 export async function getSiteBanner(): Promise<SiteBanner | null> {
   const today = new Date().toISOString().slice(0, 10);
@@ -55,6 +53,6 @@ export async function getSiteBanner(): Promise<SiteBanner | null> {
     .sort((a, b) => b.date - a.date);
 
   if (!banners.length) return null;
-  const { date: _date, ...banner } = banners[0];
+  const { date: _date, until: _until, ...banner } = banners[0];
   return banner;
 }
