@@ -5,9 +5,6 @@ pagefind: false
 slug: "changelog/2026.12.0"
 ---
 
-> [!NOTE]
-> This is a beta release. Details on this page may change before the stable release is published.
-
 Read the [ESPHome 2026.12.0 release notes](/blog/2026/12/16/esphome-2026-12/) on the blog for the release
 overview, feature highlights, upgrade checklist, and breaking changes.
 
@@ -238,41 +235,6 @@ overview, feature highlights, upgrade checklist, and breaking changes.
 - [esp32][esp32_ble][bluetooth_proxy] Reject BLE feature settings that break connections or the build [esphome#23548](https://github.com/esphome/esphome/pull/23548) by [@bdraco](https://github.com/bdraco) (breaking-change)
 - [esp32][preferences] Store small preferences as single NVS entries; downgrades reset preferences [esphome#22127](https://github.com/esphome/esphome/pull/22127) by [@j9brown](https://github.com/j9brown) (breaking-change)
 - [epaper_spi] Both Sticky versions in one model [esphome#23693](https://github.com/esphome/esphome/pull/23693) by [@clydebarrow](https://github.com/clydebarrow) (new-feature) (breaking-change)
-
-{/* BETA_CHANGES_START */}
-### Beta Changes
-
-- [core][serial_proxy] Keep the serial proxy list in flash [esphome#23759](https://github.com/esphome/esphome/pull/23759) by [@bdraco](https://github.com/bdraco)
-- [mpr121] Allow the full 0 to 255 threshold range [esphome#23745](https://github.com/esphome/esphome/pull/23745) by [@bdraco](https://github.com/bdraco)
-- [esp32] Hide IDF 6.1 component validation warnings from the build output [esphome#23748](https://github.com/esphome/esphome/pull/23748) by [@bdraco](https://github.com/bdraco)
-- [deep_sleep] Read the wakeup cause with the IDF 6 API [esphome#23749](https://github.com/esphome/esphome/pull/23749) by [@bdraco](https://github.com/bdraco)
-- [datetime] Reject the whole set call when a value is invalid or does not parse [esphome#23774](https://github.com/esphome/esphome/pull/23774) by [@bdraco](https://github.com/bdraco)
-- [mqtt][mqtt_subscribe] Queue each received message in one allocation and pass it as StringRef [esphome#23444](https://github.com/esphome/esphome/pull/23444) by [@bdraco](https://github.com/bdraco) (breaking-change)
-- [mqtt] Guard the disconnect reason with the network Mutex instead of InterruptLock [esphome#23445](https://github.com/esphome/esphome/pull/23445) by [@bdraco](https://github.com/bdraco)
-- [core] Compute the loop watchdog and sleep limits once in Python [esphome#23758](https://github.com/esphome/esphome/pull/23758) by [@bdraco](https://github.com/bdraco)
-- [http_request][esp32] Size the request watchdog from the task watchdog the firmware gets [esphome#23776](https://github.com/esphome/esphome/pull/23776) by [@bdraco](https://github.com/bdraco)
-- [esp32_ble][bluetooth_connection][esp32_ble_client] Raise the discovery characteristic limit and warn when characteristics are dropped [esphome#23742](https://github.com/esphome/esphome/pull/23742) by [@bdraco](https://github.com/bdraco)
-- [core] Store LazyCallbackManager callbacks in one heap block [esphome#23753](https://github.com/esphome/esphome/pull/23753) by [@bdraco](https://github.com/bdraco)
-- [libretiny] Keep micros() moving forward on LN882H while interrupts are masked [esphome#23406](https://github.com/esphome/esphome/pull/23406) by [@bdraco](https://github.com/bdraco)
-- [ethernet] Add on_link_detected trigger for a disabled W5500 [esphome#23771](https://github.com/esphome/esphome/pull/23771) by [@kbx81](https://github.com/kbx81) (new-feature)
-- [core] Silence the GCC 10 uninitialized warning in StatefulEntityBase again [esphome#23805](https://github.com/esphome/esphome/pull/23805) by [@bdraco](https://github.com/bdraco)
-- [light] Keep color temperature and color brightness in the flicker effect [esphome#23810](https://github.com/esphome/esphome/pull/23810) by [@gyimesibalazs](https://github.com/gyimesibalazs)
-- [esp32] Allow execute_from_psram on ESP32-S2, C5, C61 and H4 [esphome#23817](https://github.com/esphome/esphome/pull/23817) by [@kahrendt](https://github.com/kahrendt) (new-feature)
-- [esp32] Make execute_from_psram() usable in to_code [esphome#23816](https://github.com/esphome/esphome/pull/23816) by [@kahrendt](https://github.com/kahrendt)
-- [esp32] Require ESP-IDF 6.1 for the ESP32-H4 and ESP32-S31 [esphome#23818](https://github.com/esphome/esphome/pull/23818) by [@kahrendt](https://github.com/kahrendt)
-- [i2s_audio] Resync after DMA underruns and write each DMA buffer in one call [esphome#23812](https://github.com/esphome/esphome/pull/23812) by [@kahrendt](https://github.com/kahrendt)
-- [core] Keep debug_scheduler logging and its dump out of the scheduler lock [esphome#23780](https://github.com/esphome/esphome/pull/23780) by [@bdraco](https://github.com/bdraco)
-- [canopen] Don't charge time spent in CO_process() to the next pass [esphome#23830](https://github.com/esphome/esphome/pull/23830) by [@mrk-its](https://github.com/mrk-its)
-- [usb_uart] Send `configure` result only after settings have been applied [esphome#23785](https://github.com/esphome/esphome/pull/23785) by [@puddly](https://github.com/puddly)
-- [ota] ESP8266: refuse writes past the size begin() reserved [esphome#23833](https://github.com/esphome/esphome/pull/23833) by [@mrk-its](https://github.com/mrk-its)
-- [wifi] Make the preferences once in setup(), not on every enable() [esphome#23821](https://github.com/esphome/esphome/pull/23821) by [@aviadra](https://github.com/aviadra)
-- [ld2420] Correct simple mode select [esphome#23842](https://github.com/esphome/esphome/pull/23842) by [@GelidusResearch](https://github.com/GelidusResearch)
-- Bump aioesphomeapi from 46.33.0 to 46.34.0 [esphome#23950](https://github.com/esphome/esphome/pull/23950) by [@esphome[bot]](https://github.com/apps/esphome)
-- [http_request] Close the connection before following a redirect on ESP-IDF [esphome#23921](https://github.com/esphome/esphome/pull/23921) by [@bdraco](https://github.com/bdraco)
-- [thermostat] Stop skipping the minimum run and idle times [esphome#23936](https://github.com/esphome/esphome/pull/23936) by [@bdraco](https://github.com/bdraco)
-- [esp32_ble] Stop a failed connection dropping another live connection on Bluedroid [esphome#23925](https://github.com/esphome/esphome/pull/23925) by [@bdraco](https://github.com/bdraco)
-- [socket] Stop unread API pings from using up the RP2 receive buffers [esphome#23733](https://github.com/esphome/esphome/pull/23733) by [@bdraco](https://github.com/bdraco)
-{/* BETA_CHANGES_END */}
 
 ### All changes
 
@@ -1283,6 +1245,44 @@ overview, feature highlights, upgrade checklist, and breaking changes.
 - [thermostat] Stop skipping the minimum run and idle times [esphome#23936](https://github.com/esphome/esphome/pull/23936) by [@bdraco](https://github.com/bdraco)
 - [esp32_ble] Stop a failed connection dropping another live connection on Bluedroid [esphome#23925](https://github.com/esphome/esphome/pull/23925) by [@bdraco](https://github.com/bdraco)
 - [socket] Stop unread API pings from using up the RP2 receive buffers [esphome#23733](https://github.com/esphome/esphome/pull/23733) by [@bdraco](https://github.com/bdraco)
+- [i2s_audio] Use smaller speaker DMA buffers when code runs from PSRAM [esphome#23822](https://github.com/esphome/esphome/pull/23822) by [@kahrendt](https://github.com/kahrendt) (new-feature)
+- [adc] Set default_vref only on the ESP32 [esphome#23989](https://github.com/esphome/esphome/pull/23989) by [@swoboda1337](https://github.com/swoboda1337)
+- [bl0940] Go back to the configured power and energy scale when calibrations return to 0 % [esphome#24001](https://github.com/esphome/esphome/pull/24001) by [@bdraco](https://github.com/bdraco)
+- [esp32] Only erase the NVS partition for errors that an erase fixes [esphome#24045](https://github.com/esphome/esphome/pull/24045) by [@bdraco](https://github.com/bdraco)
+- [usb_audio] Bump usb_host_uac to 1.5.1 and allocate the driver ring buffer in PSRAM [esphome#24036](https://github.com/esphome/esphome/pull/24036) by [@ChristophCaina](https://github.com/ChristophCaina)
+- Bump bundled esphome-device-builder to 1.30.0 [esphome#24058](https://github.com/esphome/esphome/pull/24058) by [@esphome[bot]](https://github.com/apps/esphome)
+- [esp32] Keep overridden built-in components in the cached ESP-IDF component list [esphome#24051](https://github.com/esphome/esphome/pull/24051) by [@bdraco](https://github.com/bdraco)
+- [http_request] Send the request body without copying it [esphome#24050](https://github.com/esphome/esphome/pull/24050) by [@bdraco](https://github.com/bdraco)
+- [usb_audio] Expose USB speaker availability [esphome#24057](https://github.com/esphome/esphome/pull/24057) by [@balloobbot](https://github.com/balloobbot)
+- [rx8111] Keep an asserted alarm interrupt while programming alarms [esphome#24048](https://github.com/esphome/esphome/pull/24048) by [@techdregs](https://github.com/techdregs)
+- [ds2484] Wait for the busy bit by time, not by read count [esphome#23296](https://github.com/esphome/esphome/pull/23296) by [@adeepn](https://github.com/adeepn)
+- [usb_host] Wait longer after a hub port reset [esphome#24074](https://github.com/esphome/esphome/pull/24074) by [@martijnbuts](https://github.com/martijnbuts)
+- Bump bundled esphome-device-builder to 1.30.1 [esphome#24083](https://github.com/esphome/esphome/pull/24083) by [@esphome[bot]](https://github.com/apps/esphome)
+- [captive_portal] Require IPv4 [esphome#24088](https://github.com/esphome/esphome/pull/24088) by [@davidcoulson](https://github.com/davidcoulson)
+- [web_server_idf] Read the full URL-encoded POST body [esphome#24219](https://github.com/esphome/esphome/pull/24219) by [@jeroen85](https://github.com/jeroen85)
+- [core] Reduce stack usage during component teardown [esphome#24218](https://github.com/esphome/esphome/pull/24218) by [@jeroen85](https://github.com/jeroen85)
+- [cc1101] Keep the remote_transmitter signal on GDO0 on ESP32 when gdo0_pin is set [esphome#24188](https://github.com/esphome/esphome/pull/24188) by [@RamsetTV](https://github.com/RamsetTV)
+- [core] Move the skipped DST hour forward in negative-DST zones [esphome#24230](https://github.com/esphome/esphome/pull/24230) by [@bdraco](https://github.com/bdraco)
+- [thermostat] Start min_cooling_off_time when leaving the drying action [esphome#24277](https://github.com/esphome/esphome/pull/24277) by [@Style12341](https://github.com/Style12341)
+- [improv_serial][logger] Fix truncated Improv responses on ESP32 USB CDC [esphome#24287](https://github.com/esphome/esphome/pull/24287) by [@francescopace](https://github.com/francescopace)
+- [esp32_ble_tracker] Do not log every scan result at VERY_VERBOSE [esphome#24252](https://github.com/esphome/esphome/pull/24252) by [@bdraco](https://github.com/bdraco)
+- [esp32] Add require_mbedtls_curve25519() to keep Curve25519 without TLS [esphome#24094](https://github.com/esphome/esphome/pull/24094) by [@bdraco](https://github.com/bdraco)
+- [ble_device_base] Skip the parsed advertisement dump when very verbose is lowered at run time [esphome#24255](https://github.com/esphome/esphome/pull/24255) by [@bdraco](https://github.com/bdraco)
+- [esp8266] Pause the soft watchdog while erasing the preferences sector [esphome#24124](https://github.com/esphome/esphome/pull/24124) by [@bdraco](https://github.com/bdraco)
+- [wifi] Start the fallback AP on a 5 GHz channel in 5 GHz only band mode [esphome#24279](https://github.com/esphome/esphome/pull/24279) by [@bdraco](https://github.com/bdraco)
+- [ota] Retry over TCP after the upload fails over UDP [esphome#24224](https://github.com/esphome/esphome/pull/24224) by [@bdraco](https://github.com/bdraco)
+- [esp32_ble] Bound the events handled per loop pass and keep queue slots for non scan events [esphome#24246](https://github.com/esphome/esphome/pull/24246) by [@bdraco](https://github.com/bdraco)
+- [bluetooth_proxy] Log one line per advertisement batch instead of one per advertisement [esphome#24253](https://github.com/esphome/esphome/pull/24253) by [@bdraco](https://github.com/bdraco)
+- [logger] Fix the task log buffer race and bound the per loop drain [esphome#24245](https://github.com/esphome/esphome/pull/24245) by [@bdraco](https://github.com/bdraco)
+- [api] Skip message dump work that is never logged and keep the dump buffer off the send path [esphome#24254](https://github.com/esphome/esphome/pull/24254) by [@bdraco](https://github.com/bdraco)
+- [esp32][openthread] Only allocate the PSA persistent key slots that components request [esphome#24214](https://github.com/esphome/esphome/pull/24214) by [@bdraco](https://github.com/bdraco)
+- Bump bundled esphome-device-builder to 1.30.2 [esphome#24290](https://github.com/esphome/esphome/pull/24290) by [@esphome[bot]](https://github.com/apps/esphome)
+- [wifi] Keep the configured BSSID on hidden network retries [esphome#24280](https://github.com/esphome/esphome/pull/24280) by [@bdraco](https://github.com/bdraco)
+- [esp32] Keep ROM frames in the crash handler backtrace [esphome#24293](https://github.com/esphome/esphome/pull/24293) by [@bdraco](https://github.com/bdraco)
+- [wifi] Start Easy Connect (DPP) when the access point is also configured [esphome#24291](https://github.com/esphome/esphome/pull/24291) by [@bdraco](https://github.com/bdraco)
+- [esp32_ble_tracker] Resume scanning after an OTA error that arrives after the scan stopped [esphome#24311](https://github.com/esphome/esphome/pull/24311) by [@bdraco](https://github.com/bdraco)
+- [jsn_sr04t] Accept AJ-SR04M checksums that leave out the header [esphome#24380](https://github.com/esphome/esphome/pull/24380) by [@swoboda1337](https://github.com/swoboda1337)
+- [usb_cdc_acm] Make the host wait when the receive buffer is full [esphome#24242](https://github.com/esphome/esphome/pull/24242) by [@kbx81](https://github.com/kbx81)
 {/* ALL_CHANGES_END */}
 
 ### Dependency Changes
