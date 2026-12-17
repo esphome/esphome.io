@@ -1,0 +1,38 @@
+---
+description: "Instructions for setting up BMI270 advanced features binary sensors."
+title: "BMI270 Advanced Features Binary Sensors"
+---
+
+The `bmi270` binary sensor platform provides the on-chip motion detection of a BMI270 Accelerometer/Gyroscope
+([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf))
+with ESPHome. This platform requires a [`motion`](/components/motion/) component to be configured with the `bmi270`
+platform, which handles the accelerometer and gyroscope data processing and configures the device. See that component
+for more information.
+
+```yaml
+# Example configuration entry
+binary_sensor:
+  - platform: bmi270
+    type: any_motion
+    name: "BMI270 Any Motion"
+```
+
+## Configuration Variables
+
+- **bmi270_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the BMI270 motion component to use.
+- **type** (**Required**, string): The type of binary sensor. One of `any_motion`, `no_motion`, `significant_motion`.
+  Each type can be used once per BMI270.
+- **threshold** (*Optional*, float): A change in acceleration, in g, where `1g` is the pull of Earth's gravity
+  (9.81 m/s²): `0.083g` is about 0.8 m/s². The `g` may be left out. `any_motion`: the change that counts as movement.
+  Defaults to `0.083g`. `no_motion`: the largest change that still counts as stillness. Defaults to `0.07g`. At most
+  `1g`. Not available for `significant_motion`.
+- **duration** (*Optional*, [Time](/guides/configuration-types/#time)): How long the condition must last before the
+  sensor turns on. Must be a multiple of `20ms`, at most `163820ms`. Defaults to `100ms` for `any_motion` and
+  `no_motion`, `5000ms` for `significant_motion`.
+- All other options from [Binary Sensor](/components/binary_sensor/).
+
+## See Also
+
+- [Binary Sensor Filters](/components/binary_sensor/#binary-sensor-filters)
+- [BMI270 Accelerometer/Gyroscope Sensor](/components/motion/bmi270/)
+- [BMI270 Temperature and Magnetic Field Sensor](/components/sensor/bmi270/)
