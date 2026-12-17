@@ -117,8 +117,9 @@ valid P2 reply from the addressed device to its own address. A local echo does n
 readback if you want to verify that the controller applied the value.
 
 Use one transmitting client on the bus and dedicate the UART to VBus. If the lease expires or the controller
-resumes transmission, the hub abandons the exchange. If an accepted action loses bus access before it sends,
-ESPHome logs a warning. After the UART reports a disconnection, transmission requires a fresh grant.
+resumes transmission, the hub abandons the exchange. ESPHome logs a warning if it loses bus access before
+sending, stops waiting for a missing reply, or misses the deadline to release the bus. It never retries the
+request automatically. After a UART disconnection, transmission requires a fresh grant.
 
 ## P2 Value Transactions
 
