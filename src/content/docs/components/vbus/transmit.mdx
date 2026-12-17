@@ -157,8 +157,10 @@ The action stores its arguments and returns immediately. Only one request can be
 
 ### Transaction Configuration
 
-- **response_timeout** (*Optional*, Time): Maximum wait for each controller reply. Accepts `40ms` to
-  `1000ms` and defaults to `100ms`. At 9600 baud, a request and its reply take about 33 ms on the wire.
+- **response_timeout** (*Optional*, Time): Maximum wait for each controller reply. Defaults to `100ms`.
+  At 9600 baud, a request and its reply take about 33 ms. Allow one extra loop to read the reply.
+  The minimum is the larger of `40ms` and `34ms + loop_interval`, so the default `16ms` loop needs at least
+  `50ms`. The maximum is `1000ms`. ESPHome logs a timeout even if you omit `on_result`.
   After a write acknowledgement, ESPHome waits up to one RX service window (50 ms, or the response timeout if shorter)
   for UART space to send the verification read. The remaining lease can limit how long an exchange takes.
 - **on_result** (*Optional*, [Automation](/automations/)): Runs on completion of an accepted operation, except at
@@ -184,6 +186,12 @@ The action stores its arguments and returns immediately. Only one request can be
 A read sends `0x0300`. Its matching reply comes from the controller to this client, with command `0x0100` and the
 requested parameter ID. A write sends the selected command once, waits for its ACK, and then reads the same ID.
 A matching readback confirms the value on the controller at that moment.
+
+For `vbus.write_value`, keep the default `500ms` lease with the default `100ms` response timeout.
+If you change these settings, `lease_duration` must exceed
+`190ms + 2 * response_timeout + min(response_timeout, 50ms)`. The hub checks the remaining time again
+before it sends the write. If the exchange no longer fits, it reports `TRANSACTION_STATUS_BUS_LOST`
+without sending the write.
 
 If a write was sent but verification timed out or the bus was lost, the setting may already have changed. Read the
 value before deciding whether to try again. The transaction manager does not automatically repeat the write.
