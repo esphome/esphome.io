@@ -128,6 +128,12 @@ Image Settings:
   From 6 (best) to 63 (worst). Defaults to `10`. Set this to ``0`` to disable JPEG compression/conversion.
   Manual JPEG compression/conversion requires `psram` component to be enabled and configured.
 
+- **jpeg_buffer_size** (*Optional*, int): The size in bytes of each frame buffer for the `jpeg` pixel format,
+  for example `128kB` (1 kB = 1000 bytes). From 1024 bytes to 16 MiB. By default the driver derives the size from the
+  resolution; set it when frames do not fit. A frame that is larger than this is dropped, so only lower it to save
+  memory if your largest frames still fit: the size grows with the resolution, with the detail in the picture and with
+  a lower `jpeg_quality` number. Cannot be used with other pixel formats.
+
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. Defaults to `true`.
 - **horizontal_mirror** (*Optional*, boolean): Whether to mirror the image horizontally. Defaults to `true`.
 - **contrast** (*Optional*, int): The contrast to apply to the picture, from -2 to 2. Defaults to `0`.
