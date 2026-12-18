@@ -14,6 +14,7 @@ light sleep whenever nothing is scheduled to run. Both work on the ESP-IDF and t
 power_management:
   - platform: esp32_power_management
     enable_light_sleep: true
+    enable_gpio_wakeup: true
 ```
 
 ## Configuration Variables
@@ -29,6 +30,11 @@ power_management:
   `max_frequency` disables dynamic frequency scaling. Defaults to the crystal frequency, limited to the maximum.
 - **enable_light_sleep** (*Optional*, boolean): Enter light sleep automatically whenever no task is runnable,
   which also stops the periodic tick interrupt while idle. Defaults to `false`.
+- **enable_gpio_wakeup** (*Optional*, boolean): Enable wakeup from light sleep for internal GPIO inputs with
+  interrupts attached. This uses `gpio` wakeup if `power_down_peripherals` is disabled or `EXT1` wakeup if it is
+  enabled. `gpio` wakeup supported on all GPIOs but only RTC-capable pins can wake the chip with `EXT1`. For other
+  input pins, use polling instead (`use_interrupt: false` on the [GPIO binary sensor](/components/binary_sensor/gpio/)).
+  Short pulses may be missed either way because of the higher latency due to the wakeup. Defaults to `false`.
 - **idle_time_before_sleep** (*Optional*, int): How many FreeRTOS ticks (1 ms each, as ESPHome runs the ESP32
   tick at 1 kHz) the system must stay idle before it enters light sleep. Minimum `2`. Defaults to `3`.
 - **power_down_flash** (*Optional*, boolean): Power down the flash chip during light sleep. Requires
@@ -68,10 +74,7 @@ before enabling this on a device with other peripherals.
 
 In light sleep the peripherals are clock gated. Unlike deep sleep, the firmware resumes where it stopped
 rather than rebooting, and there is no companion component for wake-up sources. GPIO interrupts wake the
-CPU, but short pulses may be missed. With `power_down_peripherals` enabled (the default where supported),
-only RTC-capable pins can wake the chip. For other input pins, use polling
-(`use_interrupt: false` on the [GPIO binary sensor](/components/binary_sensor/gpio/)), or keep the main loop
-running with a short loop interval.
+CPU if enabled with `enable_gpio_wakeup`.
 
 > [!WARNING]
 > `power_down_flash` powers the flash down under a timing condition that is meant to keep it safe, but it
