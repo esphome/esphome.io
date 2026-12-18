@@ -201,7 +201,9 @@ answer then counts for the 20 minutes as the answer to the request. Enabling the
 service (command `0x20`) is always answered. When no source has a value yet, or when the MCU does not acknowledge the
 values, they are sent again every 30 seconds, up to 10 times; a warning is logged when that ends without success.
 The answer to a request that left out a value is also built and sent again every 30 seconds, up to 10 times, until
-it is complete.
+it is complete. With `update_interval: never` this also applies to the answer to enabling the service. A new key list
+from the MCU starts the count of tries again. While the UART takes no bytes, requests of the MCU are dropped and a
+warning is logged.
 Values sent with `tuya.send_weather` outside a request do not end these tries. A warning is also logged once per
 streak when a request or an `update_interval` frame finds no value to send. Frames still queued when the weather service
 is reset, for example by a restart of the MCU, are dropped and a warning is logged; `on_error` of a
@@ -367,7 +369,8 @@ Configuration variables:
   acknowledge the frame or restarts before it has: the values are lost and not sent again. The actions can send
   them again. Inside `on_weather_request` it runs only when the action returns: the answer is tried again by the
   component, and when those tries end without success only a warning is logged. It runs once per call: a call
-  that left a value out has run it when the action returned and does not run it again for a lost frame.
+  that left a value out has run it when the action returned and does not run it again for a lost frame. As it can
+  run after the action has returned, the variables of the automation that holds the action are not passed to it.
 - **forecast** (*Optional*, list): The values of the forecast days, as in [`weather`](#tuya-weather).
 - Any value of the [table](#tuya-weather) (*Optional*, [templatable](/automations/templates)): An integer for the
   values sent as integer, a string for the others, `wind_speed` included (`"2.7"`). At least one value is
