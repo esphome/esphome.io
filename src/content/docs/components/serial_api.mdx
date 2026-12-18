@@ -1,0 +1,105 @@
+---
+description: "Instructions for using the ESPHome native API over a serial port"
+title: "Serial API"
+---
+import APIRef from '@components/APIRef.astro';
+
+
+This component makes the [native API](/components/api/) available on a serial port, such as a USB port of the
+device. A program on the connected computer can then do everything a network client can: read entities and logs,
+run actions and control the device. This works without a network connection, so it also works before Wi-Fi is
+set up.
+
+The component does not add anything to the API itself. What a client can do depends on the rest of the
+configuration, in the same way as over the network.
+
+> [!NOTE]
+> The program on the computer must send and receive the frames described under [Protocol](#protocol). An
+> ordinary serial terminal does not work.
+
+> [!NOTE]
+> The [encryption](/components/api/#configuration-variables) set for the native API also applies on the serial
+> port. A client needs the same key as on the network.
+
+The examples assume a [UART bus](/components/uart/) with the id `uart_bus` is configured. This can be a hardware
+UART or a USB port of the device configured with [USB CDC-ACM](/components/usb_cdc_acm/).
+
+```yaml
+# Example configuration entry
+api:
+
+serial_api:
+  uart_id: uart_bus
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **uart_id** (**Required**, [ID](/guides/configuration-types/#id)): The [UART bus](/components/uart/) to use. This
+  component needs the UART for itself: another component with the same `uart_id`, or `dummy_receiver` in the UART's
+  [debug](/components/uart/#debugging) option, is rejected.
+- **passthrough_uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Creates a second UART bus with this
+  ID. It receives the bytes on the port that are not part of a frame, and what is written to it is sent on the
+  port unchanged. See [Sharing the port](#sharing-the-port).
+
+This component is available on ESP32 only.
+
+## Sharing the port
+
+Only one component can read a UART. To use the same port for something else as well, set `passthrough_uart_id`
+and give that ID to the other component. This example lets
+[Improv via Serial](/components/improv_serial/) set up Wi-Fi on the same port:
+
+```yaml
+serial_api:
+  uart_id: uart_bus
+  passthrough_uart_id: improv_port
+
+improv_serial:
+  uart_id: improv_port
+```
+
+The passthrough UART holds up to 300 bytes that have not been read yet. Further bytes are dropped.
+
+## Connections
+
+- One connection can be open on the port at a time. It uses one of the native API's connections.
+- When the port is a USB port, the connection ends when the program on the computer closes the port.
+- On a hardware UART the device cannot tell that the program has gone. The connection then ends when the native
+  API's own check finds that the client no longer answers, after about two and a half minutes with the default
+  settings.
+- A hardware UART has no flow control. A program that sends faster than the device reads loses bytes, which ends
+  the connection. A larger `rx_buffer_size` on the UART bus helps.
+
+## Protocol
+
+Both directions use the same frame:
+
+| Bytes | Field |
+| --- | --- |
+| 6 | The text `ESPAPI` |
+| 1 | Type: `1` open, `2` data, `3` close |
+| 1 | Argument, see below |
+| 2 | Length of the payload, low byte first, at most 1024 |
+| n | Payload |
+| 2 | CRC-16/MODBUS of all bytes after `ESPAPI`, low byte first |
+
+- **Open**: the program sends an open frame with the protocol version, `1`, as the argument. The device answers
+  with an open frame that carries its own version. An open frame during a connection starts a new connection.
+- **Data**: the payload is the next bytes of the native API connection, exactly as they would be sent over TCP.
+  The argument counts the data frames of one direction: `0` for the first one after the open frame, then one
+  more for each frame, and `0` again after `255`.
+- **Close**: ends the connection. The argument of a close frame from the device is the reason: `0` the
+  connection ended, `1` the native API did not accept the connection, `2` a frame was damaged, incomplete for
+  more than one second or out of order, `3` a data frame arrived while no connection was open.
+
+Only data frames have a payload. After a close frame with reason `2` the program opens a new connection; bytes
+of the native API connection may have been lost, and they are not sent again.
+
+## See Also
+
+- [Native API](/components/api/)
+- [UART Bus](/components/uart/)
+- [USB CDC-ACM](/components/usb_cdc_acm/)
+- [Improv via Serial](/components/improv_serial/)
+- <APIRef text="serial_api.h" path="serial_api/serial_api.h" />
