@@ -32,8 +32,9 @@ power_management:
   which also stops the periodic tick interrupt while idle. Defaults to `false`.
 - **enable_gpio_wakeup** (*Optional*, boolean): Enable wakeup from light sleep for internal GPIO inputs with
   interrupts attached. This uses `gpio` wakeup if `power_down_peripherals` is disabled or `EXT1` wakeup if it is
-  enabled. `gpio` wakeup supported on all GPIOs but only RTC-capable pins can wake the chip with `EXT1`. For other
-  input pins, use polling instead (`use_interrupt: false` on the [GPIO binary sensor](/components/binary_sensor/gpio/)).
+  enabled. `gpio` wakeup is supported on all GPIOs but only RTC-capable pins can wake the chip with `EXT1`.
+  For other input pins, use polling instead (`use_interrupt: false` on the
+  [GPIO binary sensor](/components/binary_sensor/gpio/)).
   Short pulses may be missed either way because of the higher latency due to the wakeup. Defaults to `false`.
 - **idle_time_before_sleep** (*Optional*, int): How many FreeRTOS ticks (1 ms each, as ESPHome runs the ESP32
   tick at 1 kHz) the system must stay idle before it enters light sleep. Minimum `2`. Defaults to `3`.
