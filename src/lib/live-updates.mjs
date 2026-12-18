@@ -20,10 +20,20 @@
 
 import { fileURLToPath } from "node:url";
 
-const OPENING = /^:{3,}live-update\{([^}\n]*)\}[ \t]*$/gm;
+import remarkDirective from "remark-directive";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
 
-function attribute(attributes, name) {
-  return attributes.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+// Posts are parsed the way the site renders them, so an example of the
+// live-update syntax in a code block, at any depth, is never read as an
+// update. The timeline (remarkLiveUpdates) uses the same blocks.
+const markdown = unified().use(remarkParse).use(remarkDirective);
+const mdx = unified().use(remarkParse).use(remarkMdx).use(remarkDirective);
+
+/** The live-update blocks in a parsed post, in the order they are written. */
+export function liveUpdateBlocks(tree) {
+  return tree.children.filter((node) => node.type === "containerDirective" && node.name === "live-update");
 }
 
 function parseTime(value, where) {
@@ -32,7 +42,12 @@ function parseTime(value, where) {
       `${where}: live-update needs a time in UTC, for example time="2026-12-11T14:30:00Z". Got: ${value ?? "nothing"}.`,
     );
   }
-  return new Date(value);
+  // Reject impossible dates, such as February 30, which Date would roll over.
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime()) || time.toISOString().slice(0, 19) !== value.replace("Z", "").padEnd(19, ":00")) {
+    throw new Error(`${where}: live-update time ${value} is not a real date and time.`);
+  }
+  return time;
 }
 
 function checkUnique(updates, where) {
@@ -62,47 +77,29 @@ export function formatUpdateTime(time) {
 }
 
 /**
- * The source with fenced code blocks blanked out, so an example of the
- * live-update syntax in a code block is not read as an update. The timeline
- * (remarkLiveUpdates) only uses real update blocks too.
- */
-function withoutCodeBlocks(source) {
-  let fence = null;
-  return source
-    .split("\n")
-    .map((line) => {
-      if (fence) {
-        const close = line.match(/^\s*(`{3,}|~{3,})\s*$/);
-        if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
-        return "";
-      }
-      const open = line.match(/^\s*(`{3,}|~{3,})/);
-      if (open) {
-        fence = open[1];
-        return "";
-      }
-      return line;
-    })
-    .join("\n");
-}
-
-/**
- * The updates in Markdown source, newest first, as { time, title, anchor }.
+ * The updates in Markdown or MDX source, newest first, as { time, title, anchor }.
  * Throws on a time that isn't UTC or on two updates with the same time.
  */
-export function parseLiveUpdates(source, where) {
-  const updates = [...withoutCodeBlocks(source).matchAll(OPENING)].map((match) => {
-    const time = parseTime(attribute(match[1], "time"), where);
-    return { time, title: attribute(match[1], "title"), anchor: updateAnchor(time) };
+export function parseLiveUpdates(source, where, { isMdx = false } = {}) {
+  const tree = (isMdx ? mdx : markdown).parse(source);
+  const updates = liveUpdateBlocks(tree).map((node) => {
+    const time = parseTime(node.attributes?.time, where);
+    return { time, title: node.attributes?.title || undefined, anchor: updateAnchor(time) };
   });
   checkUnique(updates, where);
   return updates.sort((a, b) => b.time - a.time);
 }
 
 /** The updates in a live post, newest first. Empty for posts that are not live. */
+const cache = new WeakMap();
+
 export function getLiveUpdates(entry) {
   if (entry.data?.live !== true || !entry.body) return [];
-  return parseLiveUpdates(entry.body, entry.id);
+  if (!cache.has(entry)) {
+    const where = entry.filePath ?? entry.id;
+    cache.set(entry, parseLiveUpdates(entry.body, where, { isMdx: where.endsWith(".mdx") }));
+  }
+  return cache.get(entry);
 }
 
 /** When a post was last changed: its newest update, or its own date. */
@@ -133,7 +130,7 @@ export function remarkLiveUpdates() {
   return (tree, file) => {
     const frontmatter = file.data?.astro?.frontmatter ?? {};
     const where = file.path ?? "a post";
-    const blocks = tree.children.filter((node) => node.type === "containerDirective" && node.name === "live-update");
+    const blocks = liveUpdateBlocks(tree);
 
     if (frontmatter.live !== true) {
       if (blocks.length) throw new Error(`${where}: live-update blocks need live: true in the frontmatter.`);
@@ -157,7 +154,16 @@ export function remarkLiveUpdates() {
     const timeline = updates.map(({ time, title, children }) => {
       const anchor = updateAnchor(time);
       const card = [
-        ...(title ? [element("h3", { className: ["live-update-title"] }, [text(title)])] : []),
+        ...(title
+          ? [
+              {
+                type: "heading",
+                depth: 3,
+                data: { hProperties: { className: ["live-update-title"] } },
+                children: [text(title)],
+              },
+            ]
+          : []),
         ...children,
       ];
       return element("div", { className: ["live-update"], id: anchor }, [

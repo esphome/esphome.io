@@ -118,9 +118,46 @@ describe("collectPageAnchors", () => {
       assert.deepEqual(anchors(livePost("## What happened\n")), ["what-happened"]);
     });
 
-    test("parses update blocks on a page that is not live, without adding update anchors", () => {
+    test("names the file when update blocks are on a page that is not live", () => {
       const page = '## Example\n\n:::live-update{time="2026-12-14T10:00:00Z" title="First"}\nOne.\n:::\n';
-      assert.deepEqual(anchors(page), ["example"]);
+      assert.throws(
+        () => collectPageAnchors(page, "blog/example.md"),
+        /blog\/example\.md: live-update blocks need live: true/,
+      );
+    });
+
+    test("recognizes live: true with a YAML comment", () => {
+      const page =
+        '---\ntitle: Incident\nlive: true # ongoing\n---\n\n:::live-update{time="2026-12-14T10:00:00Z"}\nOne.\n:::\n';
+      assert.deepEqual(anchors(page), ["updates", "update-20261214-100000"]);
+    });
+
+    test("numbers repeated headings in the order the timeline renders them", () => {
+      const page = livePost(
+        [
+          ':::live-update{time="2026-12-14T10:00:00Z" title="Status"}',
+          "### Status",
+          ":::",
+          "",
+          ':::live-update{time="2026-12-14T12:00:00Z" title="Status"}',
+          "Two.",
+          ":::",
+          "",
+        ].join("\n"),
+      );
+      assert.deepEqual(anchors(page), [
+        "updates",
+        "update-20261214-120000",
+        "status",
+        "update-20261214-100000",
+        "status-1",
+        "status-2",
+      ]);
+    });
+
+    test("ignores update examples in code blocks", () => {
+      const page = livePost('```md\n:::live-update{time="2026-12-14T10:00:00Z"}\nExample.\n:::\n```\n');
+      assert.deepEqual(anchors(page), []);
     });
   });
 });

@@ -1,4 +1,5 @@
 import { toString } from "mdast-util-to-string";
+import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
@@ -6,7 +7,7 @@ import remarkSmartypants from "remark-smartypants";
 import { unified } from "unified";
 
 import { createHeadingSlugger } from "../src/lib/heading-slugs.mjs";
-import { parseLiveUpdates } from "../src/lib/live-updates.mjs";
+import { remarkLiveUpdates } from "../src/lib/live-updates.mjs";
 
 // The page is parsed rather than scanned line by line so that `#` inside a fenced code block (a
 // YAML comment, for instance) is not mistaken for a heading. That matters more than it used to:
@@ -29,15 +30,20 @@ function blankFrontmatter(content) {
 }
 
 // Live blog posts (src/lib/live-updates.mjs) write each update as a `:::live-update{time="…"}`
-// directive. The site's pipeline reads those, but this parser has no directive support and would
-// read the `{…}` attributes as an MDX expression, so they are blanked before parsing. The opening
-// and closing `:::` lines are then plain text, as for Starlight's asides.
-const LIVE_UPDATE_ATTRIBUTES_RE = /^(:{3,}live-update)(\{[^}\n]*\})/gm;
-const LIVE_POST_RE = /^live:\s*true\s*$/m;
-
-function blankLiveUpdateAttributes(content) {
-  return content.replace(LIVE_UPDATE_ATTRIBUTES_RE, (_, name, attributes) => name + " ".repeat(attributes.length));
-}
+// directive. Pages that use them are parsed with directive support, and then the site's own
+// transform (remarkLiveUpdates) moves the updates into the timeline. So the headings are seen in
+// the order the page renders them, with the "Updates" heading, each update title and each
+// update's anchor. Other pages skip directive parsing, as before.
+const liveProcessor = unified()
+  .use(remarkParse)
+  .use(remarkMath)
+  .use(remarkMdx)
+  .use(remarkDirective)
+  .use(remarkSmartypants)
+  .use(remarkLiveUpdates);
+const LIVE_UPDATE_RE = /^:{3,}live-update\b/m;
+// `live: true`, optionally followed by a YAML comment.
+const LIVE_POST_RE = /^live:\s*true\s*(#.*)?$/m;
 
 // Explicit anchor targets, used where a heading anchor will not do (mid-list or mid-paragraph link
 // targets). Matched against the raw source, because both spellings survive into the HTML and a
@@ -48,28 +54,30 @@ const SPAN_ANCHOR_RE = /<span id="([^"]+)"><\/span>/;
  * Every anchor id a page offers: one per heading, plus any explicit anchor target.
  *
  * @param {string} content Raw markdown or MDX source.
+ * @param {string} [path] The page's file, named in errors from live update blocks.
  * @returns {Set<string>}
  */
-export function collectPageAnchors(content) {
+export function collectPageAnchors(content, path = "a page") {
   const normalized = content.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
-  const source = blankLiveUpdateAttributes(blankFrontmatter(normalized));
+  const source = blankFrontmatter(normalized);
   const anchors = new Set();
   const slugHeading = createHeadingSlugger();
 
-  for (const node of headings(processor.runSync(processor.parse(source)))) {
-    anchors.add(slugHeading(toString(node)));
+  const frontmatter = normalized.match(FRONTMATTER_RE)?.[0] ?? "";
+  const live = LIVE_POST_RE.test(frontmatter);
+  let tree;
+  if (live || LIVE_UPDATE_RE.test(source)) {
+    // remarkLiveUpdates reads the frontmatter from here, as in Astro, and names the file in errors.
+    const file = { path, data: { astro: { frontmatter: { live } } } };
+    tree = liveProcessor.runSync(liveProcessor.parse(source), file);
+  } else {
+    tree = processor.runSync(processor.parse(source));
   }
 
-  // A live post gets an "Updates" heading at the end, then each update newest first, with its own
-  // anchor and its title as a heading. See remarkLiveUpdates in src/lib/live-updates.mjs.
-  const frontmatter = normalized.match(FRONTMATTER_RE)?.[0] ?? "";
-  if (LIVE_POST_RE.test(frontmatter)) {
-    const updates = parseLiveUpdates(normalized.slice(frontmatter.length), "a live post");
-    if (updates.length) anchors.add(slugHeading("Updates"));
-    for (const update of updates) {
-      anchors.add(update.anchor);
-      if (update.title) anchors.add(slugHeading(update.title));
-    }
+  for (const node of walk(tree)) {
+    if (node.type === "heading") anchors.add(slugHeading(toString(node)));
+    const id = node.data?.hProperties?.id;
+    if (id) anchors.add(id);
   }
 
   for (const line of source.split("\n")) {
@@ -81,14 +89,14 @@ export function collectPageAnchors(content) {
 }
 
 /**
- * Heading nodes in document order, which is the order the slugger has to see them in.
+ * Every node in document order, which is the order the slugger has to see headings in.
  *
  * @param {{type: string, children?: unknown[]}} node
  * @returns {Generator<object>}
  */
-function* headings(node) {
-  if (node.type === "heading") yield node;
+function* walk(node) {
+  yield node;
   for (const child of node.children ?? []) {
-    yield* headings(child);
+    yield* walk(child);
   }
 }
