@@ -39,6 +39,9 @@ text_sensor:
 - **on_ibutton** (*Optional*, [Automation](/automations/)): An automation to perform when an iButton is touched to
   the reader. See [`on_ibutton` Trigger](#on_ibutton-trigger).
 
+- **on_ibutton_removed** (*Optional*, [Automation](/automations/)): An automation to perform when an iButton is
+  removed from the reader. See [`on_ibutton_removed` Trigger](#on_ibutton_removed-trigger).
+
 - **one_wire_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
   [1-Wire bus](/components/one_wire/) to use. Required if there is more than one bus.
 
@@ -70,6 +73,25 @@ text_sensor:
 > The ID of simple iButtons such as the DS1990A can be read and copied with cheap tools. Do not use it as the only
 > check for access to a building or room.
 
+### `on_ibutton_removed` Trigger
+
+This automation is triggered once when an iButton is removed from the reader. The parameter `x` is of type
+`std::string` and holds the ID of the removed iButton in the format set by `id_format`.
+
+The trigger fires when `reset_value_after` has passed since the iButton was last seen. If another iButton is read
+before that, it fires right away for the old iButton, followed by `on_ibutton` for the new one.
+
+```yaml
+text_sensor:
+  - platform: dallas_ibutton
+    name: "iButton Reader"
+    on_ibutton_removed:
+      then:
+        - logger.log:
+            format: "iButton %s removed"
+            args: ["x.c_str()"]
+```
+
 ## Supported iButtons
 
 Only devices with one of these family codes are reported. Other devices on the bus, such as
@@ -100,8 +122,8 @@ number chip (`01`). If such a chip is connected to the same bus, it is reported 
 ## Hardware Notes
 
 - Only one iButton can be read at a time. If more than one is found on the bus, no new ID is reported and the
-  component shows a warning until only one is left. An ID that was shown before stays until `reset_value_after` has
-  passed.
+  component shows a warning until only one is left. An ID that was shown before stays for as long as
+  that iButton is on the reader.
 - Touching an iButton to the reader can briefly connect the data line to ground. The 1-Wire bus may log
   `1-wire bus is held low` while this happens, which is expected.
 - It is best to connect the reader to its own 1-Wire bus. If it shares a bus with other sensors, power those sensors
