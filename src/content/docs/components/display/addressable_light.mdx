@@ -26,6 +26,16 @@ The display requires that an <APIClass text="AddressableLight" path="light::Addr
 />
 
 ```yaml
+light:
+  - platform: esp32_rmt_led_strip
+    id: led_matrix_light
+    pin: GPIOXX
+    num_leds: 64
+    chipset: WS2812
+    rgb_order: GRB
+    initial_state:
+      state: ON
+
 display:
   - platform: addressable_light
     id: led_matrix_display
@@ -66,6 +76,16 @@ display:
   See [Display Rendering Engine](/components/display/#display-engine) for more information.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+> [!IMPORTANT]
+> The display is drawn through the addressable light, so every pixel is scaled by the light's brightness and
+> nothing is shown while the light is OFF. A light is OFF after boot unless configured otherwise, so set
+> `initial_state` with `state: ON` on the light as in the example above, or turn the light on with
+> [`light.turn_on`](/components/light/#light-turn_on-action). See the
+> [Light Component](/components/light/#config-light) for the options that control the state at boot.
+>
+> Before ESPHome 2026.12.0 the display was shown at full brightness after boot even though the light reported OFF.
+> A configuration that relied on this shows a black display after updating until the light is turned on.
 
 > [!NOTE]
 > When enabled (the default, but also via `it.set_enabled(true)`  ), any effect currently running on the
