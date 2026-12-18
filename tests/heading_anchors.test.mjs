@@ -126,6 +126,24 @@ describe("collectPageAnchors", () => {
       );
     });
 
+    for (const spelling of ["live: True", '"live": true', "live: true # ongoing"]) {
+      test(`recognizes ${spelling} as a live post`, () => {
+        const page = `---\ntitle: Incident\n${spelling}\n---\n\n:::live-update{time="2026-12-14T10:00:00Z"}\nOne.\n:::\n`;
+        assert.deepEqual(anchors(page), ["updates", "update-20261214-100000"]);
+      });
+    }
+
+    test("treats invalid frontmatter as not live", () => {
+      assert.deepEqual(anchors("---\nlive: [\n---\n\n## Heading\n"), ["heading"]);
+    });
+
+    test("reads math in a live MDX post", () => {
+      const page = livePost(
+        ':::live-update{time="2026-12-14T10:00:00Z"}\nHalf is $\\frac{\\text{raw count}}{2}$.\n:::\n',
+      );
+      assert.deepEqual(anchors(page), ["updates", "update-20261214-100000"]);
+    });
+
     test("recognizes live: true with a YAML comment", () => {
       const page =
         '---\ntitle: Incident\nlive: true # ongoing\n---\n\n:::live-update{time="2026-12-14T10:00:00Z"}\nOne.\n:::\n';

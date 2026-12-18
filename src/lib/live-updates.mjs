@@ -21,6 +21,7 @@
 import { fileURLToPath } from "node:url";
 
 import remarkDirective from "remark-directive";
+import remarkMath from "remark-math";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -28,8 +29,10 @@ import { unified } from "unified";
 // Posts are parsed the way the site renders them, so an example of the
 // live-update syntax in a code block, at any depth, is never read as an
 // update. The timeline (remarkLiveUpdates) uses the same blocks.
-const markdown = unified().use(remarkParse).use(remarkDirective);
-const mdx = unified().use(remarkParse).use(remarkMdx).use(remarkDirective);
+// remark-math matches the site, so math such as `$\\frac{a}{2}$` in an MDX
+// post is not read as an MDX expression.
+const markdown = unified().use(remarkParse).use(remarkMath).use(remarkDirective);
+const mdx = unified().use(remarkParse).use(remarkMath).use(remarkMdx).use(remarkDirective);
 
 /** The live-update blocks in a parsed post, in the order they are written. */
 export function liveUpdateBlocks(tree) {

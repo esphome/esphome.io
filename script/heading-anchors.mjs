@@ -5,6 +5,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import remarkSmartypants from "remark-smartypants";
 import { unified } from "unified";
+import { parse as parseYaml } from "yaml";
 
 import { createHeadingSlugger } from "../src/lib/heading-slugs.mjs";
 import { remarkLiveUpdates } from "../src/lib/live-updates.mjs";
@@ -42,8 +43,16 @@ const liveProcessor = unified()
   .use(remarkSmartypants)
   .use(remarkLiveUpdates);
 const LIVE_UPDATE_RE = /^:{3,}live-update\b/m;
-// `live: true`, optionally followed by a YAML comment.
-const LIVE_POST_RE = /^live:\s*true\s*(#.*)?$/m;
+
+/** Whether the frontmatter sets `live: true`, read as YAML, as Astro reads it. */
+function isLivePost(frontmatter) {
+  try {
+    return parseYaml(frontmatter.slice(4, -4))?.live === true;
+  } catch {
+    // Invalid YAML fails the site build with its own error.
+    return false;
+  }
+}
 
 // Explicit anchor targets, used where a heading anchor will not do (mid-list or mid-paragraph link
 // targets). Matched against the raw source, because both spellings survive into the HTML and a
@@ -64,7 +73,7 @@ export function collectPageAnchors(content, path = "a page") {
   const slugHeading = createHeadingSlugger();
 
   const frontmatter = normalized.match(FRONTMATTER_RE)?.[0] ?? "";
-  const live = LIVE_POST_RE.test(frontmatter);
+  const live = isLivePost(frontmatter);
   let tree;
   if (live || LIVE_UPDATE_RE.test(source)) {
     // remarkLiveUpdates reads the frontmatter from here, as in Astro, and names the file in errors.
