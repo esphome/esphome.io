@@ -59,7 +59,8 @@ cover:
 >
 > Support for the previous default HCP2 address `0x02` is deprecated and will be removed in **2027.6.0**.
 >
-> Changing the HCP2 address requires a bus scan on the motor.
+> If you set `address: 0x2a` before 2027.6.0, run a bus scan on the motor after flashing so it finds the new address.
+> If you leave `address` unset, the component keeps using `0x02` until 2027.6.0 and no bus scan is needed now.
 
 ## Hardware
 
@@ -197,6 +198,8 @@ button:
 
 ### Configuration variables
 
+At least one of `vent` or `half_open` is required.
+
 - **hoermann_hcp_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `hoermann_hcp` hub. Only required if you have more than one hub.
 - **vent** (*Optional*): Configuration for the vent button. When pressed, moves a resting door to its
@@ -226,8 +229,8 @@ light:
 
 - **hoermann_hcp_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `hoermann_hcp` hub. Only required if you have more than one hub.
-- All other options from [Light](/components/light/#config-light), except `restore_mode`, which has no effect because the
-  lamp state always comes from the motor.
+- All other options from [Light](/components/light/#config-light), except `restore_mode`, which has no effect
+  because the lamp state always comes from the motor.
 
 ## Binary Sensor
 
@@ -250,8 +253,8 @@ At least one of `is_connected` or `actuator_error` is required.
 - **hoermann_hcp_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `hoermann_hcp` hub. Only required if you have more than one hub.
 
-- **is_connected** (*Optional*): `true` while the motor's bus controller is polling the emulated UAP1
-  module. Turns `false` about two seconds after the motor stops responding, for example after the bus
+- **is_connected** (*Optional*): `true` while the motor's bus controller is polling ESPHome as an HCP2 accessory.
+  Turns `false` about two seconds after the motor stops responding, for example after the bus
   power is cut. Defaults to the `connectivity` device class and the `diagnostic` entity category, so
   the entity appears under the device's diagnostics rather than on its main card.
 
@@ -279,6 +282,8 @@ text_sensor:
 ```
 
 ### Configuration variables
+
+At least one of `door_state`, `serial_number` or `version` is required.
 
 - **hoermann_hcp_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `hoermann_hcp` hub. Only required if you have more than one hub.
@@ -324,7 +329,6 @@ text_sensor:
 - [HCPBridge project](https://github.com/hkiam/HCPBridge)
 - [Automation](/automations)
 - <APIRef text="hoermann_hcp_cover.h" path="hoermann_hcp/cover/hoermann_hcp_cover.h" />
-- <APIRef text="hoermann_hcp_button.h" path="hoermann_hcp/button/hoermann_hcp_button.h" />
 - <APIRef text="hoermann_hcp_light.h" path="hoermann_hcp/light/hoermann_hcp_light.h" />
 - <APIRef text="hoermann_hcp_binary_sensor.h" path="hoermann_hcp/binary_sensor/hoermann_hcp_binary_sensor.h" />
 - <APIRef text="hoermann_hcp_text_sensor.h" path="hoermann_hcp/text_sensor/hoermann_hcp_text_sensor.h" />
