@@ -130,8 +130,13 @@ Configuration variables for each entry:
   meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
 
 Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
-rate, regardless of the input audio sample rate. A filter that is not stable, for example one with the textbook signs
-for a1 and a2, or one with b0, b1 and b2 all zero, fails validation.
+rate. A filter that is not stable, for example one with the textbook signs for a1 and a2, or one with b0, b1 and b2
+all zero, fails validation.
+
+The DSP runs at 96 kHz with 48 kHz or 96 kHz input audio. With 44.1 kHz or 88.2 kHz input it runs at 88.2 kHz, so
+every filter frequency is about 8% lower: a filter at 1000 Hz acts at 919 Hz. Use a 48 kHz or 96 kHz input sample
+rate, for example by sending the audio through a [Resampler Speaker](/components/speaker/resampler/) with
+`sample_rate: 48000`.
 
 The biquads of each channel are filled in the order listed, up to 15 per channel. With `dac_mode: pbtl` only the
 left channel is output: `both` only applies to the left channel and `right` fails validation.
