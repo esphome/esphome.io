@@ -1,0 +1,115 @@
+---
+title: "Dallas iButton"
+description: "Instructions for reading the ID of Dallas iButtons touched to a 1-Wire reader"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `dallas_ibutton` text sensor platform reads the 64-bit ID of [iButtons](https://en.wikipedia.org/wiki/IButton)
+such as the DS1990A ([datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/DS1990A.pdf))
+when they are touched to a reader. The sensor shows the ID while the iButton is on the reader, and an empty string
+when there is none. A [1-Wire bus](/components/one_wire/) is required to be set up in your configuration for this
+sensor to work.
+
+## Configuration
+
+```yaml
+# Example configuration entry
+text_sensor:
+  - platform: dallas_ibutton
+    name: "iButton Reader"
+```
+
+## Configuration Variables
+
+- **id_format** (*Optional*, string): How the ID is written. Defaults to `family_first`. One of:
+
+  - `family_first`: All 8 bytes in the order they are read from the bus: family code, serial number, CRC.
+    For example `016E97901900002E`.
+  - `crc_first`: All 8 bytes in the order printed on the iButton: CRC, serial number, family code.
+    For example `2E00001990976E01`.
+  - `serial_number`: Only the 6-byte serial number, as printed on the iButton. For example `00001990976E`.
+
+- **reset_value_after** (*Optional*, [Time](/guides/configuration-types/#time)): How long the ID is kept after the
+  iButton was last seen on the reader. Must be longer than `update_interval`. Defaults to `3s`.
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the bus is searched for an
+  iButton. Defaults to `1s`.
+
+- **on_ibutton** (*Optional*, [Automation](/automations/)): An automation to perform when an iButton is touched to
+  the reader. See [`on_ibutton` Trigger](#on_ibutton-trigger).
+
+- **one_wire_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [1-Wire bus](/components/one_wire/) to use. Required if there is more than one bus.
+
+- All other options from [Text Sensor](/components/text_sensor/).
+
+## Triggers
+
+### `on_ibutton` Trigger
+
+This automation is triggered once when an iButton is touched to the reader. The parameter `x` is of type
+`std::string` and holds the ID in the format set by `id_format`.
+
+The trigger does not fire again while the iButton stays on the reader. If the same iButton is removed and touched
+again before `reset_value_after` has passed, this also counts as the same touch. Use a shorter `reset_value_after`
+if each touch must be handled on its own.
+
+```yaml
+text_sensor:
+  - platform: dallas_ibutton
+    name: "iButton Reader"
+    on_ibutton:
+      then:
+        - logger.log:
+            format: "iButton %s touched"
+            args: ["x.c_str()"]
+```
+
+> [!WARNING]
+> The ID of simple iButtons such as the DS1990A can be read and copied with cheap tools. Do not use it as the only
+> check for access to a building or room.
+
+## Supported iButtons
+
+Only devices with one of these family codes are reported. Other devices on the bus, such as
+[DS18B20 temperature sensors](/components/sensor/dallas_temp/), are ignored.
+
+| Family code | Device                |
+| ----------- | --------------------- |
+| `01`        | DS1990A, DS1990R      |
+| `02`        | DS1991                |
+| `04`        | DS1994                |
+| `06`        | DS1993                |
+| `08`        | DS1992                |
+| `09`        | DS1982                |
+| `0A`        | DS1995                |
+| `0B`        | DS1985                |
+| `0C`        | DS1996                |
+| `0F`        | DS1986                |
+| `14`        | DS1971                |
+| `18`        | DS1963S               |
+| `21`        | DS1921 (Thermochron)  |
+| `23`        | DS1973                |
+| `24`        | DS1904                |
+| `89`        | DS1982U               |
+
+Some 1-Wire chips that are not built into an iButton share these family codes, for example the DS2401 serial
+number chip (`01`). If such a chip is connected to the same bus, it is reported like an iButton.
+
+## Hardware Notes
+
+- Only one iButton can be read at a time. If more than one is found on the bus, no ID is reported and the
+  component shows a warning until only one is left.
+- Touching an iButton to the reader can briefly connect the data line to ground. The 1-Wire bus may log
+  `1-wire bus is held low` while this happens, which is expected.
+- It is best to connect the reader to its own 1-Wire bus. If it shares a bus with other sensors, power those sensors
+  from a supply pin rather than from the data line (parasite power). A sensor using parasite power can restart each
+  time an iButton is touched, and a DS18B20 then reports no value for a few readings. Lowering its `resolution` to
+  `9` shortens each reading and can help when changing the wiring is not possible.
+
+## See Also
+
+- [1-Wire Bus](/components/one_wire/)
+- [Text Sensor](/components/text_sensor/)
+- <APIRef text="dallas_ibutton.h" path="dallas_ibutton/dallas_ibutton.h" />
