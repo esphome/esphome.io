@@ -29,7 +29,8 @@ for CO₂ and Breath Volatile Organic Compounds (b-VOC) using a correlation betw
 >   is not loaded, so the sensor starts calibrating again after updating (the IAQ accuracy starts from 0 again).
 >
 > - ESP8266 is not supported, because BSEC 1.4.9.2 does not fit in the instruction RAM of the ESP8266.
->   Use the [bme68x_bsec2](/components/sensor/bme68x_bsec2/) component there, which also supports the BME680.
+>   Use the [bme68x_bsec2](/components/sensor/bme68x_bsec2/) component there, which also supports the BME680
+>   (see [Migrating to bme68x_bsec2](#migrating-to-bme68x_bsec2)).
 
 The [I²C](/components/i2c) is required to be set up in your configuration for this sensor to work.
 
@@ -404,6 +405,90 @@ level and a value of 200 to a “typical polluted” level. The IAQ Accuracy sen
 
 Every `state_save_interval`, or as soon thereafter as full calibration is reached, the current algorithm state is saved to flash
 so that the process does not have to start from zero on device restart.
+
+<span id="migrating-to-bme68x_bsec2"></span>
+
+## Migrating to bme68x_bsec2
+
+The [bme68x_bsec2](/components/sensor/bme68x_bsec2/) component supports the BME680 on ESP8266 and ESP32. The two
+components cannot be used in the same configuration, and the calibration saved by `bme680_bsec` is not carried over:
+the sensor calibrates again. This configuration
+
+```yaml
+i2c:
+
+bme680_bsec:
+  address: 0x77
+  temperature_offset: 2
+  supply_voltage: 3.3V
+  sample_rate: LP
+  state_save_interval: 6h
+
+sensor:
+  - platform: bme680_bsec
+    temperature:
+      name: "BME680 Temperature"
+    pressure:
+      name: "BME680 Pressure"
+    humidity:
+      name: "BME680 Humidity"
+    gas_resistance:
+      name: "BME680 Gas Resistance"
+    iaq:
+      name: "BME680 IAQ"
+    co2_equivalent:
+      name: "BME680 CO2 Equivalent"
+    breath_voc_equivalent:
+      name: "BME680 Breath VOC Equivalent"
+
+text_sensor:
+  - platform: bme680_bsec
+    iaq_accuracy:
+      name: "BME680 IAQ Accuracy"
+```
+
+becomes
+
+```yaml
+i2c:
+
+bme68x_bsec2_i2c:
+  address: 0x77
+  model: bme680
+  temperature_offset: 2
+  supply_voltage: 3.3V
+  sample_rate: LP
+  state_save_interval: 6h
+
+sensor:
+  - platform: bme68x_bsec2
+    temperature:
+      name: "BME680 Temperature"
+    pressure:
+      name: "BME680 Pressure"
+    humidity:
+      name: "BME680 Humidity"
+    gas_resistance:
+      name: "BME680 Gas Resistance"
+    iaq_static:
+      name: "BME680 IAQ"
+    co2_equivalent:
+      name: "BME680 CO2 Equivalent"
+    breath_voc_equivalent:
+      name: "BME680 Breath VOC Equivalent"
+
+text_sensor:
+  - platform: bme68x_bsec2
+    iaq_accuracy:
+      name: "BME680 IAQ Accuracy"
+```
+
+- Replace the hub `bme680_bsec:` with `bme68x_bsec2_i2c:` and add `model: bme680`.
+- Replace `platform: bme680_bsec` with `platform: bme68x_bsec2` in the `sensor` and `text_sensor` entries, and
+  `bme680_bsec_id` with `bme68x_bsec2_id`.
+- `bme680_bsec` defaults to `iaq_mode: static`, which corresponds to the `iaq_static` sensor of `bme68x_bsec2`. The
+  `iaq` sensor of `bme68x_bsec2` corresponds to `iaq_mode: mobile`. The `iaq_mode` option itself does not exist.
+- `bme68x_bsec2_i2c` has the additional `operating_age` option; see its documentation.
 
 ## See Also
 
