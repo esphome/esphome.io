@@ -7,8 +7,8 @@ import APIRef from '@components/APIRef.astro';
 
 The `dallas_ibutton` text sensor platform reads the 64-bit ID of [iButtons](https://en.wikipedia.org/wiki/IButton)
 such as the DS1990A ([datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/DS1990A.pdf))
-when they are touched to a reader. The sensor shows the ID while the iButton is on the reader, and an empty string
-when there is none. A [1-Wire bus](/components/one_wire/) is required to be set up in your configuration for this
+when they are touched to a reader. The sensor shows the ID while the iButton is on the reader. After the iButton is
+removed, the ID stays for `reset_value_after` and then changes to an empty string. A [1-Wire bus](/components/one_wire/) is required to be set up in your configuration for this
 sensor to work.
 
 ## Configuration
@@ -51,9 +51,9 @@ text_sensor:
 This automation is triggered once when an iButton is touched to the reader. The parameter `x` is of type
 `std::string` and holds the ID in the format set by `id_format`.
 
-The trigger does not fire again while the iButton stays on the reader. If the same iButton is removed and touched
-again before `reset_value_after` has passed, this also counts as the same touch. Use a shorter `reset_value_after`
-if each touch must be handled on its own.
+The trigger does not fire again while the iButton stays on the reader. A reader often misses an iButton for a scan
+or two while it is held, so if the same iButton is found again before `reset_value_after` has passed, this counts
+as the same touch. Use a shorter `reset_value_after` if each touch must be handled on its own.
 
 ```yaml
 text_sensor:
@@ -99,8 +99,9 @@ number chip (`01`). If such a chip is connected to the same bus, it is reported 
 
 ## Hardware Notes
 
-- Only one iButton can be read at a time. If more than one is found on the bus, no ID is reported and the
-  component shows a warning until only one is left.
+- Only one iButton can be read at a time. If more than one is found on the bus, no new ID is reported and the
+  component shows a warning until only one is left. An ID that was shown before stays until `reset_value_after` has
+  passed.
 - Touching an iButton to the reader can briefly connect the data line to ground. The 1-Wire bus may log
   `1-wire bus is held low` while this happens, which is expected.
 - It is best to connect the reader to its own 1-Wire bus. If it shares a bus with other sensors, power those sensors
