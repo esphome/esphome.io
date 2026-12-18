@@ -53,15 +53,15 @@ also refused while the emonTx is paused with
 effect until a running update has ended.
 
 > [!WARNING]
-> Do not power off the ESP32 or the emonTx while an update runs.
+> Do not power off the emonTx or the ESP32 while an update runs.
 
-If the update is interrupted all the same, for example because the ESP32 restarts, the emonTx stays in its
-bootloader (its LED pulses slowly) and sends no readings, also after it has been powered off and on. Start the
-update again to recover it.
+If the update is interrupted all the same, for example because the ESP32 restarts, the emonTx normally stays in
+its bootloader: its LED pulses slowly and it sends no readings, also after it has been powered off and on.
+Start the update again to recover it.
 
-The one exception is the last step, which takes a few milliseconds: if the emonTx itself loses power while the
-first page of the firmware is being written, it can be left with a firmware that does not start. It then has to
-be flashed with a debug probe.
+In rare cases this does not work: if the emonTx loses power at the very moment the update finishes writing, it
+can be left with a firmware that does not start, and it can no longer be updated from ESPHome. It then has to be
+flashed with a debug probe (SWD); a USB cable is not enough, because the UART bootloader replaces the USB one.
 
 ## Configuration Variables
 
