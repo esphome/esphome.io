@@ -319,9 +319,9 @@ with the current time representation of that format option.
 
 `ESPTime` (`.now()`, `.utcnow()` and the fields above) is the recommended way to work with time in lambdas. For code
 that already uses the C library, `::localtime()`, `::localtime_r()` and `::mktime()` on microcontrollers are wrappers
-around the same time zone code, so they follow the `timezone:` configured on a time component. Without `timezone:`
-(it cannot be set on nRF52) they follow the time zone of the computer that built the firmware, and with an empty
-`timezone:` they work in UTC. For example, local midnight with `ESPTime`:
+around the same time zone code, so they follow the `timezone:` configured on a time component. Without `timezone:` they
+follow the time zone of the computer that built the firmware, and with an empty `timezone:` they work in UTC. On nRF52,
+which has no time zone support, they always work in UTC. For example, local midnight with `ESPTime`:
 
 ```cpp
 auto midnight = id(sntp_time).now();
