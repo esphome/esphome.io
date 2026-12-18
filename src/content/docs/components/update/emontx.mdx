@@ -1,5 +1,5 @@
 ---
-description: "Instructions for using the EmonTx update platform to update the firmware of an OpenEnergyMonitor emonTx6 or emonPi3."
+description: "Instructions for updating the firmware of an OpenEnergyMonitor emonTx6 or emonPi3 from ESPHome."
 title: "EmonTx Firmware Update"
 ---
 import APIRef from '@components/APIRef.astro';
@@ -32,11 +32,11 @@ update:
   once over USB, by copying `change-bootloader-uart.uf2` from the emon32-fw repository onto the `EMONBOOT`
   drive, as described in the
   [emon32-fw documentation](https://github.com/openenergymonitor/emon32-fw/blob/main/docs/firmware.md).
-- **[HTTP Request](/components/http_request) able to follow GitHub's download links.** Set `buffer_size_tx` to
+- **[HTTP Request](/components/http_request/) able to follow GitHub's download links.** Set `buffer_size_tx` to
   at least `2048`, and leave `follow_redirects` enabled with a `redirect_limit` of at least `2`. ESPHome
   refuses the configuration otherwise.
 
-## How an update runs
+## How an Update Runs
 
 1. The firmware is downloaded into the spare OTA partition, and its SHA256 and its vector table are checked.
    Nothing has been sent to the emonTx up to this point, and its readings keep coming.
@@ -45,19 +45,20 @@ update:
 3. The emonTx restarts with the new firmware and reports its new version.
 
 A second request, or an ESPHome OTA update of the ESP32 itself, is refused while an update runs. An update is
-also refused while the emonTx is paused with [`emontx.pause`](/components/sensor/emontx/#emontx-pause--emontx-resume-actions).
+also refused while the emonTx is paused with
+[`emontx.pause`](/components/sensor/emontx/#emontx-pause--emontx-resume-actions).
 
 If the update is interrupted, for example because the ESP32 loses power, the emonTx stays in its bootloader
 (its LED pulses slowly) and sends no readings, also after it has been powered off and on. Start the update
 again to recover it.
 
-## Configuration variables
+## Configuration Variables
 
 - **emontx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
   [EmonTx](/components/sensor/emontx/) hub. May be omitted when there is only one.
 
 - **http_request_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
-  [HTTP Request](/components/http_request) component. May be omitted when there is only one.
+  [HTTP Request](/components/http_request/) component. May be omitted when there is only one.
 
 - **source** (*Optional*, url): URL of the release manifest. Defaults to
   `https://github.com/openenergymonitor/emon32-fw/releases/latest/download/manifest.json`.
@@ -93,23 +94,24 @@ update:
     name: emonTx firmware
 ```
 
-### Configuration variables
+### Configuration Variables
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the update entity.
 
-- **url** (**Required**, url, [templatable](/automations/templates)): URL of the firmware binary (`.bin`).
+- **url** (**Required**, url, [templatable](/automations/templates/)): URL of the firmware binary (`.bin`).
 
-- **sha256** (*Optional*, string, [templatable](/automations/templates)): SHA256 hash of the firmware binary,
+- **sha256** (*Optional*, string, [templatable](/automations/templates/)): SHA256 hash of the firmware binary,
   as 64 hexadecimal characters. When given, nothing is flashed unless the downloaded file matches it.
 
 > [!WARNING]
 > The emonTx runs whatever this action flashes. Without `sha256`, the only checks are the size of the file and
 > the start of its vector table.
 
-## Manifest format
+## Manifest Format
 
-The manifest has the format of the [HTTP Request update platform](/components/update/http_request/#update-manifest-format),
-with a build for the `SAMD21` chip family that also gives the `sha256` of the binary:
+The manifest has the format of the
+[HTTP Request update platform](/components/update/http_request/#update-manifest-format), with a build for the
+`SAMD21` chip family that also gives the `sha256` of the binary:
 
 ```json
 {
@@ -134,7 +136,7 @@ is newer than a pre-release such as `v1.2.1-rc1`.
 ## See Also
 
 - [EmonTx](/components/sensor/emontx/)
-- [Update Core](/components/update)
-- [HTTP Request](/components/http_request)
+- [Update Core](/components/update/)
+- [HTTP Request](/components/http_request/)
 - [emon32-fw](https://github.com/openenergymonitor/emon32-fw)
 - <APIRef text="emontx_update.h" path="emontx/update/emontx_update.h" />
