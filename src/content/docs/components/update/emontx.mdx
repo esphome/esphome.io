@@ -52,9 +52,16 @@ also refused while the emonTx is paused with
 [`emontx.pause`](/components/sensor/emontx/#emontx-pause--emontx-resume-actions), and `emontx.resume` has no
 effect until a running update has ended.
 
-If the update is interrupted, for example because the ESP32 loses power, the emonTx stays in its bootloader
-(its LED pulses slowly) and sends no readings, also after it has been powered off and on. Start the update
-again to recover it.
+> [!WARNING]
+> Do not power off the ESP32 or the emonTx while an update runs.
+
+If the update is interrupted all the same, for example because the ESP32 restarts, the emonTx stays in its
+bootloader (its LED pulses slowly) and sends no readings, also after it has been powered off and on. Start the
+update again to recover it.
+
+The one exception is the last step, which takes a few milliseconds: if the emonTx itself loses power while the
+first page of the firmware is being written, it can be left with a firmware that does not start. It then has to
+be flashed with a debug probe.
 
 ## Configuration Variables
 
