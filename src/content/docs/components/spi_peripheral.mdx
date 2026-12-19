@@ -38,15 +38,16 @@ spi_peripheral:
   controller.
 - **spi_mode** (*Optional*): The SPI mode, one of `MODE0`, `MODE1`, `MODE2` or `MODE3` (or `0` to `3`). It must match
   the mode of the controller. See [SPI modes](/components/spi/#spi-modes). Defaults to `MODE0`.
-- **transaction_size** (*Optional*, int): The maximum number of bytes in one transaction, from `1` to `64`. One
-  transaction is the time that chip select stays active. Defaults to `1`.
+- **transaction_size** (*Optional*, int): The maximum number of bytes in one transaction, from `1` to `64`, or to `63`
+  on the original ESP32. One transaction is the time that chip select stays active. Defaults to `1`.
 - **queue_depth** (*Optional*, int): The number of transactions kept ready for the hardware, from `2` to `16`. Defaults
   to `4`.
 - **host** (*Optional*): The hardware SPI host to use, `SPI2_HOST` or `SPI3_HOST`. `SPI3_HOST` is available only on
   ESP32, ESP32-S2, ESP32-S3, ESP32-S31, ESP32-H4 and ESP32-P4. Defaults to `SPI2_HOST`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
-For each pin, set only the pin number. Setting `mode` is not supported, and the pins cannot be inverted.
+For each pin, set only the pin number; the pins cannot be inverted. On `mosi_pin` and `miso_pin`, a `mode` without
+output is rejected.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -54,8 +55,10 @@ You can configure more than one `spi_peripheral`, but each one must use a differ
 
 ### Delayed Replies
 
-Data that a device prepares for the controller is sent `queue_depth` transactions later, because that many
-transactions are already queued. If the device prepares no data, the controller receives zeros.
+Data that a device stages for the controller is sent `queue_depth` transactions later, because that many
+transactions are already queued. If the device prepares no data, the controller receives zeros. A device that must
+answer in the next transaction can set it from the `post` hook instead, see
+[For Component Developers](#for-component-developers).
 
 ### Time Between Transfers
 
@@ -87,7 +90,8 @@ larger `queue_depth` or a handshake line can help. A larger `queue_depth` also d
 
 This component does not use DMA, so one transaction can hold at most 64 bytes. If the controller sends more than
 `transaction_size` bytes while chip select is active, the extra bytes are lost. On the original ESP32, a transfer longer
-than 64 bytes continues in the next transaction.
+than 64 bytes continues in the next transaction. A transfer of exactly 64 bytes would leave an empty transaction behind
+there, so `transaction_size` is at most `63` on that chip.
 
 ### Original ESP32
 
@@ -120,8 +124,7 @@ from `Component` as well and call `this->defer()`.
 
 - If `bits` is not a multiple of 8, the last byte is incomplete.
 - If `bits` is more than `transaction_size * 8`, the rest of the transfer was lost. On the original ESP32, `bits` stops
-  at 512 (64 bytes), so with a `transaction_size` of 64 a longer transfer is not detected this way; the rest arrives as
-  the next transaction.
+  at 512 (64 bytes), and the rest of a longer transfer arrives as the next transaction.
 
 The bus also provides these methods:
 
@@ -129,7 +132,18 @@ The bus also provides these methods:
   not queued yet. See [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
   loaded and ready, so it can set a handshake line. `post` runs when a transaction ends. Set the hooks before the
-  `setup()` of the bus runs. The functions must be in IRAM, and they must not log, allocate memory or block.
+  `setup()` of the bus runs. The interrupt also runs while flash is busy, so the functions must be in IRAM, use only
+  data in RAM, and must not log, allocate memory or block.
+- `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
+  device can answer in the next transaction, and returns that transaction's slot number. The hardware reads the bytes
+  of a transaction when it loads it, so the bytes of the transaction already loaded cannot be changed.
+- `restart_tx(data, len)`: From the main loop, while chip select is inactive. Drops the queued transactions and queues
+  them again with `data` in slot `0`, which is loaded first. Use it to send the first byte of a reply when the
+  controller is idle. A transfer in progress would be cut short.
+- `is_selected()`: Whether the controller holds chip select active.
+
+The bus starts handling transactions only after every component has run `setup()`, so the hooks and
+`on_bytes_received()` never run before the device's own `setup()`.
 
 ## See Also
 
