@@ -69,7 +69,32 @@ The passthrough UART holds up to 300 bytes that have not been read yet. Further 
   API's own check finds that the client no longer answers, after about two and a half minutes with the default
   settings.
 - A hardware UART has no flow control. A program that sends faster than the device reads loses bytes, which ends
-  the connection. A larger `rx_buffer_size` on the UART bus helps.
+  the connection. See [Hardware UART settings](#hardware-uart-settings).
+
+## Hardware UART settings
+
+A USB port needs none of these settings. On a hardware UART, the default settings of the
+[UART bus](/components/uart/) are too small for this component:
+
+- **baud_rate**: use at least `115200`. The component works at lower rates, but log lines are then dropped and
+  large transfers are slow, so it logs a warning.
+- **tx_buffer_size**: set this option. Without it the device sends about 100 bytes on each pass of its main loop,
+  which is only a few kilobytes per second at any baud rate.
+- **rx_buffer_size** and **rx_full_threshold**: at high baud rates, use a larger receive buffer and a lower
+  threshold. Otherwise bytes are lost while the device is busy, for example while it tries to connect to Wi-Fi.
+
+```yaml
+uart:
+  id: uart_bus
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+  baud_rate: 921600
+  tx_buffer_size: 4096
+  rx_buffer_size: 32768
+  rx_full_threshold: 32
+```
+
+At `460800` and below, an `rx_buffer_size` of `4096` and the default `rx_full_threshold` are usually enough.
 
 ## Protocol
 
