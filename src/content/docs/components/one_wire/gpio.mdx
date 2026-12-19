@@ -36,9 +36,10 @@ one_wire:
   hardware keeps the timing, so interrupts stay enabled and transfers run in the background instead of blocking the
   main loop. Defaults to `false`. Only available on ESP32 variants with RMT hardware (not on the ESP32-C2 and
   ESP32-C61), with ESP-IDF 5.5 or later (Arduino 3.3 or later). Each bus uses one transmit and one receive RMT
-  channel, which other components such as [`remote_receiver`](/components/remote_receiver/) or
-  [`remote_transmitter`](/components/remote_transmitter/) cannot use at the same time. ESPHome checks this when it
-  validates the configuration and reports an error if the chip has too few free channels.
+  channel. Other components such as [`remote_receiver`](/components/remote_receiver/) and
+  [`remote_transmitter`](/components/remote_transmitter/) can be used at the same time, as long as the chip has enough
+  RMT channels for all of them. ESPHome checks this when it validates the configuration and reports an error if the
+  chip has too few free channels.
 
   With `use_rmt: true` the pin needs an external pullup resistor (typically 4.7 kΩ to 3.3 V). The RMT driver does not
   apply these pin options, so ESPHome rejects them: `inverted`, `pullup` and `pulldown` in the pin `mode`,
