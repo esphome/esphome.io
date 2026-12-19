@@ -118,8 +118,10 @@ Both directions use the same frame:
   connection ended, `1` the native API did not accept the connection, `2` a frame was damaged, incomplete for
   more than one second or out of order, `3` a data frame arrived while no connection was open.
 
-Only data frames have a payload. After a close frame with reason `2` the program opens a new connection; bytes
-of the native API connection may have been lost, and they are not sent again.
+Only data frames have a payload. The program sends the six bytes of `ESPAPI` together: when they stop arriving for
+more than 50 ms, the bytes received so far are not treated as the start of a frame. After a close frame with reason
+`2` the program opens a new connection; bytes of the native API connection may have been lost, and they are not
+sent again.
 
 ## See Also
 
