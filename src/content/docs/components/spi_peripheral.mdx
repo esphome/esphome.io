@@ -1,0 +1,115 @@
+---
+description: "Instructions for setting up an ESP32 as an SPI peripheral in ESPHome"
+title: "SPI Peripheral Bus"
+---
+import APIRef from '@components/APIRef.astro';
+
+The `spi_peripheral` component makes an ESP32 act as an SPI peripheral (ESP-IDF calls this role "slave"). An external
+SPI controller, such as another microcontroller, drives the clock and chip select lines. The
+[SPI bus](/components/spi/) component supports only the controller role.
+
+This component needs an [ESP32](/components/esp32/) with the ESP-IDF framework. It does not support the Arduino
+framework or other platforms.
+
+> [!NOTE]
+> This component only sets up the bus. To use the received data, you also need a component or an
+> [external component](/components/external_components/) that attaches a device to the bus. Without one, received data
+> is dropped and a warning is logged at startup.
+
+```yaml
+# Example configuration entry
+spi_peripheral:
+  mosi_pin: GPIOXX
+  miso_pin: GPIOXX
+  clk_pin: GPIOXX
+  cs_pin: GPIOXX
+```
+
+## Configuration Variables
+
+- **mosi_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin that receives data from the controller.
+  It must be able to work as an output, even though it is used as an input here, because ESP-IDF also connects an
+  output signal to it. On the original ESP32, GPIO34 to GPIO39 cannot be used.
+- **miso_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin that sends data to the controller. It
+  must be able to work as an output.
+- **clk_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The clock input, driven by the controller.
+- **cs_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The chip select input, driven by the controller.
+- **spi_mode** (*Optional*): The SPI mode, one of `MODE0`, `MODE1`, `MODE2` or `MODE3` (or `0` to `3`). It must match
+  the mode of the controller. See [SPI modes](/components/spi/#spi-modes). Defaults to `MODE0`.
+- **transaction_size** (*Optional*, int): The maximum number of bytes in one transaction, from `1` to `64`. One
+  transaction is the time that chip select stays active. Defaults to `1`.
+- **queue_depth** (*Optional*, int): The number of transactions kept ready for the hardware, from `2` to `16`. Defaults
+  to `4`.
+- **host** (*Optional*): The hardware SPI host to use, `SPI2_HOST` or `SPI3_HOST`. `SPI3_HOST` is available only on
+  ESP32, ESP32-S2, ESP32-S3, ESP32-S31, ESP32-H4 and ESP32-P4. Defaults to `SPI2_HOST`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
+
+None of the pins can be inverted.
+
+You can configure more than one `spi_peripheral`, but each one must use a different `host`.
+
+## Transaction Behavior
+
+### Delayed Replies
+
+Data that a device prepares for the controller is sent `queue_depth` transactions later, because that many
+transactions are already queued. If the device prepares no data, the controller receives zeros.
+
+### Time Between Transfers
+
+After each transaction, the ESP32 needs time to load the next one, up to about 25 µs on an ESP32-S3. The controller
+can lose data if it starts the next transfer too early. In a test at 20 MHz with no gap between transfers, about 1 in
+400 transfers was lost. This was measured on an ESP32-S3; other variants may differ.
+
+To prevent this, do one of the following:
+
+- Add a gap between transfers on the controller.
+- Use a handshake line: an extra pin that the device sets when a transaction is ready. The controller waits for this
+  pin before it starts a transfer. The attached device must support this.
+
+### Empty Transaction Queue
+
+The following warning means that all queued transactions finished before a new one was queued:
+
+```text
+Transaction queue ran empty (N times); transfers in the gap are lost
+```
+
+This can happen when a flash write pauses the task that handles the bus. Transfers sent during this time are lost. A
+larger `queue_depth` or a handshake line can help.
+
+### Transaction Size Limit
+
+This component does not use DMA, so one transaction can hold at most 64 bytes. If the controller sends more than
+`transaction_size` bytes while chip select is active, the extra bytes are lost.
+
+## For Component Developers
+
+A device derives from `spi_peripheral::SPIPeripheralDevice` and is attached to the bus with `set_device()`. Each bus
+has one device. The device implements this method:
+
+```cpp
+void on_bytes_received(const uint8_t *data, size_t len, uint32_t bits) override;
+```
+
+The bus calls it after each transaction that contains data. It runs on the FreeRTOS task of the bus, not in the main
+loop. Do not use entities in this method. Use `defer()` to move work to the main loop.
+
+`len` is the number of bytes in `data`. `bits` is the number of clock edges counted while chip select was active:
+
+- If `bits` is not a multiple of 8, the last byte is incomplete.
+- If `bits` is more than `transaction_size * 8`, the rest of the transfer was lost.
+
+The bus also provides these methods:
+
+- `stage_tx_bytes(data, len)`: Sets the next reply, up to `transaction_size` bytes. A new call replaces data that is
+  not queued yet. See [Delayed Replies](#delayed-replies).
+- `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
+  loaded and ready, so it can set a handshake line. `post` runs when a transaction ends. Set the hooks before the
+  `setup()` of the bus runs. The functions must be in IRAM, and they must not log, allocate memory or block.
+
+## See Also
+
+- [SPI Bus](/components/spi/)
+- [ESP32 Platform](/components/esp32/)
+- <APIRef text="spi_peripheral.h" path="spi_peripheral/spi_peripheral.h" />
