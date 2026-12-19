@@ -13,8 +13,8 @@ framework or other platforms.
 
 > [!NOTE]
 > This component only sets up the bus. To use the received data, you also need a component or an
-> [external component](/components/external_components/) that attaches a device to the bus. Without one, received data
-> is dropped and a warning is logged at startup.
+> [external component](/components/external_components/) that uses the bus. Without one, received data is dropped and a
+> warning is logged at startup.
 
 ```yaml
 # Example configuration entry
@@ -56,8 +56,8 @@ You can configure more than one `spi_peripheral`, but each one must use a differ
 ### Delayed Replies
 
 Data that a device stages for the controller is sent `queue_depth` transactions later, because that many
-transactions are already queued. If the device prepares no data, the controller receives zeros. A device that must
-answer in the next transaction can set it from the `post` hook instead, see
+transactions are already queued. If the device stages no data, the controller receives zeros. A device that must
+answer in the next transaction can set its reply from the `post` hook instead, see
 [For Component Developers](#for-component-developers).
 
 ### Time Between Transfers
@@ -83,8 +83,10 @@ The following warning means that all queued transactions finished before a new o
 Transaction queue ran empty (N times); transfers in the gap are lost
 ```
 
-This can happen when a flash write pauses the task that handles the bus. Transfers sent during this time are lost. A
-larger `queue_depth` or a handshake line can help. A larger `queue_depth` also delays replies by more transactions.
+This can happen when a flash write pauses the task that handles the bus. Without a handshake line, transfers sent during
+this time are lost. With a handshake line, the controller waits and nothing is lost, but the warning still appears.
+
+A larger `queue_depth` makes this less likely, but it also delays replies by more transactions.
 
 ### Transaction Size Limit
 
@@ -131,9 +133,10 @@ The bus also provides these methods:
 - `stage_tx_bytes(data, len)`: Sets the next reply, up to `transaction_size` bytes. A new call replaces data that is
   not queued yet. See [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
-  loaded and ready, so it can set a handshake line. `post` runs when a transaction ends. Set the hooks before the
-  `setup()` of the bus runs. The interrupt also runs while flash is busy, so the functions must be in IRAM, use only
-  data in RAM, and must not log, allocate memory or block.
+  loaded and ready, so it can set a handshake line. `post` runs when a transaction ends, so it can clear the line. Set
+  the hooks before the `setup()` of the bus runs. The interrupt also runs while flash is busy, so the functions must be
+  in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks without
+  attaching a device.
 - `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
   device can answer in the next transaction, and returns that transaction's slot number. The hardware reads the bytes
   of a transaction when it loads it, so the bytes of the transaction already loaded cannot be changed.
