@@ -1,0 +1,65 @@
+---
+description: "Instructions for setting up USB webcams (USB Video Class) in ESPHome"
+title: "USB Camera (UVC)"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `usb_uvc` component lets an ESP32-S2, ESP32-S3 or ESP32-P4 use a USB webcam as a camera and show its
+pictures in Home Assistant (or any other native API client) through the [camera](/components/camera/) framework.
+
+It works with webcams of the USB Video Class (UVC) that send MJPEG, which most webcams do. The camera does the
+JPEG encoding, so the ESP only passes the frames on. It uses Espressif's `usb_host_uvc` driver on the
+[USB Host](/components/usb_host/) component, which is set up automatically.
+
+Requires the [ESP-IDF](/components/esp32/) framework and a [PSRAM](/components/psram/) configuration: the frame
+buffers hold whole JPEG frames.
+
+```yaml
+# Example configuration entry
+usb_uvc:
+  name: USB Camera
+```
+
+## Configuration Variables
+
+- **name** (*Optional*, string): The name of the camera.
+- **vid** (*Optional*, int): The USB vendor ID of the camera to use. Defaults to `0`, which takes the first
+  webcam that is plugged in.
+- **pid** (*Optional*, int): The USB product ID of the camera to use. Defaults to `0`, any product.
+- **resolution** (*Optional*, string): The resolution, written as `WIDTHxHEIGHT`, for example `640x480`. Must
+  be an MJPEG resolution the camera supports. Defaults to `640x480`. The resolutions a camera supports are
+  logged at the `DEBUG` level when it is plugged in.
+- **framerate** (*Optional*, framerate): The frame rate to ask the camera for, a whole number between `1fps` and
+  `60fps`. Defaults to `15fps`. A webcam can send fewer frames than
+  asked, for example in poor light.
+- **idle_framerate** (*Optional*, framerate): The rate at which a picture is taken for Home Assistant when no
+  client is streaming or asking for one, between `0fps` and `1fps`. Defaults to `0.1fps`. Set to `0fps` to take
+  no pictures while idle.
+- **frame_buffer_count** (*Optional*, int): The number of frame buffers in PSRAM, from `2` to `4`. Defaults to
+  `3`. Each buffer is as large as the largest frame the camera reports for the resolution.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+> [!NOTE]
+> A webcam keeps streaming over USB once it is set up, also when nobody is watching, so it uses some CPU time
+> all the time.
+
+## Example
+
+```yaml
+usb_host:
+  enable_hubs: true
+
+usb_uvc:
+  name: Front Door
+  vid: 0x046D
+  pid: 0x0990
+  framerate: 10fps
+```
+
+## See Also
+
+- [Camera](/components/camera/)
+- [USB Host](/components/usb_host/)
+- [MIPI-CSI Camera](/components/mipi_csi/)
+- <APIRef text="usb_uvc.h" path="usb_uvc/usb_uvc.h" />
