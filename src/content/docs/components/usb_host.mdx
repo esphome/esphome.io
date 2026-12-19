@@ -48,14 +48,15 @@ usb_host:
   stop: set the [logger](/components/logger/)'s `hardware_uart` to `UART0`, or its `baud_rate` to `0`, and flash over
   the air or in download mode. Cannot be used with `full_speed_only`, unless `dual_port` is set too. Defaults to
   `false`.
-- **dual_port** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.5.1 or later. Run the USB host on both USB controllers
+- **dual_port** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 6.0 or later. Run the USB host on both USB controllers
   at once: the high-speed one, and the full-speed one on GPIO26 and GPIO27 (or GPIO24 and GPIO25 with `jtag_port`).
   Each controller has its own host channels (16 and 8), so devices on the full-speed port take no channels from the
   high-speed port, and full-speed devices there need no hub with split transactions. Both ports share one USB host, so
   every device driver sees the devices on both. `full_speed_only` still applies to the high-speed port. With two ports
   ESP-IDF uses its default FIFO split on both, and a FIFO size requested by a component (for example
   [USB Audio](/components/usb_audio/)) is not applied; a warning says so at build time. The full-speed port needs 5 V on
-  its connector, which not every board supplies. Defaults to `false`.
+  its connector, which not every board supplies; see [Wiring the Full-Speed Port](#wiring-the-full-speed-port).
+  Defaults to `false`.
 - **devices** (*Optional*, list): A list of devices to configure.
 
 ## Device configuration options
@@ -96,6 +97,20 @@ it is disconnected or the ESP32 is reset.
 
 If a device is plugged in that does not match any configured device, the device will be disconnected and
 a log entry will appear at the DEBUG level.
+
+## Wiring the Full-Speed Port
+
+Without `jtag_port`, the full-speed controller of the ESP32-P4 uses GPIO26 (D−) and GPIO27 (D+). Many boards have no
+USB socket on these pins. A USB-A socket can be wired to them directly, with no other parts:
+
+| USB-A pin | Signal | ESP32-P4 |
+| --------- | ------ | -------- |
+| 1         | VBUS   | 5V       |
+| 2         | D−     | GPIO26   |
+| 3         | D+     | GPIO27   |
+| 4         | GND    | GND      |
+
+The socket needs 5 V on VBUS: a hub, even one with its own power supply, does not attach without it.
 
 ## See Also
 
