@@ -68,7 +68,8 @@ ota:
   See [Delta Updates on ESP32](#delta-updates-on-esp32). Defaults to `false`.
 - **delta_base** (*Optional*, string): Only used with **allow_delta**. The file where `esphome upload` keeps the
   image it installed last, to make the next patch from. Relative to the configuration folder. Defaults to
-  `last-installed.ota.bin` in the device's build folder.
+  `<config file>.last-installed.ota.bin` in the `storage` folder beside the device's build folder (`.esphome/storage`,
+  or `/data/storage` in the Home Assistant add-on), so a clean build does not remove it.
 
 > [!IMPORTANT]
 > Prefer **encryption** over **password**; it keeps the firmware image confidential in transit, not just authenticated. If you use a password, always use a strong, unique one. See the [Security Best Practices](/guides/security_best_practices/#ota-encryption) guide for more information.
@@ -470,11 +471,12 @@ ota:
 
 The option has to be in the firmware the device runs, so the first install with it sends the full image. From then
 on, every `esphome upload` or `esphome run` over the network keeps the image it installed in **delta_base**, and the
-next upload sends a patch made from it. The Device Builder and the Home Assistant add-on run the same commands, so
-their installs use patches too.
+next upload sends a patch made from it.
 
-The upload makes the patch, checks that it rebuilds the new image, and sends it. Making a patch needs the `detools`
-Python package (`pip install detools`); without it, the full image is sent.
+The upload makes the patch, checks that it rebuilds the new image, and sends it. Making a patch needs the optional
+`detools` Python package (`pip install detools`), which ESPHome does not install: it is published only as source and
+needs a C compiler. Without it, the full image is sent. The Device Builder and the Home Assistant add-on run the same
+commands, so their installs send patches only where `detools` has been added.
 
 The device compares the patch with the SHA-256 of its running firmware before it writes anything. A patch made from
 other firmware is refused, and a patch that fails to apply leaves the running firmware and the boot partition as they
