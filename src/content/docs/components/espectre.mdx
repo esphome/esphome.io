@@ -62,14 +62,30 @@ movement. It cannot tell whether a person who stays still is in the room.
   together two CSI packets can arrive and both reach the detector. `half_slot` needs at least half a time slot
   between them. `distinct` only needs different timestamps. Applies to every traffic source. See
   [Reading the Diagnostics](#reading-the-diagnostics) for when to use `distinct`.
-- **motion_on_hits** (*Optional*, int): How many detector evaluations in a row must be above the threshold to
-  report motion. Range 1 to 255. Defaults to `4`, about 1 second at the default `evaluation_interval`. Raise it if
-  short bursts trigger motion. Lower it if motion is reported too late.
-- **motion_off_hits** (*Optional*, int): How many detector evaluations in a row must be below the threshold to
-  clear motion. Range 1 to 255. Defaults to `3`.
+- **motion_on_hits** (*Optional*, int): How many consecutive evaluations must have a movement score above the
+  threshold to report motion. Range 1 to 255. Defaults to `4` (about 1 second at the default `evaluation_interval`).
+  Raise it to ignore brief movements. Lower it to detect motion sooner.
+- **motion_off_hits** (*Optional*, int): How many consecutive evaluations must have a movement score at or below
+  the threshold to clear motion. Range 1 to 255. Defaults to `3` (about 750 ms at the default `evaluation_interval`).
+  Raise it to keep motion active during short pauses. Lower it to clear motion sooner.
 
 You can also change `motion_on_hits` and `motion_off_hits` at runtime with the [numbers](#numbers), and
 `traffic_generator_target_mac` with the [text](#text).
+
+### Adjusting Motion Timing
+
+Suppose you use the motion sensor to control a kitchen light. You want the light to stay off when someone walks
+through the kitchen, but stay on when you pause to read a recipe.
+
+```yaml
+espectre:
+  motion_on_hits: 24
+  motion_off_hits: 40
+```
+
+At the default `evaluation_interval` of `250ms`, the movement score must stay above the threshold for about
+6 seconds before the sensor reports motion. To clear motion, the score must stay at or below the threshold
+for about 10 seconds. If the score rises above the threshold during that pause, the count starts over.
 
 ### Traffic Sources
 
