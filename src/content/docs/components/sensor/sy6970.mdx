@@ -9,7 +9,12 @@ The SY6970 is a highly integrated battery charger and system power path manageme
 lithium-ion and lithium-polymer batteries. It features a wide input voltage range, programmable charge
 current and voltage, and comprehensive safety features.
 
-This component is found in the LilyGo T-Display S3 Pro.
+The TI BQ25896 uses the same register layout and works with this component. Its I²C address is `0x6B`, so set
+`address: 0x6B` for it. The BQ25896 reports some input sources with different codes, so the `bus_status`
+text sensor can name the wrong source on it.
+
+This component is found in the LilyGo T-Display S3 Pro and T4-S3 (SY6970), and the LilyGo T5 E-Paper S3 Pro
+(BQ25896).
 
 The [I²C Bus](/components/i2c) is required in your configuration for this sensor to work.
 
@@ -42,19 +47,19 @@ sy6970:
 
 ## Configuration variables
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID used for code generation.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 - **address** (*Optional*, int): The I²C address of the device. Defaults to `0x6A`.
 - **enable_status_led** (*Optional*, boolean): Enable or disable the status LED on the IC. Defaults to `true`.
 - **input_current_limit** (*Optional*, int): Input current in milliamps. Accepts values between 100 and 3200. Defaults to `500`.
 - **charge_voltage** (*Optional*, int): Charge voltage in millivolts. Accepts values between 3840 and 4608. Defaults to `4208`.
-- **charge_current**  (*Optional*, int): Charge current in milliamps. Accepts values between 0 and 5056. Defaults to `2048`.
-- **precharge_current**  (*Optional*, int): Pre-charge current in milliamps. Accepts values between 64 and 1024. Defaults to `128`.
+- **charge_current** (*Optional*, int): Charge current in milliamps. Accepts values between 0 and 5056. Defaults to `2048`.
+- **precharge_current** (*Optional*, int): Pre-charge current in milliamps. Accepts values between 64 and 1024. Defaults to `128`.
 - **charge_enabled** (*Optional*, boolean): Enable or disable charging. Defaults to `true`.
 - **enable_adc** (*Optional*, boolean): Enable or disable the ADC. Defaults to `true`.
 - **i2c_watchdog_timeout** (*Optional*, enum): The timeout of the IC's I²C watchdog. One of `DISABLED`, `40S`,
   `80S` or `160S`. Defaults to `40S`. See [Watchdog](#watchdog).
 - All other options from [I²C Device](/components/i2c).
-- **update_interval** (*Optional*, [Time](/guides/configuration-types#time)): The interval to check the sensor. Defaults to `5s`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor. Defaults to `5s`.
 
 ## Watchdog
 
@@ -114,8 +119,9 @@ sensor:
 
 ## Sensor Configuration variables
 
-- **sy6970_id** (*Optional*, [ID](/guides/configuration-types#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
-- **vbus_voltage** (*Optional*): The voltage on the VBUS (USB) input in volts.
+- **sy6970_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
+- **vbus_voltage** (*Optional*): The voltage on the VBUS (USB) input in volts. It reads `0` when no input is
+  attached.
   - All options from [Sensor](/components/sensor).
 - **battery_voltage** (*Optional*): The battery voltage in volts.
   - All options from [Sensor](/components/sensor).
@@ -146,7 +152,7 @@ binary_sensor:
 
 ## Binary Sensor Configuration variables
 
-- **sy6970_id** (*Optional*, [ID](/guides/configuration-types#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
+- **sy6970_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
 - **vbus_connected** (*Optional*): Indicates whether VBUS (USB power) is connected.
   - All options from [Binary Sensor](/components/binary_sensor).
 - **charging** (*Optional*): Indicates whether the battery is currently charging.
@@ -174,7 +180,7 @@ text_sensor:
 
 ## Text Sensor Configuration variables
 
-- **sy6970_id** (*Optional*, [ID](/guides/configuration-types#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
+- **sy6970_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the SY6970 component. Defaults to the only SY6970 component in your configuration.
 - **bus_status** (*Optional*): The type of power source connected. Possible values are:
   - `No Input` - No power source connected
   - `USB SDP` - USB Standard Downstream Port

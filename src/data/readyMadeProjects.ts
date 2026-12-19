@@ -29,6 +29,8 @@ export interface Device {
   imageAlt: string;
   /** Overrides the project type's `manifestRoot` for this device. */
   manifestRoot?: string;
+  /** Firmware page for this device. */
+  installUrl?: string;
   /**
    * Overrides the project type's `advanced.githubUrl` when this device's YAML
    * lives in a repository of its own.
@@ -51,10 +53,6 @@ export interface Device {
    * `installPlacement: "device"`.
    */
   manifest?: string;
-  /** Manual instructions shown in place of an install button. Inline HTML is allowed. */
-  steps?: string[];
-  /** Prompt above `steps`. */
-  stepsPrompt?: string;
 }
 
 export interface ProjectType {
@@ -82,7 +80,7 @@ export interface ProjectType {
 export const DASHBOARD_ADOPT_URL =
   "https://my.home-assistant.io/redirect/supervisor_addon/?addon=5c53de3b_esphome&repository_url=https%3A%2F%2Fgithub.com%2Fesphome%2Fhome-assistant-addon";
 
-const HOME_ASSISTANT_VOICE_MANIFEST_ROOT = "https://firmware.esphome.io/home-assistant-voice-pe";
+const HOME_ASSISTANT_VOICE_INSTALL_URL = "https://firmware.nabucasa.com/install/voice-pe/";
 
 export const PROJECT_TYPES: ProjectType[] = [
   {
@@ -134,7 +132,7 @@ export const PROJECT_TYPES: ProjectType[] = [
         id: "home-assistant-voice",
         image: "/projects/voice-assistant/home-assistant-voice.png",
         imageAlt: "Home Assistant Voice: Preview Edition",
-        manifestRoot: HOME_ASSISTANT_VOICE_MANIFEST_ROOT,
+        installUrl: HOME_ASSISTANT_VOICE_INSTALL_URL,
         githubUrl: "https://github.com/esphome/home-assistant-voice-pe",
         title: "Home Assistant Voice: Preview Edition",
         body: [
@@ -167,6 +165,17 @@ export const PROJECT_TYPES: ProjectType[] = [
             url: "https://www.amazon.com/ESP-WROOM-32-Development-Microcontroller-Integrated-Compatible/dp/B08D5ZD528/?&_encoding=UTF8&tag=homeassista0e-20&linkCode=ur2&linkId=f9087b654cd5735f0761ae5db99e1e1a&camp=1789&creative=9325",
           },
         ],
+      },
+      {
+        id: "home-assistant-connect-aux-2",
+        image: "/projects/media-player/connect-aux-2.png",
+        imageAlt: "Home Assistant Connect AUX-2",
+        installUrl: "https://firmware.nabucasa.com/install/aux-2/",
+        githubUrl: "https://github.com/NabuCasa/aux-2",
+        title: "Home Assistant Connect AUX-2",
+        body: ["Connect Bluetooth devices to Home Assistant over Ethernet or Wi-Fi."],
+        linksLabel: "Learn more &amp; buy",
+        links: [{ label: "Home Assistant", url: "https://www.home-assistant.io/connect/aux-2/" }],
       },
       {
         id: "olimex-esp32-poe-iso",
@@ -269,14 +278,13 @@ export const PROJECT_TYPES: ProjectType[] = [
     description:
       'Create a multi-speaker music listening experience powered by <a href="https://www.sendspin-audio.com" target="_blank" rel="noopener noreferrer">Sendspin</a>.',
     devicePrompt: "Pick the device you want to turn into a media player:",
-    manifestRoot: "https://firmware.esphome.io/media-player",
     advanced: { githubUrl: "https://github.com/esphome/media-players" },
     devices: [
       {
         id: "home-assistant-voice",
         image: "/projects/voice-assistant/home-assistant-voice.png",
         imageAlt: "Home Assistant Voice: Preview Edition",
-        manifestRoot: HOME_ASSISTANT_VOICE_MANIFEST_ROOT,
+        installUrl: HOME_ASSISTANT_VOICE_INSTALL_URL,
         githubUrl: "https://github.com/esphome/home-assistant-voice-pe",
         title: "Home Assistant Voice: Preview Edition",
         body: [
@@ -284,6 +292,19 @@ export const PROJECT_TYPES: ProjectType[] = [
         ],
         linksLabel: "Learn more &amp; buy",
         links: [{ label: "Home Assistant", url: "https://www.home-assistant.io/voice-pe/" }],
+      },
+      {
+        id: "home-assistant-connect-aux-2",
+        image: "/projects/media-player/connect-aux-2.png",
+        imageAlt: "Home Assistant Connect AUX-2",
+        installUrl: "https://firmware.nabucasa.com/install/aux-2/",
+        githubUrl: "https://github.com/NabuCasa/aux-2",
+        title: "Home Assistant Connect AUX-2",
+        body: [
+          "Play music with Sendspin through powered speakers or a receiver. AUX-2 supports both analog and digital audio output.",
+        ],
+        linksLabel: "Learn more &amp; buy",
+        links: [{ label: "Home Assistant", url: "https://www.home-assistant.io/connect/aux-2/" }],
       },
     ],
   },
@@ -381,13 +402,8 @@ export const PROJECT_TYPES: ProjectType[] = [
         id: "raspberry",
         image: "/projects/empty/pico-w.png",
         imageAlt: "Raspberry Pi Pico W",
-        stepsPrompt: "Installation instructions:",
-        steps: [
-          "Disconnect your Raspberry Pi Pico from your computer",
-          "Hold the BOOTSEL button and connect the Pico to your computer. The Pico will show up as a USB drive named RPI-RP2",
-          'Download <a href="https://firmware.esphome.io/esphome-web/pico-w/esphome-web-rp2040.uf2">ESPHome for Pico</a>',
-          "Drag the downloaded file to the RPI-RP2 USB drive. The installation is complete when the drive disappears",
-          'Connect your Pico to the Wi-Fi network. Once connected, it will automatically show up on your ESPHome dashboard.<br /><button type="button" id="improv-wifi-btn">Configure Wi-Fi</button>',
+        body: [
+          'Open <a href="https://web.esphome.io/?pico">ESPHome Web</a> and follow the instructions to install ESPHome on your Raspberry Pi Pico W and connect it to Wi-Fi.',
         ],
       },
     ],
