@@ -43,6 +43,34 @@ microphone:
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The id to use for this component.
 
+## Choosing the Device
+
+By default the speaker and the microphone each use the first device that offers a matching stream. With several audio
+devices connected, for example a headset and a webcam that has a microphone, which one is used then depends on the
+order in which they start. To choose, set `vid` and `pid` on the speaker or microphone. A device with another ID is
+skipped, and the platform keeps waiting for the one it is configured for. A `vid` or `pid` of `0` (the default)
+matches any value, so `vid` alone selects every product of a vendor.
+
+The speaker and the microphone are chosen separately, so they can be on different devices. This example plays on a
+USB headset and records from the microphone of a USB webcam:
+
+```yaml
+speaker:
+  - platform: usb_audio
+    id: usb_speaker
+    vid: 0x03F0
+    pid: 0x03CC
+
+microphone:
+  - platform: usb_audio
+    id: usb_mic
+    vid: 0x046D
+    pid: 0x0990
+```
+
+To find the IDs, plug the device into a computer and list it (for example with `lsusb` on Linux). The log also shows
+the ID of each device that is skipped, at `DEBUG` level.
+
 ## Stream format
 
 The speaker and microphone each stream in one fixed format, set by their `sample_rate`, `bits_per_sample` and
