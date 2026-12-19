@@ -31,7 +31,8 @@ usb_uvc:
   be an MJPEG resolution the camera supports. Defaults to `640x480`. The resolutions a camera supports are
   logged at the `DEBUG` level when it is plugged in.
 - **framerate** (*Optional*, framerate): The frame rate to ask the camera for, a whole number between `1fps` and
-  `60fps`. Defaults to `15fps`. Many webcams lower the rate by themselves in poor light.
+  `60fps`. Defaults to `15fps`. A webcam can send fewer frames than
+  asked, for example in poor light.
 - **idle_framerate** (*Optional*, framerate): The rate at which a picture is taken for Home Assistant when no
   client is streaming or asking for one, between `0fps` and `1fps`. Defaults to `0.1fps`. Set to `0fps` to take
   no pictures while idle.
@@ -42,8 +43,7 @@ usb_uvc:
 
 > [!NOTE]
 > A webcam keeps streaming over USB once it is set up, also when nobody is watching, so it uses some CPU time
-> all the time. Plug it in directly or behind a high-speed hub on a high-speed port: a full-speed device behind a
-> high-speed hub needs [`full_speed_only`](/components/usb_host/#configuration-variables) on the ESP32-P4.
+> all the time.
 
 ## Example
 
@@ -55,7 +55,6 @@ usb_uvc:
   name: Front Door
   vid: 0x046D
   pid: 0x0990
-  resolution: 800x600
   framerate: 10fps
 ```
 
