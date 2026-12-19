@@ -1,5 +1,7 @@
 ---
-import { siteBanner } from "../siteBanner";
+import { getSiteBanner } from "../siteBanner";
+
+const siteBanner = await getSiteBanner();
 ---
 
 {siteBanner && (
@@ -9,11 +11,14 @@ import { siteBanner } from "../siteBanner";
         <path d="M12 2.5c.7 0 1.3.4 1.7 1l8.6 15c.8 1.3-.2 3-1.7 3H3.4c-1.5 0-2.5-1.7-1.7-3l8.6-15c.4-.6 1-1 1.7-1Zm0 6a1 1 0 0 0-1 1v4.5a1 1 0 1 0 2 0V9.5a1 1 0 0 0-1-1Zm0 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
       </svg>
       <span class="site-banner__message">
-        <strong>{siteBanner.title}:</strong>
+        <strong>
+          {siteBanner.title}
+          {siteBanner.text && ":"}
+        </strong>
         {siteBanner.text && ` ${siteBanner.text}`}
       </span>
       <span class="site-banner__cta">
-        {siteBanner.linkText}
+        More info
         <svg
           aria-hidden="true"
           width="14"
@@ -38,7 +43,18 @@ import { siteBanner } from "../siteBanner";
     // On narrow screens the message wraps, so the banner's height depends on its text. Keep
     // --esphome-banner-height in step with it so the header and page content sit below it.
     const banner = document.querySelector(".site-banner");
-    if (!banner || !("ResizeObserver" in window)) return;
+    if (!banner) return;
+    const link = banner.querySelector("a");
+
+    // Count banner clicks in Plausible, with the page the banner links to,
+    // so we can see how much each banner is used.
+    link.addEventListener("click", () => {
+      if (typeof window.plausible === "function") {
+        window.plausible("Site Banner", { props: { link: link.getAttribute("href") } });
+      }
+    });
+
+    if (!("ResizeObserver" in window)) return;
     new ResizeObserver(() => {
       document.documentElement.style.setProperty(
         "--esphome-banner-height",
