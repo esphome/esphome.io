@@ -44,10 +44,14 @@ spi_peripheral:
   to `4`.
 - **host** (*Optional*): The hardware SPI host to use, `SPI2_HOST` or `SPI3_HOST`. `SPI3_HOST` is available only on
   ESP32, ESP32-S2, ESP32-S3, ESP32-S31, ESP32-H4 and ESP32-P4. Defaults to `SPI2_HOST`.
+- **clk_glitch_filter** (*Optional*, boolean): Ignore very short pulses on the clock line, shorter than about
+  25 to 50 ns depending on the variant. Leave it off for fast controllers, because their own clock pulses can be that
+  short: at 20 MHz, a clock pulse is about 25 ns long. Not available on the original ESP32. See
+  [Controller Receives Wrong Data](#controller-receives-wrong-data). Defaults to `false`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
-For each pin, set only the pin number; the pins cannot be inverted. On `mosi_pin` and `miso_pin`, a `mode` without
-output is rejected.
+For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted.
+On `mosi_pin` and `miso_pin`, a `mode` without output is rejected.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -100,14 +104,38 @@ there, so `transaction_size` is at most `63` on that chip.
 The original ESP32 (not variants such as the ESP32-S2, ESP32-S3 or ESP32-C3) has extra limits. The speed and transfer
 results below come from tests on an original ESP32 and an ESP32-S3; other variants were not tested.
 
-- **Clock speed**: Keep the clock of the controller at or below 10 MHz. In testing, 10 MHz worked without losses, but
-  about a third of the transfers failed at 20 MHz. An ESP32-S3 worked at 20 MHz.
+- **Clock speed**: Keep the clock of the controller at or below 10 MHz. In testing, 10 MHz worked without errors,
+  but about a third of the replies from the ESP32 were wrong at 20 MHz. An ESP32-S3 worked at 20 MHz.
 - **Back-to-back transfers**: A handshake line or a gap between transfers is required. Loading the next transaction
-  takes much longer than on an ESP32-S3. Without a handshake line or a gap, most transfers were lost in testing, even at
-  1 MHz. With a handshake line, there were no losses up to 10 MHz.
+  takes much longer than on an ESP32-S3. Without a handshake line or a gap, most replies were wrong in testing, even at
+  1 MHz. With a handshake line, there were no errors up to 10 MHz.
 - **Memory**: Each queued transaction uses the full 64-byte hardware buffer, whatever the `transaction_size` is. The bus
   uses 2 × 64 × `queue_depth` bytes of RAM, which is 512 bytes with the default `queue_depth`. Other variants use
   2 × `transaction_size` × `queue_depth` bytes.
+
+## Troubleshooting
+
+### Controller Receives Wrong Data
+
+The controller may receive wrong bytes from the ESP32, while the bytes that the ESP32 receives are correct. One possible
+cause is electrical noise: when the MISO line changes, it can cause short spikes on the clock line. The hardware counts
+these spikes as extra clock edges. In the `post` hook, `bits` is then higher than expected, for example above 8 for a
+1-byte transfer.
+
+To fix this, reduce the drive strength of `miso_pin`:
+
+```yaml
+spi_peripheral:
+  mosi_pin: GPIOXX
+  miso_pin:
+    number: GPIOXX
+    drive_strength: 5mA
+  clk_pin: GPIOXX
+  cs_pin: GPIOXX
+```
+
+You can also enable `clk_glitch_filter`, except on the original ESP32. In a test on an ESP32-S3, each of these changes
+alone removed all extra clock edges.
 
 ## For Component Developers
 
@@ -134,15 +162,16 @@ The bus also provides these methods:
   not queued yet. See [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
   loaded and ready, so it can set a handshake line. `post` runs when a transaction ends, so it can clear the line. Set
-  the hooks before the `setup()` of the bus runs. The interrupt also runs while flash is busy, so the functions must be
-  in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks without
-  attaching a device.
+  the hooks in the `setup()` of the device at the latest. The interrupt also runs while flash is busy, so the functions
+  must be in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks
+  without attaching a device.
 - `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
-  device can answer in the next transaction, and returns that transaction's slot number. The hardware reads the bytes
-  of a transaction when it loads it, so the bytes of the transaction already loaded cannot be changed.
+  device can answer in the next transaction, and returns that transaction's slot number. Data already staged for that
+  transaction is dropped. The hardware reads the bytes of a transaction when it loads it, so the bytes of the
+  transaction already loaded cannot be changed.
 - `restart_tx(data, len)`: From the main loop, while chip select is inactive. Drops the queued transactions and queues
   them again with `data` in slot `0`, which is loaded first. Use it to send the first byte of a reply when the
-  controller is idle. A transfer in progress would be cut short.
+  controller is idle. A transfer in progress would be cut short. It does nothing until the bus has started.
 - `is_selected()`: Whether the controller holds chip select active.
 
 The bus starts handling transactions only after every component has run `setup()`, so the hooks and
