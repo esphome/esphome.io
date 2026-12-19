@@ -27,13 +27,15 @@ spi_peripheral:
 
 ## Configuration Variables
 
-- **mosi_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin that receives data from the controller.
-  It must be able to work as an output, even though it is used as an input here, because ESP-IDF also connects an
-  output signal to it. On the original ESP32, GPIO34 to GPIO39 cannot be used.
-- **miso_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The pin that sends data to the controller. It
-  must be able to work as an output.
-- **clk_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The clock input, driven by the controller.
-- **cs_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The chip select input, driven by the controller.
+- **mosi_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin that receives data from
+  the controller. It must be able to work as an output, even though it is used as an input here, because ESP-IDF also
+  connects an output signal to it. On the original ESP32, GPIO34 to GPIO39 cannot be used.
+- **miso_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin that sends data to the
+  controller. It must be able to work as an output.
+- **clk_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The clock input, driven by the
+  controller.
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The chip select input, driven by the
+  controller.
 - **spi_mode** (*Optional*): The SPI mode, one of `MODE0`, `MODE1`, `MODE2` or `MODE3` (or `0` to `3`). It must match
   the mode of the controller. See [SPI modes](/components/spi/#spi-modes). Defaults to `MODE0`.
 - **transaction_size** (*Optional*, int): The maximum number of bytes in one transaction, from `1` to `64`. One
@@ -44,7 +46,7 @@ spi_peripheral:
   ESP32, ESP32-S2, ESP32-S3, ESP32-S31, ESP32-H4 and ESP32-P4. Defaults to `SPI2_HOST`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
-None of the pins can be inverted.
+For each pin, set only the pin number. Setting `mode` is not supported, and the pins cannot be inverted.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -57,9 +59,11 @@ transactions are already queued. If the device prepares no data, the controller 
 
 ### Time Between Transfers
 
-After each transaction, the ESP32 needs time to load the next one, up to about 25 µs on an ESP32-S3. The controller
-can lose data if it starts the next transfer too early. In a test at 20 MHz with no gap between transfers, about 1 in
-400 transfers was lost. This was measured on an ESP32-S3; other variants may differ.
+After each transaction, the ESP32 needs time to load the next one, typically up to about 25 µs on an ESP32-S3. The wait
+can be longer, up to about 1 ms in testing, if the controller sends more transfers in a row than `queue_depth`.
+
+The controller can lose data if it starts the next transfer too early. In a test at 20 MHz with no gap between
+transfers, about 1 in 400 transfers was lost. This was measured on an ESP32-S3; other variants may differ.
 
 To prevent this, do one of the following:
 
@@ -76,7 +80,7 @@ Transaction queue ran empty (N times); transfers in the gap are lost
 ```
 
 This can happen when a flash write pauses the task that handles the bus. Transfers sent during this time are lost. A
-larger `queue_depth` or a handshake line can help.
+larger `queue_depth` or a handshake line can help. A larger `queue_depth` also delays replies by more transactions.
 
 ### Transaction Size Limit
 
@@ -93,7 +97,8 @@ void on_bytes_received(const uint8_t *data, size_t len, uint32_t bits) override;
 ```
 
 The bus calls it after each transaction that contains data. It runs on the FreeRTOS task of the bus, not in the main
-loop. Do not use entities in this method. Use `defer()` to move work to the main loop.
+loop. Do not use entities in this method. To move work to the main loop, derive the device class
+from `Component` as well and call `this->defer()`.
 
 `len` is the number of bytes in `data`. `bits` is the number of clock edges counted while chip select was active:
 
