@@ -315,6 +315,41 @@ with the current time representation of that format option.
 | `%X`          | **Time** representation                                                                                                                                                            | 16:31:42                 |
 | `%%`          | A literal `%` character                                                                                                                                                            | %                        |
 
+### C Library Time Functions
+
+`ESPTime` (`.now()`, `.utcnow()` and the fields above) is the recommended way to work with time in lambdas. For code
+that already uses the C library, `::localtime()`, `::localtime_r()` and `::mktime()` on microcontrollers are wrappers
+around the same time zone code, so they follow the `timezone:` configured on a time component. Without `timezone:` they
+follow the time zone of the computer that built the firmware, and with an empty `timezone:` they work in UTC. On nRF52,
+which has no time zone support, they always work in UTC. For example, local midnight with `ESPTime`:
+
+```cpp
+auto midnight = id(sntp_time).now();
+midnight.hour = 0;
+midnight.minute = 0;
+midnight.second = 0;
+midnight.recalc_timestamp_local();  // midnight.timestamp is local midnight as a UTC timestamp
+```
+
+and the same with the C library functions:
+
+```cpp
+time_t now = id(sntp_time).utcnow().timestamp;
+struct tm t;
+::localtime_r(&now, &t);
+t.tm_hour = 0;
+t.tm_min = 0;
+t.tm_sec = 0;
+t.tm_isdst = -1;                 // let mktime() pick the offset for midnight
+time_t midnight = ::mktime(&t);  // local midnight as a UTC timestamp
+```
+
+On microcontrollers ESPHome does not use the `TZ` environment variable, so `setenv("TZ", ...)` and `tzset()` have
+no effect on these functions, and `%Z` and `%z` in `::strftime()` do not show the configured zone (the
+`.strftime()` of `ESPTime` does show it). On the
+[host platform](/components/host/) these functions are the system's own, and ESPHome sets `TZ` from `timezone:` for
+them.
+
 ## See Also
 
 - <APIRef text="real_time_clock.h" path="time/real_time_clock.h" />
