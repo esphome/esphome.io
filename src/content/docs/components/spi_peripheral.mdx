@@ -51,7 +51,8 @@ spi_peripheral:
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
 For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted.
-On `mosi_pin` and `miso_pin`, a `mode` without output is rejected.
+On `mosi_pin` and `miso_pin`, a `mode` without output is rejected. On `clk_pin` and `cs_pin`, a `mode` with output is
+rejected, because the controller drives these pins.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -111,7 +112,8 @@ results below come from tests on an original ESP32 and an ESP32-S3; other varian
   1 MHz. With a handshake line, there were no errors up to 10 MHz.
 - **Memory**: Each queued transaction uses the full 64-byte hardware buffer, whatever the `transaction_size` is. The bus
   uses 2 × 64 × `queue_depth` bytes of RAM, which is 512 bytes with the default `queue_depth`. Other variants use
-  2 × `transaction_size` × `queue_depth` bytes.
+  2 × slot size × `queue_depth` bytes, which is 32 bytes with the default settings. The slot size is the next multiple
+  of 4 above `transaction_size`, at most 64: for example, 4 for a `transaction_size` of `1`, and 8 for `4`.
 
 ## Troubleshooting
 
@@ -152,7 +154,8 @@ from `Component` as well and call `this->defer()`.
 
 `len` is the number of bytes in `data`. `bits` is the number of clock edges counted while chip select was active:
 
-- If `bits` is not a multiple of 8, the last byte is incomplete.
+- If `bits` is not a multiple of 8, the last byte is incomplete. With a `transaction_size` of `64`, a transfer that is
+  one bit short is reported as complete. Smaller sizes report it correctly.
 - If `bits` is more than `transaction_size * 8`, the rest of the transfer was lost. On the original ESP32, `bits` stops
   at 512 (64 bytes), and the rest of a longer transfer arrives as the next transaction.
 
@@ -171,7 +174,9 @@ The bus also provides these methods:
   transaction already loaded cannot be changed.
 - `restart_tx(data, len)`: From the main loop, while chip select is inactive. Drops the queued transactions and queues
   them again with `data` in slot `0`, which is loaded first. Use it to send the first byte of a reply when the
-  controller is idle. A transfer in progress would be cut short. It does nothing until the bus has started.
+  controller is idle. If a transfer has started since the call, the restart waits until that transfer ends. A transfer
+  that starts during the restart itself is cut short, so the controller must be waiting, for example for a handshake.
+  It does nothing until the bus has started.
 - `is_selected()`: Whether the controller holds chip select active.
 
 The bus starts handling transactions only after every component has run `setup()`, so the hooks and
