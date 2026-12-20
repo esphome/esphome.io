@@ -47,7 +47,27 @@ climate:
   [BLE Client](/components/ble_client/) used for the communication.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   device for state updates. Defaults to `10s`.
+- **adaptive_setpoints** (*Optional*, boolean) makes ESPHome follow the controller's rules for
+  linked or independent heating and cooling targets. Defaults to `false`. Requires an
+  **update_interval** shorter than 45 seconds.
 - All other options from [Climate](/components/climate/#config-climate).
+
+## Adaptive temperature control
+
+Set `adaptive_setpoints: true` under the climate entry for each compatible controller.
+Home Assistant can then change one temperature in Heat or Cool. Heat/Cool keeps its range.
+If the targets are linked, moving one end moves the other to preserve the reported difference
+of zero or one degree. For example, setting heating to 21 °C on a controller with a one-degree
+gap also sets cooling to 22 °C. With independent targets, changing one leaves the other untouched.
+
+After changing a controller setting in Madoka Assistant, disconnect the app and allow
+the ESP32 to reconnect. The next complete setpoint reply updates the behavior without a
+firmware change. The component never changes the controller's temperature profile.
+
+Use whole degrees within the limits reported by your controller. The component blocks
+temperature changes if the profile is unknown, additional range restrictions are active,
+or the last valid reading is more than 45 seconds old. A fresh, supported reply enables
+temperature changes again. Leave the option off to retain the original two-target behavior.
 
 ## Pairing
 
