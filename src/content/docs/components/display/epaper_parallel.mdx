@@ -161,6 +161,16 @@ display:
       it.filled_circle(it.get_width() / 2, it.get_height() / 2, 100, Color::BLACK);
 ```
 
+### Moving from the `t547` component
+
+Configurations written for the third-party `t547` component need these changes:
+
+- `t547` took a color as the amount of ink, so `Color::WHITE` was black. Here a color is what the panel shows, so
+  invert the colors of an existing palette.
+- Remove `greyscale: true`. Gray levels work without it.
+- `print`, `printf` and `strftime` blend the edges of anti-aliased glyphs into their background color, which defaults
+  to `COLOR_OFF`, that is black. On a white background pass the real background color, or the text gets dark fringes.
+
 ## Forcing a Full Update
 
 To make the next update a full one, call `request_full_update()` from a lambda:
