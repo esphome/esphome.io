@@ -95,8 +95,9 @@ example during a flash write or in a slow component:
 Receive queue full: N transactions dropped
 ```
 
-The transfers still complete and the hooks still run, but `on_bytes_received()` misses the dropped transactions.
-If the warning appears, increase `rx_queue_size`.
+The transfers still complete and the hooks still run, but the receive callback misses the dropped transactions. With
+`compiler_optimization: NONE`, the interrupt does not run during a flash write, see
+[For Component Developers](#for-component-developers). If the warning appears, increase `rx_queue_size`.
 
 ### Transaction Size Limit
 
@@ -189,12 +190,12 @@ The bus also provides these methods:
   [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
   loaded and ready, so it can set a handshake line. `post` runs when a transaction ends, so it can clear the line. Set
-  the hooks in the `setup()` of the device at the latest. The interrupt also runs while flash is busy, so the functions
-  must be in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks
-  without setting a receive callback. Fill each hook with a static `IRAM_ATTR` function, for example
+  the hooks in the `setup()` of the component at the latest. The interrupt also runs while flash is busy, except with
+  [`compiler_optimization: NONE`](/components/esp32/#advanced-configuration), where it waits, so the functions must be
+  in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks without
+  setting a receive callback. Fill each hook with a static `IRAM_ATTR` function, for example
   `{this, &MyDevice::post_hook}` with `static void IRAM_ATTR post_hook(void *self, const TransactionInfo &info)`. Do
-  not use `bind_method()`: its helper function is in flash, so it crashes when the interrupt runs during a flash
-  write.
+  not use `bind_method()`: its helper function is in flash, so it crashes when the interrupt runs during a flash write.
 - `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
   device can answer in the next transaction, and returns that transaction's slot number. Data staged with
   `stage_tx_bytes()` then waits for the transaction after it. The hardware reads the bytes of a transaction when it
