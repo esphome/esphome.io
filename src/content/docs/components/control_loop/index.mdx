@@ -96,8 +96,8 @@ Configuration variables:
   `1ms` and `2147483647ms` (about 24.8 days).
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval of the control steps. In
-  each step the loop computes and writes the output. Between `1ms` and `2147483647ms` (about 24.8 days); `never` is
-  not allowed. Defaults to `1s`.
+  each step the loop computes the output and writes it when it or the loop state changed. Between `1ms` and
+  `2147483647ms` (about 24.8 days); `never` is not allowed. Defaults to `1s`.
 
 `min_output` and `max_output` limit the output only while the loop controls. `initial_output` and `failure_output`
 are written as they are, so `failure_output: 100%` sets full output even with `max_output: 80%`.
@@ -112,14 +112,23 @@ A loop is always in one of three states:
   `failure_output` (or the last output with `hold`), and the component reports a warning, which a
   [Status LED](/components/status_led/) shows.
 
-The loop changes state in its control steps, so a change is noticed up to one `update_interval` late. From `FAULT` it
-returns to `AUTO` after two valid measurements in a row when the sensor reported `NaN`, and after one valid
-measurement when the sensor was only late.
+An invalid measurement puts the loop into `FAULT` as soon as it arrives; the next control step writes
+`failure_output` (or the held output). The timeout and the return to `AUTO` are checked in the control steps, so
+they come up to one `update_interval` late. From `FAULT` the loop returns to `AUTO` after two valid measurements in
+a row when the sensor reported `NaN`, and after one valid measurement when the sensor was only late. `FAULT` lasts
+at least one control step, so `failure_output` (or the held output) is written even if valid values follow the
+`NaN` quickly.
 
 When the loop takes over from `START` or `FAULT`, a method with memory (such as a PID loop with an integral term)
-continues from the output the actuator had, limited to `min_output` and `max_output`, without a further jump. The loop
-writes the output in every step, in every state.
-Do not set the same output elsewhere (for example with `output.set_level`): the next step overwrites it.
+continues from the output the actuator had, without a jump. The exception is an `initial_output` or `failure_output`
+outside `min_output` and `max_output`: the first automatic step moves the output to the nearest limit, and from there
+it continues without a further jump. A method without such memory starts from its current difference.
+
+The loop writes the output when its value or the state changes, not in every step. A write that the output does not
+carry out (for example one that a bus refuses) is not repeated until the value changes. For an output on a bus, such
+as Modbus, choose an `update_interval` longer than one write to the actuator takes.
+Do not set the same output elsewhere (for example with `output.set_level`): the loop replaces that value with its next
+change.
 
 ## Sensor Timeout
 
@@ -153,7 +162,8 @@ Set `failure_output` (or `initial_output`) to the safe value instead.
   the loop pushes the value away from the setpoint.
 - **The loop goes to `FAULT` now and then although the sensor works.** The sensor publishes less often than
   `sensor_timeout`. See [Sensor Timeout](#sensor-timeout).
-- **A value written to the output from elsewhere does not stay.** The loop writes its output in every step.
+- **A value written to the output from elsewhere does not stay.** The loop writes its output whenever its value
+  changes. Drive each output from one place only.
 - **Validation fails because two loops use the same output.** Each output can be driven by one loop only.
 
 The log shows each state change at `INFO` level (for example `State auto -> fault`) together with the sensor name and
