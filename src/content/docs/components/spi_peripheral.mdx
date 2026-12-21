@@ -63,7 +63,8 @@ You can configure more than one `spi_peripheral`, but each one must use a differ
 ### Delayed Replies
 
 Data that a device stages for the controller is sent `queue_depth` transactions later, because that many
-transactions are already queued. If the device stages no data, the controller receives zeros. A device that must
+transactions are already queued. Data staged before the bus starts, for example in the `setup()` of the device, is
+sent in the first transaction. If the device stages no data, the controller receives zeros. A device that must
 answer in the next transaction can set its reply from the `post` hook instead, see
 [For Component Developers](#for-component-developers).
 
@@ -160,9 +161,10 @@ has one device. The device implements this method:
 void on_bytes_received(const uint8_t *data, size_t len, uint32_t bits) override;
 ```
 
-The bus calls it after each transaction that contains data. It runs on the FreeRTOS task of the bus, not in the main
-loop. Do not use entities in this method. To move work to the main loop, derive the device class
-from `Component` as well and call `this->defer()`.
+The bus calls it after each transaction that contains data. `data` is valid only during the call, because the bus
+queues the transaction again as soon as the method returns. A device that hands work to the main loop must copy the
+bytes first. The method runs on the FreeRTOS task of the bus, not in the main loop. Do not use entities in this
+method. To move work to the main loop, derive the device class from `Component` as well and call `this->defer()`.
 
 `len` is the number of bytes in `data`. `bits` is the number of clock edges counted while chip select was active:
 
@@ -181,9 +183,10 @@ The bus also provides these methods:
   must be in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks
   without attaching a device.
 - `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
-  device can answer in the next transaction, and returns that transaction's slot number. Data already staged for that
-  transaction is dropped. The hardware reads the bytes of a transaction when it loads it, so the bytes of the
-  transaction already loaded cannot be changed.
+  device can answer in the next transaction, and returns that transaction's slot number. Data staged with
+  `stage_tx_bytes()` is not lost: it is sent in the next transaction queued without bytes from `set_next_tx_bytes()`.
+  The hardware reads the bytes of a transaction when it loads it, so the bytes of the transaction already loaded
+  cannot be changed.
 - `restart_tx(data, len)`: From the main loop, while chip select is inactive. Drops the queued transactions and queues
   them again with `data` in slot `0`, which is loaded first. Use it to send the first byte of a reply when the
   controller is idle. If a transfer has started since the call, the restart waits until that transfer ends. A transfer
