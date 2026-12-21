@@ -52,8 +52,9 @@ spi_peripheral:
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
 For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted.
-On `mosi_pin` and `miso_pin`, a `mode` without output is rejected. On `clk_pin` and `cs_pin`, a `mode` with output is
-rejected, because the controller drives these pins.
+On `mosi_pin` and `miso_pin`, a `mode` without output, or with `pullup`, `pulldown` or `open_drain`, is rejected,
+because ESP-IDF sets up these pins itself. On `clk_pin` and `cs_pin`, a `mode` with output is rejected, because the
+controller drives these pins.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -101,6 +102,18 @@ This component does not use DMA, so one transaction can hold at most 64 bytes. I
 than 64 bytes continues in the next transaction. A transfer of exactly 64 bytes would leave an empty transaction behind
 there, so `transaction_size` is at most `63` on that chip.
 
+### Memory Use
+
+The bus uses static RAM for its transaction buffers: 2 × slot size × `queue_depth` bytes for the queued transactions,
+plus 2 × `transaction_size` bytes for the data passed to `stage_tx_bytes()` and `restart_tx()`. The slot size is the
+next multiple of 4 above `transaction_size`, at most 64: for example, 4 for a `transaction_size` of `1`, and 8 for `4`.
+On the original ESP32, the slot size is always 64. With the default settings, the buffers use 34 bytes, or 514 bytes on
+the original ESP32.
+
+The bus itself uses about 210 bytes of static RAM, plus 40 bytes per queued transaction, which is about 370 bytes with
+the default `queue_depth`. Its task takes about 4.2 KB from the heap during setup. These figures were measured on an
+ESP32-S3.
+
 ### Original ESP32
 
 The original ESP32 (not variants such as the ESP32-S2, ESP32-S3 or ESP32-C3) has extra limits. The speed and transfer
@@ -111,10 +124,8 @@ results below come from tests on an original ESP32 and an ESP32-S3; other varian
 - **Back-to-back transfers**: A handshake line or a gap between transfers is required. Loading the next transaction
   takes much longer than on an ESP32-S3. Without a handshake line or a gap, most replies were wrong in testing, even at
   1 MHz. With a handshake line, there were no errors up to 10 MHz.
-- **Memory**: Each queued transaction uses the full 64-byte hardware buffer, whatever the `transaction_size` is. The bus
-  uses 2 × 64 × `queue_depth` bytes of RAM, which is 512 bytes with the default `queue_depth`. Other variants use
-  2 × slot size × `queue_depth` bytes, which is 32 bytes with the default settings. The slot size is the next multiple
-  of 4 above `transaction_size`, at most 64: for example, 4 for a `transaction_size` of `1`, and 8 for `4`.
+- **Memory**: Each queued transaction uses the full 64-byte hardware buffer, whatever the `transaction_size` is, so
+  the slots use 512 bytes with the default `queue_depth`. See [Memory Use](#memory-use).
 
 ## Troubleshooting
 
