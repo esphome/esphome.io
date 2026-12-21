@@ -141,6 +141,23 @@ and sensors with a `delta` filter only publish when the value changes; in quiet 
 `FAULT` although the sensor works. For such a sensor, leave the timeout out, choose one longer than its quietest
 times, or make it publish regularly, for example with the [heartbeat filter](/components/sensor/filter/heartbeat/).
 
+## Implausible Measurements
+
+The loop treats `NaN` as a failed sensor, but only you know which values are impossible for your plant. To have the
+loop react to such a value at once, turn it into `NaN` with a filter on the sensor:
+
+```yaml
+sensor:
+  - platform: dallas_temp
+    # ...
+    filters:
+      - lambda: 'return (x >= 2.0f && x <= 125.0f) ? x : NAN;'
+```
+
+A `clamp` filter with `ignore_out_of_range: true` drops such values instead of passing `NaN`: the loop keeps the last
+valid value and only notices with `sensor_timeout`. Put a `median` filter after the check, not before it: it skips a
+single `NaN` in its window and reports `NaN` only when the sensor stays failed.
+
 ## Choosing the Failure Output
 
 `failure_output` is the output while the loop does not know the measured value, so pick the value that is safe for
