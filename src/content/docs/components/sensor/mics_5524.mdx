@@ -54,7 +54,22 @@ $$
   the gas: a ratio above the threshold counts as "not detected" and publishes 0 ppm, a result below the vendor
   minimum of the gas is reported the same way, and the upper end is clamped to the measuring range of that gas.
 - `x_air` is measured in place, either hard-coded with `air_reference:` or captured by the automatic clean-air
-  calibration (`calibration:`), so the board's load resistor and the exact divider ratio do not matter.
+  calibration (`calibration:`), so the exact divider ratio does not matter.
+- The curves were fitted on the DFRobot Fermion board, whose load resistor between AO and ground is 91 kΩ
+  ([schematic](https://dfimg.dfrobot.com/wiki/20519/SEN0440_fermion-mics-5524-gas-concentration-sensor_schematics_1.0.pdf),
+  R4). A module with a much smaller load swings far less for the same change of the sensor resistance, so its ratios
+  stay above the thresholds and the gases read 0 ppm while gas is present. Set `rl:` to the load of such a module and
+  each reading is converted to what the 91 kΩ board would give:
+
+$$
+\text{RS} = \frac{\text{VCC} \cdot \text{RL}}{V_{AO}} - \text{RL}
+\qquad \qquad
+\text{x} = \frac{\text{VCC} \cdot \text{RS}}{\text{RS} + 91}
+$$
+
+`RL` is everything between AO and ground: the resistor on the module in parallel with a voltage divider connected
+there. For example, 8.7 kΩ on the module and a 10k/20k divider (30 kΩ) give 6.7 kΩ. With `rl:` set, `air_reference:`
+is given in these converted terms, so take the value the calibration logs.
 
 ### Datasheet Model (`conversion: datasheet`)
 
@@ -79,7 +94,8 @@ $$
   or rising fit is rejected.
 
 The two models share the per-gas `min_ppm:` / `max_ppm:` range, but not the reference keys: `air_reference:` is only
-accepted with `conversion: dfrobot`, and `rl:`, `r0:` and `rs_sensor:` only with `conversion: datasheet`.
+accepted with `conversion: dfrobot`, and `r0:` and `rs_sensor:` only with `conversion: datasheet`. Both models accept
+`rl:`.
 
 ## Example Configuration
 
@@ -206,8 +222,9 @@ are accepted only together with `pin:` or `voltage_divider:`.
 - **air_reference** (*Optional*, float): The fixed clean-air reference of the vendor model in volts (`VCC - V_AO`
   measured in clean air). It has to be smaller than `vcc:`, skips the calibration at boot, and is mutually exclusive
   with `calibration:` and `r0:`. Only accepted with `conversion: dfrobot`.
-- **rl** (*Optional*, float): The load resistor `RL` of the datasheet model, in kΩ. Defaults to `10`. Only accepted
-  with `conversion: datasheet`.
+- **rl** (*Optional*, float): The load resistor `RL` between AO and ground, in kΩ. In the datasheet model it defaults
+  to `10`. In the vendor model it has no default: set it only for a module whose load differs much from the 91 kΩ of
+  the DFRobot board, see [Vendor Model](#vendor-model-conversion-dfrobot).
 - **r0** (*Optional*, float): `RS` in clean air, in kΩ, of the datasheet model. It skips the calibration at boot and
   is mutually exclusive with `calibration:` and `air_reference:`. Only accepted with `conversion: datasheet`.
 
@@ -332,7 +349,7 @@ button:
 | configuration error that a gas has no built-in datasheet coefficients | set both `coefficient_a:` and `coefficient_b:` for that gas |
 | ppm far too high or too low in the datasheet model | wrong `rl:` or `r0:` - R0 is `RS` in clean air, in kΩ |
 | ppm far too high | a reference that was captured while gas was present, or a divider ratio that does not match the wiring |
-| ppm always 0 while gas is clearly present | the ratio stays above the gas's `threshold` (0.425 for CO, 0.279 for H2), or the result is below the gas's minimum (1 ppm for CO and H2, 10 ppm for NH3 and C2H5OH, 1000 ppm for CH4) - the model reports 0 ppm either way, so this is expected at low concentrations and not a calibration fault |
+| ppm always 0 while gas is clearly present | in the vendor model, a module with a small load resistor: set `rl:`. Otherwise the ratio stays above the gas's `threshold` (0.425 for CO, 0.279 for H2), or the result is below the gas's minimum (1 ppm for CO and H2, 10 ppm for NH3 and C2H5OH, 1000 ppm for CH4) - the model reports 0 ppm either way, so this is expected at low concentrations and not a calibration fault |
 | values jump around | ESP32 ADC noise - raise `sample_count` or add an RC filter |
 | `calibration failed`, or a warning about the spread of the samples | the sensor was not settled in clean, still air; let it burn in and let the component retry |
 | nothing is published for minutes after a restart | the `warmup_time` (`3min` by default); on a boot without a stored reference, `max(warmup_time, calibration.delay)` plus the calibration run itself; lower them while testing, or hard-code `air_reference:`/`r0:` |
