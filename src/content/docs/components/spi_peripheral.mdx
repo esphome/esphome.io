@@ -53,10 +53,10 @@ spi_peripheral:
   [Controller Receives Wrong Data](#controller-receives-wrong-data). Defaults to `false`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this bus.
 
-For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted.
-On `mosi_pin` and `miso_pin`, a `mode` without output, or with `pullup`, `pulldown` or `open_drain`, is rejected,
-and so is `hold_state`, because ESP-IDF sets up these pins itself. On `clk_pin` and `cs_pin`, a `mode` with output is
-rejected, because the controller drives these pins.
+For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted,
+and `hold_state` is rejected on all of them. On `mosi_pin` and `miso_pin`, a `mode` without output, or with `pullup`,
+`pulldown` or `open_drain`, is rejected, because ESP-IDF sets up these pins itself. On `clk_pin` and `cs_pin`, a
+`mode` with output is rejected, because the controller drives these pins.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -159,7 +159,8 @@ alone removed all extra clock edges.
 ## For Component Developers
 
 A component receives data from the bus through a callback that it registers with `set_receive_callback()`. Each bus
-has one receiver, because a peripheral has one controller:
+has one receiver, because a peripheral has one controller. Transactions that arrive while no receive callback is set
+are dropped.
 
 ```cpp
 bus->set_receive_callback(bind_method<&MyDevice::on_bytes_received>(this));
@@ -190,7 +191,8 @@ The bus also provides these methods:
   [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
   loaded and ready, so it can set a handshake line. `post` runs when a transaction ends, so it can clear the line. Set
-  the hooks in the `setup()` of the component at the latest. The interrupt also runs while flash is busy, except with
+  the hooks in the `setup()` of the component at the latest: a later call is ignored and logs a warning. The interrupt
+  also runs while flash is busy, except with
   [`compiler_optimization: NONE`](/components/esp32/#advanced-configuration), where it waits, so the functions must be
   in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks without
   setting a receive callback. Fill each hook with a static `IRAM_ATTR` function, for example
