@@ -80,6 +80,28 @@ sensor:
 > that matches your circuit, then correct each reading with a `multiply`
 > [sensor filter](/components/sensor/#sensor-filters).
 
+## Phase Angle and Power Factor
+
+The BL0939 measures the time between the zero crossings of voltage and current on each channel. These readings are
+not part of the regular data packet, so when `phase_angle_*` or `power_factor_*` sensors are set, each update also
+reads them for the channels that use them. The angle assumes 50 Hz mains, as the BL0939 is set up for 50 Hz.
+
+The power factor is the cosine of the angle. This is the true power factor only for a sine-shaped current. For loads
+with power supplies, such as LED lamps and chargers, the current is not sine-shaped and the result differs from
+active power divided by voltage times current. With almost no current on a channel, the angle has no meaning.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: bl0939
+    phase_angle_1:
+      name: 'BL0939 Phase Angle 1'
+    power_factor_1:
+      name: 'BL0939 Power Factor 1'
+    power_factor_2:
+      name: 'BL0939 Power Factor 2'
+```
+
 ## Configuration variables
 
 - **mode** (*Optional*, string): The front end circuit of the board, which sets how raw readings are scaled.
@@ -123,6 +145,19 @@ sensor:
 
 - **internal_temperature** (*Optional*): The internal temperature of the BL0939 chip in °C.
   This measures chip temperature, not ambient temperature. All options from [Sensor](/components/sensor).
+
+- **phase_angle_1** (*Optional*): The phase angle between voltage and current of channel 1, in degrees from
+  `-180` to `180`. See [Phase Angle and Power Factor](#phase-angle-and-power-factor).
+  All options from [Sensor](/components/sensor/).
+
+- **phase_angle_2** (*Optional*): The phase angle between voltage and current of channel 2, in degrees from
+  `-180` to `180`. All options from [Sensor](/components/sensor/).
+
+- **power_factor_1** (*Optional*): The power factor of channel 1, calculated as the cosine of the phase angle.
+  All options from [Sensor](/components/sensor/).
+
+- **power_factor_2** (*Optional*): The power factor of channel 2, calculated as the cosine of the phase angle.
+  All options from [Sensor](/components/sensor/).
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   sensor. Defaults to `60s`.
