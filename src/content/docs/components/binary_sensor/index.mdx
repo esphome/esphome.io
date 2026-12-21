@@ -71,11 +71,11 @@ Automations:
 
 - **on_long_press** (*Optional*, [Automation](/automations/)): An automation to perform
   once the button has been held for a specified period of time, while it is still held.
-  See [`on_long_press`](#binary_sensor-on_long_press).
+  See [`on_long_press`](#on_long_press).
 
 - **on_short_click** (*Optional*, [Automation](/automations/)): An automation to perform
   when the button is released, if `on_long_press` did not trigger during that press. Requires `on_long_press`.
-  See [`on_short_click`](#binary_sensor-on_short_click).
+  See [`on_short_click`](#on_short_click).
 
 Advanced options:
 
@@ -561,8 +561,6 @@ binary_sensor:
               - delay: 0.1s
 ```
 
-<span id="binary_sensor-on_long_press"></span>
-
 ### `on_long_press`
 
 This automation will be triggered once the button has been held down for `min_length`, while it is still
@@ -574,9 +572,9 @@ binary_sensor:
   - platform: gpio
     # ...
     on_long_press:
-      - min_length: 3s
-        then:
-          - button.press: restart_button
+      min_length: 3s
+      then:
+        - button.press: restart_button
 ```
 
 Configuration variables:
@@ -585,12 +583,10 @@ Configuration variables:
   before this automation triggers. Defaults to `1s`.
 - See [Automation](/automations/).
 
-<span id="binary_sensor-on_short_click"></span>
-
 ### `on_short_click`
 
 This automation will be triggered when the button is released, but only if
-[`on_long_press`](#binary_sensor-on_long_press) did not trigger during that press. It works as a pair with
+[`on_long_press`](#on_long_press) did not trigger during that press. It works as a pair with
 `on_long_press`, so the binary sensor must also have an `on_long_press`: its `min_length` is where a short click
 ends and a long press begins. Together they give a button that does one thing on a tap and another on a hold.
 Exactly one of them runs for each press, with no timings to match. For a press on its own, without a long press,
@@ -603,9 +599,9 @@ binary_sensor:
     on_short_click:
       - switch.toggle: relay_1
     on_long_press:
-      - min_length: 1s
-        then:
-          - light.toggle: light_1
+      min_length: 1s
+      then:
+        - light.toggle: light_1
 ```
 
 Configuration variables:
@@ -617,7 +613,8 @@ Configuration variables:
 
 > [!NOTE]
 > These names match the `on_long_press` and `on_short_click` triggers of
-> [LVGL widgets](/components/lvgl/widgets/#triggers), which behave the same way.
+> [LVGL widgets](/components/lvgl/widgets/#triggers), which have the same short-versus-long meaning.
+> LVGL sets its long press time on the input device instead of on each trigger.
 
 <span id="binary_sensor-is_on_condition"></span>
 <span id="binary_sensor-is_off_condition"></span>
