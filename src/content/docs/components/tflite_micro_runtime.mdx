@@ -621,13 +621,18 @@ processing and returns `true` on success.
 #### One Model at a Time
 
 Only one model run through this component invokes at a time, across all instances, because the optimized
-kernels share working buffers. A call that invokes a model waits while another task is invoking one. On the
-main loop, that wait stalls the loop until the other inference ends.
+kernels share working buffers. A call made from another task waits while a model is being invoked.
+
+A call made from the main loop, for example from an automation, never waits. It is refused while another task uses
+this model or invokes any model, and nothing is queued: `run_inference_on_buffer()` returns `false`,
+`run_inference()` returns no value and `invoke()` returns `kTfLiteError`. Check the result, and call again later
+if you need it.
 
 An automation that a log message triggers during an inference runs while its task is still invoking. It
 cannot invoke another model, and a call that needs a busy model gives up instead of waiting.
 
-The parameter sweep of `tflite_model_debug` holds the lock until it ends. The lock does not cover
+The parameter sweep of `tflite_model_debug` holds the lock until it ends, so other tasks wait for it and calls
+from the main loop are refused. The lock does not cover
 `micro_wake_word`, which has its own interpreter.
 
 #### Raw Inference Session
@@ -635,8 +640,8 @@ The parameter sweep of `tflite_model_debug` holds the lock until it ends. The lo
 `input_tensor()`, `invoke()` and `output_tensor()` take the lifecycle lock one call at a time, so another task
 can unload the model between them. A consumer that fills the input itself holds the lock across the whole block
 with `InferenceSession`. `valid()` is false when a result is waiting for its `on_result` callback, so the
-tensors that result describes are not overwritten. It is also false when a log callback cannot take the
-lock:
+tensors that result describes are not overwritten. It is also false when the main loop or a log callback cannot
+take the lock:
 
 ```cpp
 InferenceSession session(&tflite);
