@@ -74,7 +74,7 @@ Automations:
   See [`on_long_press`](#binary_sensor-on_long_press).
 
 - **on_short_click** (*Optional*, [Automation](/automations/)): An automation to perform
-  when the button is released, if no `on_long_press` automation fired during that press.
+  when the button is released, if `on_long_press` did not trigger during that press.
   See [`on_short_click`](#binary_sensor-on_short_click).
 
 Advanced options:
@@ -566,8 +566,8 @@ binary_sensor:
 ### `on_long_press`
 
 This automation will be triggered once the button has been held down for `min_length`, while it is still
-held, so there is no need to let go. Define several entries to do different things the longer the button
-is held. Each one triggers once per press, and releasing the button cancels any that have not triggered yet.
+held, so there is no need to let go. It triggers once per press, and releasing the button before `min_length`
+cancels it. Each binary sensor can have one `on_long_press`.
 
 ```yaml
 binary_sensor:
@@ -577,9 +577,6 @@ binary_sensor:
       - min_length: 1s
         then:
           - light.toggle: light_1
-      - min_length: 5s
-        then:
-          - button.press: restart_button
 ```
 
 Configuration variables:
@@ -592,11 +589,11 @@ Configuration variables:
 
 ### `on_short_click`
 
-This automation will be triggered when the button is released, but only if no
-[`on_long_press`](#binary_sensor-on_long_press) automation triggered during that press. Use it together with
+This automation will be triggered when the button is released, but only if
+[`on_long_press`](#binary_sensor-on_long_press) did not trigger during that press. Use it together with
 `on_long_press` for a button that does one thing on a tap and another on a hold: exactly one of them runs for
 each press, with no timings to match. It requires `on_long_press`; for a press on its own, use
-[`on_click`](#binary_sensor-on_click).
+[`on_click`](#binary_sensor-on_click). Each binary sensor can have one `on_short_click`.
 
 ```yaml
 binary_sensor:
