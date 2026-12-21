@@ -253,6 +253,11 @@ For a source that publishes only when its value changes, for example with a `del
   Types without a correction model ignore the linked sources with a warning.
 - **correction_factor** (*Optional*, float): An offset added to the RS/R0 ratio before the curve is evaluated.
   Defaults to `0.0`.
+- **clean_air_delta** (*Optional*, `auto` or float, [templatable](/automations/templates/)): Concentration in ppm
+  subtracted from every reading, never going below 0. Several built-in curves do not read 0 at the clean-air ratio
+  (the MQ-8 H2 curve reads about 52.5 ppm there). `auto` subtracts what the configured curve reads at
+  `ratio_in_clean_air`; a number or a lambda gives the value yourself, and a lambda is read at every update. A reading
+  at the top of the range is left unchanged, so that a threshold at `max_ppm` is still reached. Not set by default.
 - **correction_clamp** (*Optional*, string): How the compensated value is clamped - `absolute` (the default) clips it
   to `max_ppm:`, `scaled` clips it to `max_ppm:` multiplied by the compensation.
 
