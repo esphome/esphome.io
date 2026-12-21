@@ -43,6 +43,8 @@ spi_peripheral:
   original ESP32, see [Transaction Size Limit](#transaction-size-limit). Defaults to `1`.
 - **queue_depth** (*Optional*, int): The number of transactions kept ready for the hardware, from `2` to `16`. Defaults
   to `4`.
+- **rx_queue_size** (*Optional*, int): The number of received transactions held until the main loop passes them to
+  the device, from `2` to `1024`. See [Receive Queue](#receive-queue). Defaults to `32`.
 - **host** (*Optional*): The hardware SPI host to use, `SPI2_HOST` or `SPI3_HOST`. `SPI3_HOST` is available only on
   ESP32, ESP32-S2, ESP32-S3, ESP32-S31, ESP32-H4 and ESP32-P4. Defaults to `SPI2_HOST`.
 - **clk_glitch_filter** (*Optional*, boolean): Ignore very short pulses on the clock line, shorter than about
@@ -53,8 +55,8 @@ spi_peripheral:
 
 For each pin, set only the pin number. On `miso_pin`, you can also set `drive_strength`. The pins cannot be inverted.
 On `mosi_pin` and `miso_pin`, a `mode` without output, or with `pullup`, `pulldown` or `open_drain`, is rejected,
-because ESP-IDF sets up these pins itself. On `clk_pin` and `cs_pin`, a `mode` with output is rejected, because the
-controller drives these pins.
+and so is `hold_state`, because ESP-IDF sets up these pins itself. On `clk_pin` and `cs_pin`, a `mode` with output is
+rejected, because the controller drives these pins.
 
 You can configure more than one `spi_peripheral`, but each one must use a different `host`.
 
@@ -62,16 +64,17 @@ You can configure more than one `spi_peripheral`, but each one must use a differ
 
 ### Delayed Replies
 
-Data that a device stages for the controller is sent `queue_depth` transactions later, because that many
-transactions are already queued. Data staged before the bus starts, for example in the `setup()` of the device, is
-sent in the first transaction. If the device stages no data, the controller receives zeros. A device that must
-answer in the next transaction can set its reply from the `post` hook instead, see
+Data that a device stages for the controller is sent in the transaction after the one already loaded. The device
+receives data on the main loop, so a reply to a received transaction usually goes out two or more transactions later.
+The transactions in between send zeros, unless more data is staged. Data staged before the bus starts, for example in
+the `setup()` of the device, is sent in the first transaction. If the device stages no data, the controller receives
+zeros. A device that must answer in the next transaction can set its reply from the `post` hook instead, see
 [For Component Developers](#for-component-developers).
 
 ### Time Between Transfers
 
-After each transaction, the ESP32 needs time to load the next one, typically up to about 25 µs on an ESP32-S3. The wait
-can be longer, up to about 1 ms in testing, if the controller sends more transfers in a row than `queue_depth`.
+After each transaction, the ESP32 needs time to load the next one. In a test on an ESP32-S3 with a handshake line,
+the controller waited a few µs on average, and at most about 0.35 ms over about 78,000 transfers at 1 to 20 MHz.
 
 The controller can lose data if it starts the next transfer too early. In a test at 20 MHz with no gap between
 transfers, about 1 in 400 transfers was lost. This was measured on an ESP32-S3; other variants may differ.
@@ -81,20 +84,19 @@ To prevent this, do one of the following:
 
 - Add a gap between transfers on the controller.
 - Use a handshake line: an extra pin that the device sets when a transaction is ready. The controller waits for this
-  pin before it starts a transfer. The attached device must support this.
+  pin before it starts a transfer. The component that uses the bus must support this.
 
-### Empty Transaction Queue
+### Receive Queue
 
-The following warning means that all queued transactions finished before a new one was queued:
+The following warning means that the main loop was busy for longer than `rx_queue_size` transactions take, for
+example during a flash write or in a slow component:
 
 ```text
-Transaction queue ran empty (N times); transfers in the gap are lost
+Receive queue full: N transactions dropped
 ```
 
-This can happen when a flash write pauses the task that handles the bus. Without a handshake line, transfers sent during
-this time are lost. With a handshake line, the controller waits and nothing is lost, but the warning still appears.
-
-A larger `queue_depth` makes this less likely, but it also delays replies by more transactions.
+The transfers still complete and the hooks still run, but `on_bytes_received()` misses the dropped transactions.
+If the warning appears, increase `rx_queue_size`.
 
 ### Transaction Size Limit
 
@@ -106,14 +108,15 @@ there, so `transaction_size` is at most `63` on that chip.
 ### Memory Use
 
 The bus uses static RAM for its transaction buffers: 2 × slot size × `queue_depth` bytes for the queued transactions,
-plus 2 × `transaction_size` bytes for the data passed to `stage_tx_bytes()` and `restart_tx()`. The slot size is the
-next multiple of 4 above `transaction_size`, at most 64: for example, 4 for a `transaction_size` of `1`, and 8 for `4`.
-On the original ESP32, the slot size is always 64. With the default settings, the buffers use 34 bytes, or 514 bytes on
-the original ESP32.
+plus 2 × `transaction_size` bytes for the data passed to `stage_tx_bytes()` and `restart_tx()`, plus
+(`rx_queue_size` + 1) × record size for the [receive queue](#receive-queue). The slot size is the next multiple of 4
+above `transaction_size`, at most 64: for example, 4 for a `transaction_size` of `1`, and 8 for `4`. On the original
+ESP32, the slot size is always 64. The record size is 4 + `transaction_size`, rounded up to a multiple of 4: for
+example, 8 for a `transaction_size` of `1`. With the default settings, the buffers use 298 bytes, or 778 bytes on the
+original ESP32.
 
-The bus itself uses about 210 bytes of static RAM, plus 40 bytes per queued transaction, which is about 370 bytes with
-the default `queue_depth`. Its task takes about 4.2 KB from the heap during setup. These figures were measured on an
-ESP32-S3.
+The bus itself uses about 125 bytes of static RAM, plus 40 bytes per queued transaction, which is about 285 bytes with
+the default `queue_depth`. It uses no task of its own and no heap. These figures were measured on an ESP32-S3.
 
 ### Original ESP32
 
@@ -154,17 +157,23 @@ alone removed all extra clock edges.
 
 ## For Component Developers
 
-A device derives from `spi_peripheral::SPIPeripheralDevice` and is attached to the bus with `set_device()`. Each bus
-has one device. The device implements this method:
+A component receives data from the bus through a callback that it registers with `set_receive_callback()`. Each bus
+has one receiver, because a peripheral has one controller:
 
 ```cpp
-void on_bytes_received(const uint8_t *data, size_t len, uint32_t bits) override;
+bus->set_receive_callback(bind_method<&MyDevice::on_bytes_received>(this));
 ```
 
-The bus calls it after each transaction that contains data. `data` is valid only during the call, because the bus
-queues the transaction again as soon as the method returns. A device that hands work to the main loop must copy the
-bytes first. The method runs on the FreeRTOS task of the bus, not in the main loop. Do not use entities in this
-method. To move work to the main loop, derive the device class from `Component` as well and call `this->defer()`.
+The callback takes these arguments:
+
+```cpp
+void on_bytes_received(const uint8_t *data, size_t len, uint32_t bits);
+```
+
+The bus calls it on the main loop after each transaction that contains data, in order, so the callback can use
+entities directly. This is also why `bind_method()` can be used here, unlike for the transaction hooks. `data` is valid
+only during the call; copy the bytes for work done later. If the main loop falls behind by more than `rx_queue_size`
+transactions, the extra ones are dropped and counted, see [Receive Queue](#receive-queue).
 
 `len` is the number of bytes in `data`. `bits` is the number of clock edges counted while chip select was active:
 
@@ -175,27 +184,30 @@ method. To move work to the main loop, derive the device class from `Component` 
 
 The bus also provides these methods:
 
-- `stage_tx_bytes(data, len)`: Sets the next reply, up to `transaction_size` bytes. A new call replaces data that is
-  not queued yet. See [Delayed Replies](#delayed-replies).
+- `stage_tx_bytes(data, len)`: Sets the reply for the transaction after the one already loaded, up to
+  `transaction_size` bytes. A new call replaces data that is not sent yet. It is safe to call from any task. See
+  [Delayed Replies](#delayed-replies).
 - `set_transaction_hooks(pre, post)`: Sets functions that run in the SPI interrupt. `pre` runs when a transaction is
   loaded and ready, so it can set a handshake line. `post` runs when a transaction ends, so it can clear the line. Set
   the hooks in the `setup()` of the device at the latest. The interrupt also runs while flash is busy, so the functions
   must be in IRAM, use only data in RAM, and must not log, allocate memory or block. A component can use the hooks
-  without attaching a device.
+  without setting a receive callback. Fill each hook with a static `IRAM_ATTR` function, for example
+  `{this, &MyDevice::post_hook}` with `static void IRAM_ATTR post_hook(void *self, const TransactionInfo &info)`. Do
+  not use `bind_method()`: its helper function is in flash, so it crashes when the interrupt runs during a flash
+  write.
 - `set_next_tx_bytes(data, len)`: Only from the `post` hook. Sets the bytes of the transaction loaded next, so the
   device can answer in the next transaction, and returns that transaction's slot number. Data staged with
-  `stage_tx_bytes()` is not lost: it is sent in the next transaction queued without bytes from `set_next_tx_bytes()`.
-  The hardware reads the bytes of a transaction when it loads it, so the bytes of the transaction already loaded
-  cannot be changed.
+  `stage_tx_bytes()` then waits for the transaction after it. The hardware reads the bytes of a transaction when it
+  loads it, so the bytes of the transaction already loaded cannot be changed.
 - `restart_tx(data, len)`: From the main loop, while chip select is inactive. Drops the queued transactions and queues
   them again with `data` in slot `0`, which is loaded first. Use it to send the first byte of a reply when the
-  controller is idle. If a transfer has started since the call, the restart waits until that transfer ends. A transfer
-  that starts during the restart itself is cut short, so the controller must be waiting, for example for a handshake.
-  It does nothing until the bus has started.
+  controller is idle. While chip select is inactive, the restart happens during the call. If a transfer is in progress,
+  it happens once that transfer ends. A transfer that starts during the restart itself is cut short, so the controller
+  must be waiting, for example for a handshake. It does nothing until the bus has started.
 - `is_selected()`: Whether the controller holds chip select active.
 
-The bus starts handling transactions only after every component has run `setup()`, so the hooks and
-`on_bytes_received()` never run before the device's own `setup()`.
+The bus starts handling transactions only after every component has run `setup()`, so the hooks and the
+receive callback never run before the component's own `setup()`.
 
 ## See Also
 
