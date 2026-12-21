@@ -155,8 +155,9 @@ while. The regular poll still covers a datapoint that did not answer. A full ref
 after boot (see `boot_refresh_delay`) and when the **Refresh all** button is pressed.
 
 The **Refresh all** button (entity category Config) is generated once per build, however many
-hubs there are. It starts a full refresh on every hub, one hub every 15 seconds, so the bus
-sees only one burst at a time. A refresh requested while one is still running on a hub runs
+hubs there are. It starts a full refresh on every hub, one hub every 15 seconds. A hub waits
+while another hub on the same CAN bus is still refreshing, so the bus sees only one burst at a
+time. A refresh requested while one is still running on a hub runs
 again once it ends.
 
 While an OTA update is running, the hub stops sending requests, drops writes and ignores
@@ -280,7 +281,7 @@ number:
 - **decimal** (*Optional*, int): Number of decimal places the device uses, `0` to `6`.
   `min_value`, `max_value` and `step` are divided by `10^decimal` for the entity, so the
   example above shows a `10.0` to `110.0 °C` control with `1.0 °C` steps. A value written from
-  the entity is multiplied by `10^decimal` before it is sent. Defaults to `0`.
+  the entity is multiplied by `10^decimal` and rounded before it is sent. Defaults to `0`.
 
 ### Select Entity
 
