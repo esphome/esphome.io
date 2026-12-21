@@ -127,6 +127,9 @@ filesystem is left as it is. A `ram_disk` storage device also works, but its his
 - **dump_rows** (*Optional*, integer): Number of records the CSV dump prints. Defaults to `60`. Range is `1`
   to `1000`. Setting it compiles the dump code in, so `request_dump()` is available from a lambda; a
   [`tsdb.dump`](#actions) action does the same. See [CSV dump](#csv-dump).
+- **web_export** (*Optional*): Serve the whole history as a CSV file at `/history.csv`, see
+  [CSV download](#csv-download). Not enabled by default. Requires [`web_server`](/components/web_server/) over
+  plain HTTP. Write it as `web_export: {}`.
 
 The diagnostics (record count, filesystem usage, record ages, evictions, errors and the log) are configured on
 the `sensor` and `text_sensor` platforms, see [Diagnostic sensors](#diagnostic-sensors).
@@ -402,7 +405,34 @@ prints fewer. A failed record count aborts the dump instead of printing old reco
 line that does not fit one log line - the column header, or with very wide values a row, where the dump stops:
 shorten the column names, lower the column count or raise the logger's `tx_buffer_size`.
 
-There is no file download: the CSV dump over the log is the export path that needs no Home Assistant.
+## CSV Download
+
+With `web_export` set, the history can be downloaded as a spreadsheet file from the device itself:
+
+```yaml
+web_server:
+
+tsdb:
+  id: history
+  filesystem_id: history_fs
+  web_export: {}
+  columns:
+    - sensor: h2_mq8
+      name: h2_mq8_ppm
+```
+
+```bash
+curl -o history.csv "http://<device>/history.csv"
+```
+
+The first line holds the column names; each following line is a timestamp in Unix epoch seconds and the decoded
+values. A value stored as unknown is left empty. The optional `from` and `to` query parameters, both Unix
+timestamps, limit the range: `/history.csv?from=1758900000&to=1758986400`.
+
+The credentials of `web_server` `auth` apply. The file is sent in chunks, so it does not have to fit in memory,
+and records are still written while a download runs. One download runs at a time; a second request is answered
+with status 503. A download that the device cannot finish is cut off without the final chunk, which clients
+report as an incomplete transfer.
 
 ## See Also
 
