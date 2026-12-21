@@ -209,6 +209,7 @@ button:
     sample, so the heater has settled. Defaults to `60s`.
   - **duration** (*Optional*, [Time](/guides/configuration-types/#time)): An upper bound for the whole run, after which
     it is evaluated with the samples it has. Defaults to `0s`, which lets `sample_count:` end the run.
+    Any other value must be at least `1s` and at least three times `sample_interval:`.
   - **sample_count** (*Optional*, int): The number of readings averaged into R0. Defaults to `50`. Range: 2-1000.
   - **ratio_in_clean_air** (*Optional*, float): The RS/R0 ratio in clean air for this run, when it differs from the
     value of the `sensor_type`. Required, here or at the top level, for a type without one.
@@ -296,10 +297,10 @@ A calibration turns the resistance the sensor shows in clean air into the R0 eve
 - A run that fails while an R0 is already in use keeps that R0 and is not retried. Readings continue, and the status
   warning clears with the next valid reading.
 - With a `calibration:` block, a successful result is stored in flash unless `persist: false`, and is restored at boot.
-  The stored value is tied to `sensor_type:`, `gas:`, the sampler (`pin:`, or the sensor `voltage:` names with its pin, attenuation, hub address, bus and other
-  hardware settings), the correction mode, `vcc:`,
-  `rl:`, the divider / `voltage_multiplier:` and `ratio_in_clean_air:`. After a change to one of them, the sensor
-  calibrates again.
+  The stored value is tied to `sensor_type:`, `gas:`, the input, the correction mode, `vcc:`, `rl:`, the divider /
+  `voltage_multiplier:` and `ratio_in_clean_air:`. The input is `pin:`, or the sensor `voltage:` names with its pin,
+  channel, multiplexer, address, bus pins, gain, attenuation and reference voltage. After a change to one of them, the
+  sensor calibrates again.
 - `mq_gas_sensors.calibrate_r0` starts a new run, including when a stored or configured R0 is in use. A request during
   a running calibration is ignored, and one during `warmup_time:` starts when the warm-up ends.
 
