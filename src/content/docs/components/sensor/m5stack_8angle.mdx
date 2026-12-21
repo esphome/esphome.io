@@ -155,8 +155,9 @@ light:
 
 Under the hub's **virtual_lights** (*Optional*) mapping:
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): Pause between complete input
-  cycles. Defaults to `50ms`. This does not include the time spent sampling the ten registers in a cycle.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): Target interval between the
+  start of complete input cycles. Defaults to `50ms`. When sampling takes longer than the interval, cycles
+  run back-to-back.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): ID of the virtual-light controller.
 
 For each virtual light:
@@ -193,9 +194,10 @@ STOP and read immediately in a separate START/read transaction. There is no deli
 selection and reading. The next register is selected on the next main-loop iteration.
 
 The switch is checked before and after sampling all eight knobs. Values are published only after the
-second switch check, so an off switch takes priority over the sampled brightness values. Refresh latency
-includes those main-loop iterations, the configured inter-cycle pause, API batching and network delivery.
-The component does not guarantee a fixed end-to-end latency in Home Assistant.
+second switch check, so an off switch takes priority over the sampled brightness values. The configured
+interval runs from the start of one cycle to the start of the next; if sampling takes longer than the
+interval, cycles run back-to-back. Refresh latency also includes API batching and network delivery. The
+component does not guarantee a fixed end-to-end latency in Home Assistant.
 
 ## See Also
 
