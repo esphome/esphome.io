@@ -61,6 +61,7 @@ tsdb:
 Give `tsdb` a filesystem of its own. Writing a large history takes seconds, and anything else using the same
 filesystem waits for it, including on the main loop. `format_if_mount_failed` only formats blank media: a damaged
 filesystem is left as it is. A `ram_disk` storage device also works, but its history is lost on every restart.
+On removable media, such as an SD card, the component waits for the card to report before it opens the history.
 
 ## Configuration Variables
 
@@ -174,6 +175,9 @@ clamped, not wrapped, and never silently turned into `-32768`.
   stays failed and keeps the file; delete the file to start a new history. Choose `max_file_size` and
   `update_interval` with this in mind until a fixed engine release is used
   ([esp_tsdb#11](https://github.com/zakery292/esp_tsdb/pull/11)).
+- **Known limitation:** esp_tsdb 2.4.4 treats a block it fails to read while writing as a new one, which erases
+  the other records in that block, and it ignores the errors of flushing a block to the media. The component
+  cannot detect either.
 - The per-column aggregates (`average`, `min` and `max`) are configured under
   [Diagnostic sensors](#diagnostic-sensors) and are ordinary `sensor:`s (for example a
   [template sensor](/components/sensor/template/)) that the component publishes to. They report `unknown` -
@@ -210,8 +214,10 @@ at 46-56 ms), so no record waits for `sync_interval` to reach the flash. What th
 engine measures at 3.7-5.1 s for a 192-268 KB database. Once the ring is full, overwriting an old record
 copies most of the file in the same way. Writes, folds and clears therefore run on their own task, so they do
 not stall the main loop, but the database is busy meanwhile: a record that falls due during such a job is
-dropped and counted in `errors`, and pending `clear` and `dump` requests wait. If the task cannot be created,
-the log says so and these jobs run on the main loop instead, blocking it for that time. A longer
+dropped and counted in `errors`, and pending requests wait. The aggregates, the dump and the download read the
+history on the same task, in short steps; one record that falls due during a read is written right after it.
+If the task cannot be created, the component is marked failed. With `min_free_bytes` set, a record is not
+written while the free space cannot be read. A longer
 `sync_interval` folds less often, at the cost of leaving the in-file header - and with it the file's
 usefulness to a reader that ignores the sidecar - older after an unclean shutdown; the engine picks the newer
 sidecar header up on the next boot.
@@ -339,8 +345,8 @@ With `logger:` at `level: DEBUG`, a statistics line is logged every 60 seconds a
 
 ## Actions
 
-Each action takes the `id` of the `tsdb` component and is carried out at the start of a following
-`update_interval`.
+Each action takes the `id` of the `tsdb` component and is carried out right away, or as soon as the database
+is free. It does not wait for `update_interval`.
 
 - `tsdb.flush`: Commit the database, for example before a planned power-off.
 - `tsdb.dump`: Print the newest `dump_rows` stored records to the log, see [CSV dump](#csv-dump).
@@ -359,8 +365,8 @@ button:
 
 The following methods are available from [lambdas](/automations/templates/#config-lambda):
 
-- `id(history).request_flush()`: Request a commit of the database (`tsdb_sync_h()`). It starts at the next
-  `update_interval`, not immediately, so it is no guarantee against a sudden power cut.
+- `id(history).request_flush()`: Request a commit of the database (`tsdb_sync_h()`). It runs on the storage
+  task after the call returns, so it is no guarantee against a sudden power cut.
 - `id(history).request_dump()`: Print the newest `dump_rows` stored records as CSV to the log, see
   [CSV dump](#csv-dump). Pass a count to print that many records instead: `id(history).request_dump(200)`.
   The dump code is only compiled in when the configuration sets `dump_rows` or has a `tsdb.dump` action, so
@@ -370,8 +376,8 @@ The following methods are available from [lambdas](/automations/templates/#confi
 - `id(history).is_ready()`: `true` once the database is open.
 - `id(history).get_records()`: Number of records currently stored (`0` until the first statistics pass).
 
-`request_flush()`, `request_dump()` and `request_clear()` are carried out at the start of the next
-`update_interval`, so they are safe to call from any automation.
+`request_flush()`, `request_dump()` and `request_clear()` only queue the request, so they are safe to call from
+any automation.
 
 ```yaml
 button:
@@ -398,10 +404,10 @@ values with four decimal places.
 ```
 
 The dump reads a bounded window (the last `dump_rows` write intervals up to the newest record, doubled as a
-margin) that the engine seeks to directly, so it never scans the whole history and cannot stall the main
-loop. A gap wider than that margin widens the window to the whole history once - which is logged - so the
+margin) that the engine seeks to directly. The rows are read on the storage task, a few at a time, and logged
+from the main loop, so the dump does not stall it. A gap wider than that margin widens the window to the whole history once - which is logged - so the
 newest `dump_rows` stored records are still printed; only a database holding fewer records than `dump_rows`
-prints fewer. A failed record count aborts the dump instead of printing old records as the newest. So does a
+prints fewer. A block that cannot be read stops the dump with an error instead of ending it early. So does a
 line that does not fit one log line - the column header, or with very wide values a row, where the dump stops:
 shorten the column names, lower the column count or raise the logger's `tx_buffer_size`.
 
@@ -430,9 +436,11 @@ values. A value stored as unknown is left empty. The optional `from` and `to` qu
 timestamps, limit the range: `/history.csv?from=1758900000&to=1758986400`.
 
 The credentials of `web_server` `auth` apply. The file is sent in chunks, so it does not have to fit in memory,
-and records are still written while a download runs. One download runs at a time; a second request is answered
-with status 503. A download that the device cannot finish is cut off without the final chunk, which clients
-report as an incomplete transfer.
+and records are still written while a download runs. A `from` or `to` that is not a number is answered with
+status 400. Status 503 means that a download is already running, that there is no database at the moment, or
+that the device is out of memory. A download that the device cannot finish - a block that cannot be read, or a
+full ring overwriting rows before they were sent - is cut off without the final chunk, which clients report as
+an incomplete transfer.
 
 ## See Also
 
