@@ -30,9 +30,11 @@ nrf52:
   [Adafruit Feather nRF52832](#adafruit-feather-nrf52832).
 - **bootloader** (*Optional*, string): Bootloader type. Valid options are `mcuboot`, `adafruit`,
   `adafruit_nrf52_sd132`, `adafruit_nrf52_sd132_v6`, `adafruit_nrf52_sd132_v2`, `adafruit_nrf52_sd140_v6`,
-  `adafruit_nrf52_sd140_v7`, `nrf`. Default value depends on board type. `adafruit_nrf52_sd132` uses the
-  nRF52840 flash layout; for the Adafruit Feather nRF52832 use `adafruit_nrf52_sd132_v6` or
-  `adafruit_nrf52_sd132_v2`, see [Bootloader](#bootloader).
+  `adafruit_nrf52_sd140_v7`, `adafruit_nrf52_no_sd`, `nrf`. Default value depends on board type.
+  `adafruit_nrf52_sd132` uses the nRF52840 flash layout; for the Adafruit Feather nRF52832 use
+  `adafruit_nrf52_sd132_v6` or `adafruit_nrf52_sd132_v2`, see [Bootloader](#bootloader). `adafruit_nrf52_no_sd`
+  has no SoftDevice and is documented under
+  [Adafruit nRF52 Bootloader without SoftDevice](#adafruit-nrf52-bootloader-without-softdevice).
 - **dcdc** (*Optional*, boolean): Enable DC/DC converter for REG1 stage. Defaults follow board settings from
   Zephyr, except on `adafruit_feather_nrf52832`, where it defaults to `false`.
 External LC filters must be connected to the DC/DC regulator pins if it is being used.
@@ -44,7 +46,12 @@ as the efficiency of such a regulator is higher than that of a LDO.
 
 ## Getting Started
 
-The nRF52840 requires a bootloader, with three supported options: `MCUboot`, `Adafruit nRF52 Bootloader`, and the Nordic Open DFU Bootloader (factory-flashed on the nRF52840 Dongle). It is recommended to use MCUboot as it supports OTA (Over-The-Air) updates with rollback. Boards with the Adafruit nRF52 Bootloader can be updated over BLE with [Adafruit BLE OTA](/components/ota/adafruit_ble/). Your board most likely comes with a manufacturer-provided bootloader. ESPHome determines the bootloader type based on the board name.
+The nRF52840 requires a bootloader, with three supported options: `MCUboot`, `Adafruit nRF52 Bootloader`, and the
+Nordic Open DFU Bootloader (factory-flashed on the nRF52840 Dongle). It is recommended to use MCUboot as it supports
+OTA (Over-The-Air) updates with rollback. Boards with the Adafruit nRF52 Bootloader can be updated over BLE with
+[Adafruit BLE OTA](/components/ota/adafruit_ble/), or over the network with
+[ESPHome OTA](/components/ota/esphome/#nrf52) when using `bootloader: adafruit_nrf52_no_sd`. Your board most likely
+comes with a manufacturer-provided bootloader. ESPHome determines the bootloader type based on the board name.
 
 Examples of low power [nRF52840 boards](https://github.com/joric/nrfmicro/wiki).
 
@@ -120,6 +127,36 @@ This bootloader supports updates over USB CDC.
 nrf52:
   board: adafruit_itsybitsy
 ```
+
+## Adafruit nRF52 Bootloader without SoftDevice
+
+With `bootloader: adafruit_nrf52_no_sd`, the stock
+[Adafruit nRF52 Bootloader](https://github.com/adafruit/Adafruit_nRF52_Bootloader) at the top of flash is kept and no
+SoftDevice or MCUboot is installed. ESPHome adds a small stage2 loader at `0x1000` and splits the flash into two
+460 KiB application slots, which leaves more room for the application than the SoftDevice-based Adafruit layouts. On
+the first boot after an update, the stage2 loader copies the new image from the second slot into the active slot and
+verifies it.
+
+The option is available on the `adafruit_itsybitsy_nrf52840`, `adafruit_itsybitsy` and `xiao_ble` boards. It requires
+an nRF52840 and sdk-nrf 2.9.2 or newer; `toolchain: platformio` is rejected.
+
+```yaml
+# Example configuration entry
+nrf52:
+  board: adafruit_itsybitsy_nrf52840
+  bootloader: adafruit_nrf52_no_sd
+
+ota:
+  - platform: esphome
+```
+
+The first installation needs a combined UF2 package that contains the stage2 loader and the application. Enter the
+bootloader as described in [Flashing with Adafruit nRF52 Bootloader](#flashing-with-adafruit-nrf52-bootloader) and
+copy the UF2 package to the flash drive. Serial DFU and J-Link/pyOCD uploads are not supported with this bootloader.
+
+Later updates use [ESPHome OTA](/components/ota/esphome/#nrf52) over the network interface. OTA uploads are sent in
+plaintext and there is no OTA rollback for this bootloader; see [ESPHome OTA](/components/ota/esphome/#nrf52) for the
+details.
 
 ## Flashing the Nordic nRF52840 Dongle (PCA10059)
 
@@ -560,6 +597,7 @@ nrf52:
 - [Zephyr BLE Server](/components/zephyr_ble_server/)
 - [nRF52 Firmware Updates](/components/ota/zephyr_mcumgr/)
 - [Adafruit BLE OTA](/components/ota/adafruit_ble/)
+- [ESPHome OTA Updates](/components/ota/esphome/)
 - [Zephyr PWM](/components/output/zephyr_pwm/)
 
 - [Guidelines for Adafruit Bootloader Memory Map](https://learn.adafruit.com/introducing-the-adafruit-nrf52840-feather?view=all#hathach-memory-map)
