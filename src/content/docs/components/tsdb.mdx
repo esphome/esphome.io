@@ -323,7 +323,7 @@ text_sensor:
 - **evictions** (*Optional*, [Sensor](/components/sensor/)): Number of records the ring buffer has
   overwritten since the database was created.
 - **errors** (*Optional*, [Sensor](/components/sensor/)): Number of anomalies since boot - a failed write,
-  sync or clear, a dropped record, a value clamped to the range of `int16_t`, a stale value kept by
+  sync or clear, a failed read of the aggregates or the statistics, a dropped record, a value clamped to the range of `int16_t`, a stale value kept by
   `on_missing: hold` and a value `on_missing: sentinel` stored as unknown. Anything but `0` means the history
   is incomplete or the flash refused a write; the log has the details.
 - **columns** (*Optional*, list): Aggregates over `aggregate_window`, one entry per stored column. Requires
@@ -332,7 +332,7 @@ text_sensor:
   - **average**, **min** and **max** (*Optional*, [Sensor](/components/sensor/)): Published every
     `aggregate_interval`, and `unknown` - never a `0` - while no stored record lies inside
     `aggregate_window`. Each one takes the unit and the device class of the column's source sensor unless
-    they are set explicitly.
+    they are set explicitly. A read that fails publishes them as unknown.
 - **log** (*Optional*, [Text Sensor](/components/text_sensor/)): Mirrors the important log lines as text:
   `history opened`, `history flushed`, `history cleared`, `history recreated (the column set changed)`,
   `clearing the history did not persist` and `history cleared, its recovery copies remain`.
@@ -436,11 +436,11 @@ values. A value stored as unknown is left empty. The optional `from` and `to` qu
 timestamps, limit the range: `/history.csv?from=1758900000&to=1758986400`.
 
 The credentials of `web_server` `auth` apply. The file is sent in chunks, so it does not have to fit in memory,
-and records are still written while a download runs. A `from` or `to` that is not a number is answered with
-status 400. Status 503 means that a download is already running, that there is no database at the moment, or
-that the device is out of memory. A download that the device cannot finish - a block that cannot be read, or a
-full ring overwriting rows before they were sent - is cut off without the final chunk, which clients report as
-an incomplete transfer.
+and records are still written while a download runs. A `from` or `to` that is not a whole number of seconds,
+negative ones included, is answered with status 400. Status 503 means that a download is already running, that
+there is no database at the moment, or that the device is out of memory. A download that the device cannot
+finish - a block that cannot be read, `tsdb.clear`, or a full ring overwriting rows before they were sent - is
+cut off without the final chunk, which clients report as an incomplete transfer.
 
 ## See Also
 
