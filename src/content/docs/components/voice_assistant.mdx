@@ -166,7 +166,7 @@ Listens for one voice command then stops.
 - **wake_word** (*Optional*, string, [templatable](/automations/templates)): The wake word that was used to trigger the voice assistant
   when using on-device wake word such as [Micro Wake Word](/components/micro_wake_word/).
 
-Call `voice_assistant.stop` to signal the end of the voice command if `silence_detection` is set to `false`.
+Call `voice_assistant.submit` to signal the end of the voice command if `silence_detection` is set to `false`.
 
 ### `voice_assistant.start_continuous` Action
 
@@ -176,14 +176,14 @@ Call `voice_assistant.stop` to stop the cycle.
 
 ### `voice_assistant.stop` Action
 
-Stop listening for voice commands. While the microphone is streaming to Home Assistant, the audio stream ends and Home
-Assistant answers what it has heard, as it does when silence detection ends a command. Before the stream starts, or
-before Home Assistant accepts a wake word heard on the device, the run is cancelled. While the answer is playing, it is
-stopped.
+Stop listening for voice commands. A command in progress is discarded. To get an answer to it, use
+`voice_assistant.submit`.
 
-### `voice_assistant.cancel` Action
+### `voice_assistant.submit` Action
 
-Stop the run and discard the voice command, without an answer. Also stops a response that is playing.
+End the voice command, so that Home Assistant answers what it has heard so far, as it does when silence detection ends
+a command. Before the audio stream starts there is nothing to answer, and this does the same as `voice_assistant.stop`.
+Once the command has ended, this does nothing, so a response that is playing carries on.
 
 ## Conditions
 
@@ -282,9 +282,8 @@ voice_assistant:
 
 ## Push to Talk
 
-Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/). Home Assistant answers
-what was said while the button was held. A press released before the audio reaches Home Assistant is cancelled. Use
-`voice_assistant.cancel` to discard a command instead.
+Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/). Releasing the button
+ends the command, and Home Assistant answers what was said.
 
 ```yaml
 voice_assistant:
@@ -301,8 +300,7 @@ binary_sensor:
       - voice_assistant.start:
           silence_detection: false
     on_release:
-      # Home Assistant answers what was said while the button was held
-      - voice_assistant.stop:
+      - voice_assistant.submit:
 ```
 
 ## Click to Converse
