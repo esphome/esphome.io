@@ -580,7 +580,7 @@ binary_sensor:
 Configuration variables:
 
 - **min_length** (*Optional*, [Time](/guides/configuration-types/#time)): How long the button must be held
-  before this automation triggers. Defaults to `1s`.
+  before this automation triggers. Must be greater than zero. Defaults to `1s`.
 - See [Automation](/automations/).
 
 ### `on_short_click`
@@ -589,7 +589,7 @@ This automation will be triggered when the button is released, but only if
 [`on_long_press`](#on_long_press) did not trigger during that press. It works as a pair with
 `on_long_press`, so the binary sensor must also have an `on_long_press`: its `min_length` is where a short click
 ends and a long press begins. Together they give a button that does one thing on a tap and another on a hold.
-Exactly one of them runs for each press, with no timings to match. For a press on its own, without a long press,
+At most one of them runs for each press, with no timings to match. For a press on its own, without a long press,
 use [`on_click`](#binary_sensor-on_click). Each binary sensor can have one `on_short_click`.
 
 ```yaml
@@ -607,8 +607,8 @@ binary_sensor:
 Configuration variables:
 
 - **min_length** (*Optional*, [Time](/guides/configuration-types/#time)): The shortest press that counts, to
-  ignore glitches. Must be shorter than the `min_length` of `on_long_press`. Defaults to `50ms`, as for
-  [`on_click`](#binary_sensor-on_click).
+  ignore glitches. Keep it shorter than the `min_length` of `on_long_press`, or `on_short_click` never triggers.
+  Defaults to `50ms`, as for [`on_click`](#binary_sensor-on_click).
 - See [Automation](/automations/).
 
 > [!NOTE]
