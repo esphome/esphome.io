@@ -12,6 +12,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { rehypeHeadingSlugs } from "./src/lib/rehype-heading-slugs.mjs";
 import { rehypeExternalLinksBlog } from "./src/lib/rehype-external-links-blog.mjs";
+import { remarkLiveUpdates, liveUpdatesBlogOrder } from "./src/lib/live-updates.mjs";
 import componentsJson from "./src/integrations/components-json.ts";
 import routeIndex from "./src/integrations/route-index.ts";
 import { authors } from "./src/authors.mjs";
@@ -122,6 +123,7 @@ function getComponentItems() {
 export default defineConfig({
   site: "https://esphome.io",
   vite: {
+    plugins: [liveUpdatesBlogOrder()],
     resolve: {
       alias: {
         "@components": path.resolve(__dirname, "./src/components"),
@@ -152,7 +154,7 @@ export default defineConfig({
     // unified processor. @astrojs/mdx inherits these settings for .mdx files.
     processor: unified({
       gfm: true,
-      remarkPlugins: [remarkAlert, remarkMath],
+      remarkPlugins: [remarkAlert, remarkMath, remarkLiveUpdates],
       rehypePlugins: [rehypeHeadingSlugs, rehypeKatex, rehypeExternalLinksBlog],
     }),
   },
@@ -198,7 +200,7 @@ export default defineConfig({
         PageTitle: "./src/components/PageTitle.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
       },
-      customCss: ["./src/styles/custom.css", "katex/dist/katex.min.css"],
+      customCss: ["./src/styles/custom.css", "./src/styles/live-updates.css", "katex/dist/katex.min.css"],
       sidebar: [
         {
           label: "Getting Started",
