@@ -50,8 +50,7 @@ text_sensor:
 - **devices** (*Optional*, list): One text sensor per device slot, 1 to 16 slots. All options from
   [Text Sensor](/components/text_sensor/#config-text_sensor).
 - **host_channels** (*Optional*): The host channels of the USB controller that are in use and in total, for example
-  `15/16`. With a host on both USB controllers of the ESP32-P4, both are shown, for example `HS 15/16, FS 2/8`.
-  All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+  `15/16`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
 
 At least one of **devices** and **host_channels** is required.
 
@@ -68,8 +67,8 @@ USB HUB - Hub - Full-Speed - 1A86:8091
   are shown as `?`.
 - **classes**: The USB classes of all interfaces of the device, so a composite device shows each of its functions.
   Recognised are Audio, Serial / CDC, HID, Keyboard, Mouse, Printer, Mass Storage, Hub, Smart Card, Video,
-  Bluetooth / Wireless and Vendor-specific; other classes are shown as `Class 0xNN`. A keyboard or mouse is
-  recognised when it uses the HID boot protocol.
+  Bluetooth / Wireless and Vendor-specific. The first class that is not recognised is shown as `Class 0xNN`, any
+  further ones are left out. A keyboard or mouse is recognised when it uses the HID boot protocol.
 - **speed**: The speed the USB host negotiated with the device: Low-Speed, Full-Speed or High-Speed.
 
 Devices come first and hubs last, each group in order of USB address, so a device can move to another slot when
@@ -79,8 +78,9 @@ there are slots, the last ones are left out of the slots and a warning is logged
 > [!NOTE]
 > The component lists the devices that the USB Host of ESP-IDF has enumerated. A device that fails enumeration,
 > for example because no host channel is free, is not listed. Every connected device takes one host channel of
-> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two. Use
-> **host_channels** to see how many are left.
+> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two.
+> Components that use a device take more channels while they have its endpoints open, for example during audio
+> playback. Use **host_channels** to see how many are in use.
 
 ## See Also
 
