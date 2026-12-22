@@ -455,8 +455,10 @@ esphome upload --bootloader --file bootloader.bin name-of-your-config.yaml
 ## nRF52
 
 On [nRF52](/components/nrf52/) boards with `bootloader: adafruit_nrf52_no_sd`, this platform installs firmware over
-the network interface. The Adafruit UF2 bootloader stays in place and ESPHome adds a small stage2 loader: a new image
-is written to the second application slot, and the stage2 loader copies it into the active slot on the next boot.
+the network interface. The IPv6 network interface on nRF52 is provided by the [OpenThread](/components/openthread/)
+component, which must be configured for the device to be reachable over the network. The Adafruit UF2 bootloader stays
+in place and ESPHome adds a small stage2 loader: a new image is written to the second application slot, and the stage2
+loader copies it into the active slot on the next boot.
 
 ```yaml
 # Example configuration entry
