@@ -33,7 +33,8 @@ specified, or a custom init sequence can be provided.
 | ST7701S     | 480x480            |
 
 The `RPI` driver chip represents displays without an SPI interface, so no init sequence is required. The `CUSTOM`
-model has no predefined config options so requires a full yaml configuration.
+model has no predefined config options so requires a full yaml configuration - including the six panel timing
+options, which have no default for `CUSTOM` and `RPI`.
 
 ### Supported integrated display boards
 
@@ -141,17 +142,17 @@ display:
   that is also used elsewhere in the configuration, for example by a GPIO switch, is left out, so you can
   control that pin yourself. If every other use of the pin sets `allow_other_uses: true`, the pin is shared
   with the display instead. Setting `enable_pin` replaces all of the model's default enable pins.
-- **hsync_pulse_width** (*Optional*, int): The horizontal sync pulse width.
-- **hsync_front_porch** (*Optional*, int): The horizontal front porch length.
-- **hsync_back_porch** (*Optional*, int): The horizontal back porch length.
-- **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
-- **vsync_front_porch** (*Optional*, int): The vertical front porch length.
-- **vsync_back_porch** (*Optional*, int): The vertical back porch length.
+- **hsync_pulse_width** (**Required** unless the model provides them, int): The horizontal sync pulse width.
+- **hsync_front_porch** (**Required** unless the model provides them, int): The horizontal front porch length.
+- **hsync_back_porch** (**Required** unless the model provides them, int): The horizontal back porch length.
+- **vsync_pulse_width** (**Required** unless the model provides them, int): The vertical sync pulse width.
+- **vsync_front_porch** (**Required** unless the model provides them, int): The vertical front porch length.
+- **vsync_back_porch** (**Required** unless the model provides them, int): The vertical back porch length.
 - **pclk_frequency** (*Optional*): Set the pixel clock speed. Default is 8MHz.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 
-The horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values are optional, but will
-likely require changing from the default values for a specific display. Refer to the manufacturer's sample code
+All predefined models provide the horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values;
+for the `CUSTOM` and `RPI` models they are required and have no default. Refer to the manufacturer's sample code
 for suitable values. These specify timing requirements for the display.
 
 ## Additional Configuration for non-RPI displays
