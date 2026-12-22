@@ -311,6 +311,25 @@ buffer size of 12% is recommended, and it will be allocated in internal RAM if p
 of display redraws, since internal RAM is much faster to access than PSRAM. This may however reduce the internal RAM
 available for other components. A buffer size greater than 25% will be always allocated in PSRAM if available.
 
+### Widget Nesting and Stack Size
+
+LVGL draws the screen by recursion, so each level of widget nesting uses more stack in the loop task. Widgets such as
+`tabview`, `tileview` and `menu` add levels of their own. If the stack runs out, the device can crash or reboot,
+often while it is starting.
+
+On ESP32, ESPHome estimates the stack needed for the deepest nesting in the configuration. It logs a warning at
+validation time when the estimate is larger than the loop task stack. The warning suggests a value for
+`loop_task_stack_size` in the [advanced ESP32 options](/components/esp32/#advanced-configuration):
+
+```yaml
+esp32:
+  framework:
+    advanced:
+      loop_task_stack_size: 16384
+```
+
+The loop task stack can be at most 32768 bytes. If the estimate is larger than that, reduce the widget nesting.
+
 <span id="lvgl-multi-conf"></span>
 
 ### Multiple LVGL configurations

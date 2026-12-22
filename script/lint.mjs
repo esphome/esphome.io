@@ -259,7 +259,7 @@ async function buildAnchorCache() {
         pagePath = pagePath.replace(/\\/g, "/");
 
         const content = await readFile(fullPath, "utf-8");
-        const anchors = collectPageAnchors(content);
+        const anchors = collectPageAnchors(content, fullPath);
 
         cache.set(pagePath, anchors);
       }

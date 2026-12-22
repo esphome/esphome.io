@@ -6,8 +6,8 @@ import APIRef from '@components/APIRef.astro';
 import Figure from '@components/Figure.astro';
 import MadokaControllerImg from './images/daikin_madoka.png';
 
-The `daikin_madoka` climate platform controls a Daikin Madoka (BRC1H) wired controller over Bluetooth Low Energy (BLE).
-It reports room temperature and lets you set the operating mode, target temperatures and fan speed.
+The `daikin_madoka` component creates a climate device that controls a Daikin Madoka (BRC1H)
+wired controller over Bluetooth, the way the Daikin smartphone app does.
 
 <Figure
   src={MadokaControllerImg}
@@ -15,46 +15,62 @@ It reports room temperature and lets you set the operating mode, target temperat
   layout="constrained"
 />
 
+This component supports the following functionality:
+
+- Set the operating mode: off, heat, cool, dry, fan only, heat/cool (auto)
+- Set the cooling and heating target temperatures (two-setpoint mode)
+- Show the current room temperature
+- Set the fan speed: auto, low, medium, high
+
 ## Base Configuration
 
-Configure an [ESP32 BLE Tracker](/components/esp32_ble_tracker/) and a [BLE Client](/components/ble_client/)
-for the Madoka. Set `io_capability` to `display_yes_no` or `keyboard_display` in [ESP32 BLE](/components/esp32_ble/).
-
 ```yaml
+# Example configuration entry
+esp32_ble_tracker:
+
+esp32_ble:
+  io_capability: display_yes_no
+
+ble_client:
+  - mac_address: XX:XX:XX:XX:XX:XX
+    id: madoka_climate
+
 climate:
   - platform: daikin_madoka
     name: "Madoka Climate"
-    ble_client_id: madoka_client
+    ble_client_id: madoka_climate
 ```
-
-The thermostat supports Off, Heat, Cool, Dry, Fan Only and Heat/Cool (Auto). Fan speeds are Auto, Low, Medium and High.
-By default, the thermostat uses separate heating and cooling targets. To follow the rules configured on the wall
-controller, enable [adaptive temperature control](#adaptive-temperature-control).
-
-## Pairing
-
-On the first connection, the Madoka displays a pairing code. Check that the code matches the one in the ESP32 log
-and confirm it on the Madoka. The ESP32 accepts the code automatically and saves the bond for later connections.
 
 ## Configuration Variables
 
-- **ble_client_id** (**Required**, [ID](/guides/configuration-types/#id)) identifies the BLE client for this controller.
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)) sets the climate polling interval.
-  Defaults to `10s`. ESPHome also requests a fresh reading two seconds after a power or mode change.
+- **ble_client_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the
+  [BLE Client](/components/ble_client/) used for the communication.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
+  device for state updates. Defaults to `10s`.
 - **adaptive_setpoints** (*Optional*, boolean) follows the controller's temperature profile. Defaults to `false`.
   Adaptive control requires an **update_interval** of `30s` or less. This leaves at least `15s` for queued commands
   and Bluetooth delays before the profile expires.
 - All other options from [Climate](/components/climate/#config-climate).
 
+## Pairing
+
+The controller expects to pair with a smartphone and compares a pairing code with it, so `esp32_ble`
+needs `io_capability: display_yes_no` or `keyboard_display`; the configuration is rejected otherwise.
+
+On the first connection the Madoka shows a pairing code and asks you to confirm it on the controller.
+The ESP32 logs the same code and accepts it automatically, so confirming on the Madoka is the only
+manual step. The ESP32 keeps the bond, so the question does not come back on later connections.
+
 ## Adaptive Temperature Control
 
-To follow the profile set on the Madoka, enable `adaptive_setpoints` for that controller.
+By default, the climate device requires two targets. To follow the Madoka's temperature profile instead,
+enable `adaptive_setpoints` for that controller.
 
 ```yaml
 climate:
   - platform: daikin_madoka
     name: "Madoka Climate"
-    ble_client_id: madoka_client
+    ble_client_id: madoka_climate
     update_interval: 10s
     adaptive_setpoints: true
 ```
@@ -80,17 +96,20 @@ ESPHome blocks temperature writes while disconnected, when the profile is unknow
 restrictions are active or after `45s` without a valid setpoint report.
 A fresh, supported report restores control. ESPHome never changes the Madoka's temperature profile.
 
-You can still turn the unit off if a temperature in the same request is invalid or the profile has expired.
-For a combined mode and temperature change, ESPHome submits the mode and target over Bluetooth before it
-requests power on. If either submission fails after three attempts, ESPHome cancels the pending power-on request.
+If a request includes an invalid target, ESPHome skips the mode change and power-on. You can still turn the
+unit off or change the fan speed in the same request.
+
+For a valid mode and temperature change, ESPHome sends the mode and target over Bluetooth before requesting
+power on. If either write fails three times, ESPHome cancels the pending power-on request.
 
 After changing a profile in Madoka Assistant, disconnect the phone so the ESP32 can reconnect.
 The next valid setpoint report updates how ESPHome handles temperature changes.
 
 ## Credits
 
-This component builds on [@blafois](https://github.com/blafois)'s work
-[reverse engineering the Daikin Madoka protocol](https://github.com/blafois/Daikin-Madoka-BRC1H-BLE-Reverse).
+This component is based on the work of [@blafois](https://github.com/blafois), who reverse engineered the
+Daikin Madoka protocol:
+[Daikin Madoka BRC1H BLE reverse engineering](https://github.com/blafois/Daikin-Madoka-BRC1H-BLE-Reverse).
 
 ## See Also
 
