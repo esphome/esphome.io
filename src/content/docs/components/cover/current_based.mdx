@@ -86,7 +86,8 @@ cover:
   should drain to consider the cover is blocked during closing.
 
 - **stop_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that should
-  be performed to stop the cover.
+  be performed to stop the cover. It also runs at a change of direction, before the open or close action.
+  See [Stop Action](#stop-action).
 
 - **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The maximum duration the cover should be opening
   or closing. Useful for protecting from dysfunctional motor integrated endstops.
@@ -105,6 +106,20 @@ cover:
   to notify other systems about this situation
 
 - All other options from [Cover](/components/cover/#config-cover).
+
+## Stop Action
+
+The stop action also runs when the cover changes direction, right before the open or close action of the new
+direction. Write it so that it switches the relays off at once:
+
+- Turn the relays off first, before any `delay`. At a change of direction the new movement starts as soon as the
+  stop action waits, and the rest of the stop action is cancelled.
+- If the stop action sends a cover command, put it last. The command starts a new movement, which cancels the rest
+  of the stop action.
+
+> [!WARNING]
+> Also set `interlock` on the two relay switches, as in the [Shelly 2.5 example](#use-with-shelly-2-5), so that
+> both directions can never be switched on at the same time.
 
 ## Use with Shelly 2.5
 
