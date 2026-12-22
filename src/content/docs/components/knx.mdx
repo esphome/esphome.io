@@ -88,6 +88,12 @@ the sub number in quotes (`"9.001"`). Without the quotes YAML reads the value as
 
 Apart from `5.001` and `5.003`, the sub number does not change how the value is packed, so `9.001` (temperature)
 and `9.007` (humidity) are both type `9`. A value outside the range is limited to the range when it is sent.
+A value that is not a number, such as the state of a sensor without a reading, is not sent, and a warning is
+logged.
+
+The sub numbers `7.003`, `7.004`, `8.003`, `8.004`, `8.010` and `13.002` are not supported yet and are rejected.
+Their value is a multiple of the number in the telegram, for example `8.010` counts in steps of 0.01 %. To use one,
+give the main number and send that number yourself: `dpt: 8` with `value: 5000` is 50 % for `8.010`.
 
 Values are 32 bit floats, which hold whole numbers exactly only up to 16777216. Larger values of the types
 `12` and `13`, such as a high energy counter, lose their last digits.
@@ -133,6 +139,13 @@ Configuration variables:
 
 - **group_address** (**Required**, string): The group address to read.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `knx` component.
+
+The group address can also be given directly:
+
+```yaml
+on_...:
+  - knx.read: 1/2/3
+```
 
 ## `on_telegram` Trigger
 
