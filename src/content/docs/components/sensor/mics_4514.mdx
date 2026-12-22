@@ -61,9 +61,9 @@ restart, and the baseline is taken again after every restart or OTA update.
 With `learning_time` set, the baseline follows the sensor while it runs. The reducing element (CO, CH4, C2H5OH, H2 and
 NH3) reads highest in clean air and the oxidizing element (NO2) reads lowest, so each baseline moves quickly towards
 clean air, with a time constant of 10 minutes, and slowly away from it, over the learning time. This assumes the air
-is clean at least once per learning time. If it is not, the gas values read too high, and pollution that lasts longer
-than the learning time is slowly counted as clean air. A shorter learning time adapts sooner, but also forgets a long
-pollution event sooner.
+is clean at least once per learning time. If it is not, the baseline drifts towards the polluted level and the gas
+values read too low: pollution that lasts longer than the learning time is slowly counted as clean air. A shorter
+learning time adapts sooner, but also forgets a long pollution event sooner.
 
 `24h` is a good starting point. In a three-day test in a room in daily use, it kept the clean-air level through a day
 with the windows closed, while `12h` drifted below it and `4d` adapted too slowly. After the device is moved, the
@@ -91,7 +91,7 @@ sensor:
 
 - The baseline is saved at every restart, OTA update and deep sleep. While the device runs it is saved at most once
   an hour to limit flash wear, so after a power loss the restored baseline can be up to an hour old.
-- Neither option changes how the gas values are calculated. They are estimates based on the datasheet curves: in clean
+- Neither option changes the conversion curves. The gas values are estimates based on the datasheet curves: in clean
   air they read about 4.2 ppm CO and 0.164 ppm NO2, and the five reducing gases come from the same element, so they
   always move together. For a trend or an air quality index, use the ratio sensors.
 - There is no temperature or humidity compensation. The datasheet curves are given at 25 °C and 50% RH.
