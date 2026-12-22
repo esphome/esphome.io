@@ -1,0 +1,67 @@
+---
+description: "Instructions for setting up ICM-426xx Accelerometer/Gyroscope sensors."
+title: "ICM-426xx Accelerometer/Gyroscope Sensor"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `icm426xx` motion platform allows you to use TDK InvenSense ICM-42605, ICM-42627 and ICM-42688-P
+Accelerometer/Gyroscope sensors with ESPHome. The [I²C Bus](/components/i2c/) is required to be set up in your
+configuration for this sensor to work.
+
+These chips are 6-axis IMUs including a 16-bit 3-axis accelerometer and a 16-bit 3-axis gyroscope, plus an on-chip
+temperature sensor. The chip is detected automatically from its `WHO_AM_I` value:
+
+| Chip | `WHO_AM_I` | Tested |
+| --- | --- | --- |
+| [ICM-42605](https://invensense.tdk.com/en-us/products/inertial-sensors/icm-42605) | `0x42` | No |
+| ICM-42627 | `0x20` | Yes |
+| [ICM-42688-P](https://www.invensense.tdk.com/en-us/products/6-axis/icm-42688-p) | `0x47` | No |
+
+The chips marked "No" use the same registers, but nobody has reported trying them with ESPHome yet. Other chips are
+refused. Among them, the ICM-42607 and ICM-42670 have similar names but different registers.
+
+```yaml
+# Example configuration entry
+motion:
+  - platform: icm426xx
+    accelerometer_range: 4G
+    gyroscope_range: 2000DPS
+
+sensor:
+  - platform: motion
+    type: acceleration_x
+    name: "ICM-426xx Accel X"
+  - platform: motion
+    type: gyroscope_x
+    name: "ICM-426xx Gyro X"
+  - platform: motion
+    type: roll
+    name: "ICM-426xx Roll"
+```
+
+## Configuration Variables
+
+- **address** (*Optional*, int): Manually specify the I²C address of the sensor. Defaults to `0x68`; it is `0x69` when
+  the chip's `AP_AD0` pin is high.
+- **accelerometer_range** (*Optional*, string): The full-scale range of the accelerometer. One of
+  `2G`, `4G`, `8G`, `16G`. Defaults to `4G`.
+- **accelerometer_odr** (*Optional*, string): The output data rate of the accelerometer. One of
+  `12_5HZ`, `25HZ`, `50HZ`, `100HZ`, `200HZ`, `500HZ`, `1000HZ`, `2000HZ`, `4000HZ`, `8000HZ`. Defaults to `100HZ`.
+- **gyroscope_range** (*Optional*, string): The full-scale range of the gyroscope. One of
+  `125DPS`, `250DPS`, `500DPS`, `1000DPS`, `2000DPS`. Defaults to `2000DPS`.
+- **gyroscope_odr** (*Optional*, string): The output data rate of the gyroscope. The same options as
+  `accelerometer_odr`. Defaults to `100HZ`.
+
+- All other options from [Motion](/components/motion/) and [I²C](/components/i2c/).
+
+As IMUs with both an accelerometer and a gyroscope, these chips support all of the
+[Motion](/components/motion/) sensor types, as well as the orientation and gesture
+[binary sensors](/components/motion/#binary-sensor) (`face_up`, `face_down`, `free_fall`, `moving`)
+and the shake [event](/components/motion/#event).
+
+## See Also
+
+- [Motion Component](/components/motion/)
+- [ICM-426xx Temperature Sensor](/components/sensor/icm426xx/)
+- <APIRef text="icm426xx.h" path="icm426xx/icm426xx.h" />

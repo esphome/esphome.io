@@ -1,0 +1,31 @@
+---
+description: "Instructions for setting up ICM-426xx temperature sensor."
+title: "ICM-426xx Temperature Sensor"
+---
+
+The `icm426xx` sensor platform provides access to the temperature sensor in a TDK InvenSense ICM-42605, ICM-42627 or
+ICM-42688-P Accelerometer/Gyroscope with ESPHome. It requires a [`motion`](/components/motion/) component to be
+configured with the `icm426xx` platform, which handles the accelerometer and gyroscope data processing and configures
+the device. See that component for more information.
+
+```yaml
+# Example configuration entry
+motion:
+  - platform: icm426xx
+
+sensor:
+  - platform: icm426xx
+    name: "ICM-426xx Temperature"
+```
+
+## Configuration Variables
+
+- **icm426xx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `icm426xx` motion
+  platform this sensor reads from. Needed only when more than one ICM-426xx is configured.
+- **type** (*Optional*, string): Must be set to `temperature`, or simply omitted.
+- All other options from [Sensor](/components/sensor/).
+
+## See Also
+
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- [ICM-426xx Accelerometer/Gyroscope platform](/components/motion/icm426xx/)
