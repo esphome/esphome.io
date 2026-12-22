@@ -64,8 +64,10 @@ movement. It cannot tell whether a person who stays still is in the room.
   [Reading the Diagnostics](#reading-the-diagnostics) for when to use `distinct`.
 - **motion_on_hits** (*Optional*, int): Number of consecutive evaluations above the threshold required to report
   motion. Range 1 to 255. Defaults to `4`. Increase it to ignore brief movements.
+  Lower it if the sensor reports motion too late.
 - **motion_off_hits** (*Optional*, int): Number of consecutive evaluations at or below the threshold required to
   clear motion. Range 1 to 255. Defaults to `3`. Increase it to tolerate short pauses.
+  Lower it if motion clears too slowly.
 
 Use these settings to ignore brief movements and keep motion active during short pauses.
 
@@ -75,7 +77,7 @@ espectre:
   motion_off_hits: 40  # ~10 seconds
 ```
 
-These timings assume the default `evaluation_interval` of `250ms`.
+These timings assume the default [`evaluation_interval`](#advanced-configuration-variables) of `250ms`.
 
 You can also change `motion_on_hits` and `motion_off_hits` at runtime with the [numbers](#numbers), and
 `traffic_generator_target_mac` with the [text](#text).
