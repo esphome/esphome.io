@@ -303,11 +303,10 @@ A calibration turns the resistance the sensor shows in clean air into the R0 eve
   warning clears with the next valid reading.
 - With a `calibration:` block, a successful result is stored in flash unless `persist: false`, and is restored at boot.
   The stored value is tied to `sensor_type:`, `gas:`, the input, the correction mode, `vcc:`, `rl:`, the divider /
-  `voltage_multiplier:` and `ratio_in_clean_air:`. The input is `pin:`, or the sensor `voltage:` names with its pin,
-  channel, multiplexer, address, bus pins, gain, attenuation and reference voltage. Renaming the `id` of that sensor keeps
-  the value for the ADC platforms of ESPHome. For a voltage source from an external component that has no `pin`,
-  `number`, `channel` or `multiplexer` setting, the `id` is part of the input too. After a change to one of these, the
-  sensor calibrates again.
+  `voltage_multiplier:` and `ratio_in_clean_air:`. The input is `pin:`, or the `id` of the sensor `voltage:` names. After
+  a change to one of these, the sensor calibrates again.
+- The settings of the `voltage:` sensor are not part of the input: after moving it to another pin, channel or address
+  under the same `id`, run `mq_gas_sensors.calibrate_r0` in clean air. Renaming its `id` discards the stored value.
 - `mq_gas_sensors.calibrate_r0` starts a new run, including when a stored or configured R0 is in use. A request during
   a running calibration is ignored, and one during `warmup_time:` starts when the warm-up ends.
 
