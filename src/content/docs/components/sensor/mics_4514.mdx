@@ -32,7 +32,7 @@ sensor:
     update_interval: 60s
 ```
 
-## Configuration variables
+## Configuration Variables
 
 - **nitrogen_dioxide** (*Optional*): All options from [Sensor](/components/sensor)
 - **carbon_monoxide** (*Optional*): All options from [Sensor](/components/sensor)
@@ -42,6 +42,61 @@ sensor:
 - **ammonia** (*Optional*): All options from [Sensor](/components/sensor)
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   sensor. Defaults to `60s`.
+- **learning_time** (*Optional*, [Time](/guides/configuration-types/#time)): Turn on the
+  [long-term baseline](#long-term-baseline) and set how slowly the baseline moves away from clean air. Must be
+  between `1h` and `7d`. If not set, the baseline is the single reading taken after the warm-up.
+- **store_baseline** (*Optional*, boolean): Save the baselines in flash and restore them at boot. Requires
+  `learning_time`. Defaults to `false`.
+- **reducing_ratio** (*Optional*, [Sensor](/components/sensor/)): The reading of the reducing element divided by its
+  baseline. `1.0` is clean air, lower values mean more reducing gas.
+- **oxidizing_ratio** (*Optional*, [Sensor](/components/sensor/)): The reading of the oxidizing element divided by
+  its baseline. `1.0` is clean air, higher values mean more oxidizing gas.
+
+## Long-Term Baseline
+
+Each gas value is calculated relative to a baseline: the reading of the sensor in clean air. By default the baseline
+is a single reading taken after the warm-up. If the air is not clean at that moment, every value is off until the next
+restart, and the baseline is taken again after every restart or OTA update.
+
+With `learning_time` set, the baseline follows the sensor while it runs. The reducing element (CO, CH4, C2H5OH, H2 and
+NH3) reads highest in clean air and the oxidizing element (NO2) reads lowest, so each baseline moves quickly towards
+clean air, with a time constant of 10 minutes, and slowly away from it, over the learning time. This assumes the air
+is clean at least once per learning time. If it is not, the gas values read too high, and pollution that lasts longer
+than the learning time is slowly counted as clean air. A shorter learning time adapts sooner, but also forgets a long
+pollution event sooner.
+
+`24h` is a good starting point. In a three-day test in a room in daily use, it kept the clean-air level through a day
+with the windows closed, while `12h` drifted below it and `4d` adapted too slowly. After the device is moved, the
+readings take about one learning time to settle.
+
+With `store_baseline` set, the baselines are also saved in flash and restored at boot, so the values carry on without
+a jump after a restart, an OTA update or deep sleep.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: mics_4514
+    id: mics
+    learning_time: 24h
+    store_baseline: true
+    carbon_monoxide:
+      name: Carbon Monoxide
+    reducing_ratio:
+      name: Reducing Ratio
+```
+
+> [!NOTE]
+> The stored baseline is linked to the `id` of the sensor. When you use `store_baseline`, give the sensor a fixed
+> `id`, so the stored baseline is still found after other changes to the configuration.
+
+- The baseline is saved at every restart, OTA update and deep sleep. While the device runs it is saved at most once
+  an hour to limit flash wear, so after a power loss the restored baseline can be up to an hour old.
+- Neither option changes how the gas values are calculated. They are estimates based on the datasheet curves: in clean
+  air they read about 4.2 ppm CO and 0.164 ppm NO2, and the five reducing gases come from the same element, so they
+  always move together. For a trend or an air quality index, use the ratio sensors.
+- There is no temperature or humidity compensation. The datasheet curves are given at 25 °C and 50% RH.
+- The datasheet warns that high concentrations of organic solvents, silicone vapours or cigarette smoke can poison the
+  sensing layer.
 
 ## See Also
 
