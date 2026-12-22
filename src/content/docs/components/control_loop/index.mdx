@@ -83,7 +83,8 @@ Configuration variables:
   full or the last value is safe depends on your plant. See [Choosing the Failure Output](#choosing-the-failure-output).
 
 - **initial_output** (*Optional*, percentage): The output from boot until the first valid measurement arrives.
-  Defaults to `failure_output`, or to `min_output` if `failure_output` is `hold`.
+  Defaults to `failure_output`, or to `min_output` if `failure_output` is `hold`. It also applies after every restart
+  while the plant is running, see [Choosing the Failure Output](#choosing-the-failure-output).
 
 - **min_output** (*Optional*, percentage): The lowest output the loop sets while it controls. Defaults to `0%`.
 
@@ -170,6 +171,11 @@ your plant:
 With `hold`, a sensor that fails before its first valid value leaves the output at `initial_output`, which defaults to
 `min_output`. A cooling pump with `hold` and `min_output: 0%` therefore stays off after a boot with a broken sensor.
 Set `failure_output` (or `initial_output`) to the safe value instead.
+
+After every restart, for example an update over the air, the loop starts from `initial_output`, even if the sensor is
+valid at once. With `failure_output: 100%` and no `initial_output`, the actuator therefore moves to `100%`, and a slow
+loop needs a long time to bring it back. If that disturbs your plant, set `initial_output` to a value it tolerates at
+any time. Then also set `sensor_timeout`: without it, a sensor that never publishes leaves the output there.
 
 ## Troubleshooting
 
