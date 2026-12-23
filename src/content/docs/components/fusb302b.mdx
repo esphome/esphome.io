@@ -53,6 +53,11 @@ The component stays at 5 V Type-C default power when:
   and sends a soft reset.
 - The source rejects the request, does not answer it in time, or does not report the new supply as ready in time.
 
+The component uses USB PD 3.0, and USB PD 2.0 with a source that only supports that revision. A source keeps the
+USB PD revision of a connection until the cable is unplugged or the connection is hard reset. After a restart under a
+contract that an older ESPHome version made, the component therefore stays at USB PD 2.0 until the cable is plugged
+in again.
+
 The negotiation runs in a dedicated FreeRTOS task, so replies to the source meet the PD timing requirements even
 while the main loop is busy. The first measurement of the CC lines is made 2 seconds after boot, to give the source
 time to settle.
