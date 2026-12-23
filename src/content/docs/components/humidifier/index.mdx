@@ -1,0 +1,40 @@
+---
+title: "Humidifier Component"
+description: "Configuration of humidifier entities."
+---
+
+The `humidifier` component is an experimental entity domain for humidifiers and dehumidifiers. It exposes on/off
+state, activity, current humidity, target humidity, and optional modes. A platform implements the entity and controls
+the hardware; the base component alone does not control a humidifier or measure humidity.
+
+## Base Configuration
+
+```yaml
+humidifier:
+  - platform: template
+    name: "Virtual Humidifier"
+```
+
+### Configuration Variables
+
+- **name** (*Optional*, string): The entity name. At least one of **name** and **id** is required.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID used to refer to the entity in code.
+- **device_class** (*Optional*, string): Either `humidifier` or `dehumidifier`.
+- **min_humidity** (*Optional*, integer): Minimum target humidity in percent. Defaults to `0`.
+- **max_humidity** (*Optional*, integer): Maximum target humidity in percent. Defaults to `100`.
+- **humidity_step** (*Optional*, integer): Target humidity increment in percent. Defaults to `1`.
+- **icon** (*Optional*, icon): The entity icon.
+- **internal** (*Optional*, boolean): Hide the entity from frontends. An entity with an ID but no name is internal by
+  default.
+- **disabled_by_default** (*Optional*, boolean): Whether frontends should disable the entity by default.
+- **entity_category** (*Optional*, string): The entity category.
+
+The range values must be integers. They must satisfy `0 <= min_humidity < max_humidity <= 100`, with a positive
+`humidity_step` no larger than `max_humidity - min_humidity`. The range must be evenly divisible by the step.
+
+Target humidity values must lie on a step measured from `min_humidity`. An invalid target or mode value causes the
+entire command to be rejected.
+
+## See Also
+
+- [Template Humidifier](/components/humidifier/template/)
