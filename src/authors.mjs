@@ -41,4 +41,10 @@ export const authors = {
     picture: "https://avatars.githubusercontent.com/marcelveldt?size=64",
     url: "https://github.com/marcelveldt",
   },
+  matthias: {
+    name: "Matthias Kerstner",
+    title: "Senior Product Manager",
+    picture: "https://avatars.githubusercontent.com/mkerstner?size=64",
+    url: "https://github.com/mkerstner",
+  },
 };
