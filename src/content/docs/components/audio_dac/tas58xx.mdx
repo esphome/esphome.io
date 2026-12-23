@@ -131,9 +131,8 @@ Configuration variables for each entry:
 - **channel** (*Optional*, enum): The channel the filter applies to: `left`, `right` or `both`. Defaults to `both`.
   A filter that boosts any frequency (by more than `0.1dB`) must set `channel`, otherwise validation fails: a boost
   meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
-- **ignore_eq_protection_checks** (*Optional*, boolean): `while_eq_on` entries only. Allow a filter that may protect
-  a speaker, such as a crossover high pass, in `while_eq_on`, so EQ OFF turns it off. Every build then shows a
-  warning. Defaults to `false`.
+- **ignore_eq_protection_checks** (*Optional*, boolean): `while_eq_on` entries only. Allow a high-pass, low-pass or
+  band-pass filter in `while_eq_on`, so EQ OFF turns it off. Every build then shows a warning. Defaults to `false`.
 
 Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
 rate. A filter that is not stable, for example one with the textbook signs for a1 and a2, or one with b0, b1 and b2
@@ -144,10 +143,10 @@ every filter frequency is about 8% lower: a filter at 1000 Hz acts at 919 Hz. Us
 rate, for example by sending the audio through a [Resampler Speaker](/components/speaker/resampler/) with
 `sample_rate: 48000`.
 
-A filter that blocks 0 Hz or 48 kHz (a gain below `-60dB` there), such as a high pass or low pass of a crossover,
-can protect a speaker. Such a filter in `while_eq_on` fails validation, unless the entry sets
-`ignore_eq_protection_checks: true`. A filter in `while_eq_on` that cuts 0 Hz or 48 kHz by more than 6 dB, such as a
-shelf, gives a warning, as EQ OFF raises the gain at that end of the range.
+A high-pass, low-pass or band-pass filter, such as a crossover filter, may protect a speaker, and EQ OFF would remove
+it. Such a filter in `while_eq_on` fails validation; `always_on` is the recommended place for it. If it is definitely
+required in `while_eq_on`, set `ignore_eq_protection_checks: true` in its entry. A filter in `while_eq_on` that cuts
+0 Hz or 48 kHz by more than 6 dB, such as a shelf, gives a warning, as EQ OFF raises the gain at that end of the range.
 
 The biquads of each channel are filled in the order listed, `always_on` first and then `while_eq_on`, up to 15 per
 channel. With `dac_mode: pbtl` only the left channel is output: `both` only applies to the left channel and `right`
