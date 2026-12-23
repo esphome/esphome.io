@@ -141,10 +141,31 @@ into ESPHome).
 
 This update platform requires:
 
-- **Host device** (running ESPHome): `ESP32-H2` or `ESP32-P4`
+- **Host device** (running ESPHome): `ESP32-C5`, `ESP32-H2` or `ESP32-P4`
 - **Co-processor** (being updated): Any ESP32 variant supported by ESP-Hosted (e.g., `ESP32-C6` as shown in the example)
 
 For embedded mode, the host device must have sufficient flash space to store the co-processor firmware binary.
+
+### ESP32-C5 host
+
+An ESP32-C5 host keeps Wi-Fi on its own radio and uses the co-processor for Bluetooth. For
+[ESP32 Hosted](/components/esp32_hosted) to build on such a host, set two `sdkconfig_options` on the
+[ESP32 platform](/components/esp32/):
+
+```yaml
+# ESP32-C5 host with its own Wi-Fi
+esp32:
+  variant: esp32c5
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_MBEDTLS_RSA_C: y
+      CONFIG_ESP_HOSTED_HOST_FEAT_WIFI: n
+```
+
+- `CONFIG_MBEDTLS_RSA_C`: ESP-Hosted needs RSA support in mbedTLS.
+- `CONFIG_ESP_HOSTED_HOST_FEAT_WIFI`: turns off ESP-Hosted's remote Wi-Fi layer, which would collide with the
+  host's own Wi-Fi library.
 
 ## Co-processor firmware
 
