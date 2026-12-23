@@ -136,8 +136,13 @@ Configuration variables for each entry:
   warning. Defaults to `false`.
 
 Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
-rate, regardless of the input audio sample rate. A filter that is not stable, for example one with the textbook signs
-for a1 and a2, or one with b0, b1 and b2 all zero, fails validation.
+rate. A filter that is not stable, for example one with the textbook signs for a1 and a2, or one with b0, b1 and b2
+all zero, fails validation.
+
+The DSP runs at 96 kHz with 48 kHz or 96 kHz input audio. With 44.1 kHz or 88.2 kHz input it runs at 88.2 kHz, so
+every filter frequency is about 8% lower: a filter at 1000 Hz acts at 919 Hz. Use a 48 kHz or 96 kHz input sample
+rate, for example by sending the audio through a [Resampler Speaker](/components/speaker/resampler/) with
+`sample_rate: 48000`.
 
 A filter that blocks 0 Hz or 48 kHz (a gain below `-60dB` there), such as a high pass or low pass of a crossover,
 can protect a speaker. Such a filter in `while_eq_on` fails validation, unless the entry sets
@@ -155,7 +160,7 @@ status and logs a warning, and the write is retried every `update_interval`.
 
 > [!TIP]
 > Set the I²C bus to `frequency: 400kHz`. At the default frequency writing the filters takes significantly
-> longer: at 400 kHz, 30 biquads take about 95 ms.
+> longer: at 400 kHz, 30 biquads take about 30 ms.
 
 ## Automations
 
