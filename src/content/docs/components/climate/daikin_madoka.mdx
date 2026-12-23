@@ -87,20 +87,24 @@ target. In Heat/Cool the thermostat offers a range. The profile determines how a
 When the targets are linked, changing one end of the range moves the other end to preserve the gap. For example,
 raising the heating target from 21 °C to 23 °C also raises the cooling target from 22 °C to 24 °C with a 1 °C gap.
 For independent targets, Heat/Cool requires the heating target to be at or below the cooling target. Heat and Cool
-allow the stored heating target to exceed the cooling target.
+allow the stored heating target to exceed the cooling target. If heating is set to 25 °C and cooling to 20 °C,
+you can still select Heat or Cool. To switch to Heat/Cool, first lower the heating target or raise the cooling
+target, or send an ordered pair with the mode change. ESPHome checks pending edits as well as reported targets.
 
 Use whole degrees within the reported limits for changes. ESPHome preserves fractional readings such as 21.5 °C
 when you change the other independent target.
 
 ESPHome blocks temperature writes while disconnected, when the profile is unknown, when additional range
 restrictions are active or after `45s` without a valid setpoint report.
-A fresh, supported report restores control. ESPHome never changes the Madoka's temperature profile.
+The same restrictions apply when you switch to Heat/Cool without sending any targets. A fresh, supported
+report restores control. ESPHome never changes the Madoka's temperature profile.
 
 If a request includes an invalid target, ESPHome skips the mode change and power-on. You can still turn the
 unit off or change the fan speed in the same request.
 
 For a valid mode and temperature change, ESPHome sends the mode and target over Bluetooth before requesting
-power on. If either write fails three times, ESPHome cancels the pending power-on request.
+power on. If you edit the temperature again before power-on, ESPHome sends the new target first. Repeating the
+start request does not bypass that step. If either write fails three times, ESPHome cancels the pending power-on.
 
 After changing a profile in Madoka Assistant, disconnect the phone so the ESP32 can reconnect.
 The next valid setpoint report updates how ESPHome handles temperature changes.
