@@ -110,16 +110,9 @@ ota:
 - Completely compromise device functionality
 - Use your devices as a pivot point to attack other network resources
 
-If you cannot use encryption, at least set an OTA password:
-
-```yaml
-ota:
-  - platform: esphome
-    password: !secret device_name__ota_password
-```
-
-Use a strong, unique password, store it in `secrets.yaml`, never share it across devices, and rotate it after a
-suspected compromise. A password and encryption cannot be combined; the key already authenticates the uploader.
+The OTA `password:` option only checks who is uploading; the image still travels in plaintext. It is deprecated and
+will be removed in ESPHome 2027.7.0. To move a device that uses one, see
+[Enabling Encryption on an Existing Device](/components/ota/esphome/#enabling-encryption-on-an-existing-device).
 
 ## Network Security
 
