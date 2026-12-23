@@ -179,11 +179,13 @@ wiring). The component then keeps logging `Measurement timed out` and the sensor
 own. To handle this, the component counts consecutive failed measurements and, after `max_timeouts` of
 them, recovers the sensor in place:
 
-- If `enable_pin` is set, the sensor is power-cycled over its XSHUT pin and re-initialized.
-- Otherwise, it is re-initialized over I²C.
+- If `enable_pin` is set, the sensor is power-cycled over its XSHUT pin and re-initialized. This also
+  recovers a sensor that is holding the I²C bus low.
+- Without `enable_pin`, the sensor is only re-initialized over I²C, which cannot recover a sensor that
+  is holding the bus low.
 
-A valid reading resets the counter. The number of recoveries is shown in the component's config dump at
-startup. Set `max_timeouts` higher to be more tolerant of occasional failed measurements.
+A successful result read resets the counter. The number of recoveries is shown in the component's config
+dump at startup. Set `max_timeouts` higher to be more tolerant of occasional failed measurements.
 
 ```yaml
 # Recover the sensor after 5 consecutive failed measurements (the default)
