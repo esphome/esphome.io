@@ -227,6 +227,9 @@ its first reboot, and a clean restart (an OTA update, `safe_mode:`) commits and 
 A `clear` that cannot be written to the file closes the database, so no record is written over the old
 history. The component reopens it from what is on the flash on a later interval.
 
+Three failed writes in a row close and reopen the database the same way, for example after the storage media
+was swapped.
+
 The commit deadline is evaluated after every write interval, including the intervals that dropped a record,
 so the last record that *was* written is never left unsynced for longer than `sync_interval` while the
 history has gaps. An interval in which nothing was written costs no commit at all.
@@ -391,7 +394,7 @@ button:
 
 The `tsdb.dump` action prints the newest `dump_rows` stored records to the log: a start line, a header line
 with the column names, then one line per record with the timestamp in Unix epoch seconds and the decoded engineering
-values with four decimal places.
+values, up to nine significant digits. A value stored as unknown is left empty.
 
 ```text
 [12:00:00][I][tsdb:1219]: history.tsdb: csv-dump begin (newest 4 records)
