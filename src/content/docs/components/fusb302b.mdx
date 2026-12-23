@@ -7,7 +7,9 @@ import APIRef from '@components/APIRef.astro';
 
 The `fusb302b` component supports the onsemi [FUSB302B](https://www.onsemi.com/products/interfaces/usb-type-c/fusb302b)
 USB Type-C and Power Delivery (PD) controller. It acts as a PD sink: when a USB-C power source is attached, it
-negotiates a power contract for a fixed supply voltage of up to 20 V.
+negotiates a power contract for a fixed supply voltage of up to 20 V, or for a voltage in 0.1 V steps from a
+Programmable Power Supply (PPS). It can also show what the attached charger offers and how it behaves when it shares
+power with another device.
 
 The FUSB302B communicates over [I²C](/components/i2c/), so an I²C bus must be configured. The component is
 only supported on ESP32.
@@ -23,8 +25,11 @@ fusb302b:
 
 - **interrupt_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The GPIO pin connected to the `INT_N`
   output of the FUSB302B. `INT_N` is an open-drain output; the internal pull-up of the pin is enabled by default.
-- **request_voltage** (**Required**, int): The voltage in volts to request from the source, from `5` to `20`. See
+- **request_voltage** (**Required**, float): The voltage to request from the source, from `5` to `20` V. Without
+  `pps`, only whole volts are allowed. With `pps: true`, steps of 0.1 V are allowed too, for example `7.4V`. See
   [Power Negotiation](#power-negotiation).
+- **pps** (*Optional*, boolean): Use the Programmable Power Supply (PPS) of a USB PD 3.0 source for voltages that no
+  fixed supply offers. Defaults to `false`. See [PPS](#pps).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 - **address** (*Optional*, int): The I²C address of the FUSB302B. Defaults to `0x22`, the address of the
   FUSB302BMPX. The FUSB302B01MPX, FUSB302B10MPX and FUSB302B11MPX use `0x23`, `0x24` and `0x25`.
@@ -38,6 +43,9 @@ fusb302b:
   finished. See [`on_power_ready` Trigger](#on_power_ready-trigger).
 - **on_request_failed** (*Optional*, [Automation](/automations/)): An automation to perform when a voltage request
   ends without a new contract. See [`on_request_failed` Trigger](#on_request_failed-trigger).
+- **on_source_capabilities_change** (*Optional*, [Automation](/automations/)): An automation to perform when the
+  source changes its offer while it stays plugged in. See
+  [`on_source_capabilities_change` Trigger](#on_source_capabilities_change-trigger).
 - **on_error** (*Optional*, [Automation](/automations/)): An automation to perform when communication with the
   FUSB302B fails. See [`on_error` Trigger](#on_error-trigger).
 
@@ -61,10 +69,38 @@ time to settle.
 > The requested voltage appears on VBUS. Make sure that everything connected to VBUS, such as the voltage regulator
 > that powers the ESP32, is rated for the highest voltage that `request_voltage` allows.
 
+### PPS
+
+Many USB PD 3.0 sources also offer a Programmable Power Supply: a voltage range, for example 3.3 to 11 V, in which
+the sink may ask for any voltage. With `pps: true`, the component chooses the supply like this:
+
+1. A fixed supply with exactly `request_voltage` is used first.
+2. Otherwise the first PPS range that contains `request_voltage` is used, at the maximum current of that range.
+3. Otherwise the rule above applies: the highest fixed supply that does not exceed `request_voltage`.
+
+A PPS source expects a new request at least every 10 seconds and ends the contract if none comes, so the component
+repeats the request every 8 seconds while a PPS contract is active. These repeats do not update the sensors and
+trigger no automation. If repeats are lost in a row, [`on_request_failed`](#on_request_failed-trigger) is triggered
+once until a repeat gets through again. A rejected repeat triggers it each time.
+
+If a new voltage is requested during a PPS contract and the source does not answer, the component keeps the PPS
+contract and triggers [`on_request_failed`](#on_request_failed-trigger).
+
+A source that only supports USB PD 2.0 offers no PPS, and the component uses rule 3. The same happens after a restart
+of the ESP32 when the source still holds a PD 2.0 contract from an older firmware, until the source is plugged in
+again.
+
+```yaml
+fusb302b:
+  interrupt_pin: GPIOXX
+  pps: true
+  request_voltage: 7.4V
+```
+
 ## Sensors
 
-The power contract is exposed through a `sensor` platform and a `text_sensor` platform. They are updated each time
-the power contract changes:
+The power contract is exposed through a `sensor` platform and a `text_sensor` platform. `voltage`, `current` and
+`contract` are updated each time the power contract changes:
 
 - At 5 V Type-C default power, before negotiation or when it fails, they report 5 V and 0.5 A (`0.50A @ 5V`).
 - After a successful negotiation, they report the voltage and maximum current of the new contract.
@@ -91,15 +127,79 @@ text_sensor:
   [Sensor](/components/sensor/#config-sensor).
 - **current** (*Optional*): A sensor that reports the maximum current of the current power contract in amperes. All
   options from [Sensor](/components/sensor/#config-sensor).
+- **max_voltage** (*Optional*): A sensor that reports the highest voltage the source offers, over fixed supplies and
+  PPS ranges, in volts. All options from [Sensor](/components/sensor/#config-sensor).
+- **max_current** (*Optional*): A sensor that reports the highest current of any offer in amperes. All options from
+  [Sensor](/components/sensor/#config-sensor).
+- **max_power** (*Optional*): A sensor that reports the highest power of a single offer in watts. All options from
+  [Sensor](/components/sensor/#config-sensor).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
+
+`max_voltage`, `max_current` and `max_power` are updated when the source sends its offers and show 0 when nothing
+is attached.
 
 ### Text Sensor Configuration Variables
 
 - **contract** (*Optional*): A text sensor that reports the current power contract, for example `3.00A @ 20V`,
-  or `Detached` when no source is attached. All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+  or `Detached` when no source is attached. A PPS contract ends with `PPS`, for example `3.00A @ 7.4V PPS`. All
+  options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **source_capabilities** (*Optional*): A text sensor that reports every offer of the source, for example
+  `5V 3A, 9V 3A, 15V 3A, 20V 3.25A, PPS 3.3-11V 5A`. All options from
+  [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **charger** (*Optional*): A text sensor that describes the source from what it reports, for example
+  `PD 3.0, 60W, unconstrained power`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+  See [Charger Description](#charger-description).
+- **power_sharing** (*Optional*): A text sensor that reports how a multi-port charger shares its power: `unknown`,
+  `seamless` or `interrupts power`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor). See
+  [Power Sharing](#power-sharing).
 - **fusb302b_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required
   when more than one `fusb302b` is configured.
+
+`source_capabilities` and `charger` show `Detached` when nothing is attached. With a USB-C source that sends
+no USB PD offers, `source_capabilities` shows `No PD`, `charger` shows `USB-C, no PD`, and the three maximum sensors
+show 0.
+
+### Charger Description
+
+The `charger` text sensor lists, in this order and only where the source reported it: the manufacturer name, vendor
+and product ID, the USB PD revision, the rated power (or the highest power of its offers), firmware and hardware
+version, and the abilities the source announces with its offers: `unconstrained power`, `USB data`,
+`dual role power`, `dual role data`, `unchunked messages` and `EPR`. It ends with `external supply` or
+`internal battery` if the source reports them. A source without USB PD shows `USB-C, no PD`.
+
+To get the name, IDs and versions, the component asks a USB PD 3.0 source once after each plug-in. It does this only
+when the `charger` text sensor is configured. Many chargers do not answer these questions, and the text then has only
+what their offers show.
+
+With the [logger](/components/logger/) at `VERBOSE` level, the component also logs the raw offers and the raw answers
+to these questions as hex. This helps when a charger reports something unexpected.
+
+### Power Sharing
+
+A charger with more than one port shares its power between them. When a device is plugged into another port, the
+charger sends new offers to this one. Some chargers keep the voltage on while they do this. Others switch it off for a
+moment or reset the connection, and the device on this port loses power.
+
+The `power_sharing` text sensor shows which kind the charger is, once it has seen such a change: `seamless` if the
+voltage stayed on, or `interrupts power` if the voltage went away and the charger came back within 5 seconds with
+different offers. Until then it shows `unknown`, and it goes back to `unknown` when the source is unplugged for more
+than 5 seconds. Plug something into another port of the charger to find out.
+
+```yaml
+fusb302b:
+  interrupt_pin: GPIOXX
+  request_voltage: 9V
+  on_source_capabilities_change:
+    - logger.log: "The charger changed its offer"
+
+text_sensor:
+  - platform: fusb302b
+    charger:
+      name: "Charger"
+    power_sharing:
+      name: "Charger Power Sharing"
+```
 
 ## Triggers
 
@@ -163,6 +263,7 @@ This automation is triggered when a voltage request ends without a new contract:
   that runs after the component failed at boot.
 - After the first negotiation, for example after a [`fusb302b.request_voltage`](#fusb302b-request_voltage-action)
   action, the source does not send its capabilities when the component asks for them, even after a soft reset.
+- During a PPS contract, the repeated request is lost or rejected. See [PPS](#pps).
 
 A contract that is already in place stays valid. When the first request after attach fails, the component stays at
 5 V and [`on_power_ready`](#on_power_ready-trigger) is triggered as well. It is not triggered when the source does
@@ -175,6 +276,12 @@ fusb302b:
   on_request_failed:
     - logger.log: "Voltage request failed"
 ```
+
+### `on_source_capabilities_change` Trigger
+
+This automation is triggered when the source changes its offer while it stays plugged in, for example when a
+multi-port charger shares its power with a device on another port. It runs after the [sensors](#sensors) are updated.
+See [Power Sharing](#power-sharing).
 
 ### `on_error` Trigger
 
@@ -198,6 +305,8 @@ voltage is not saved: after a reboot, the component requests the voltage set in 
 ```yaml
 on_...:
   - fusb302b.request_voltage: 9
+  # With pps: true
+  - fusb302b.request_voltage: 7.4
   # Or with a lambda
   - fusb302b.request_voltage:
       voltage: !lambda "return 12;"
@@ -205,8 +314,9 @@ on_...:
 
 #### Configuration Variables
 
-- **voltage** (**Required**, int, [templatable](/automations/templates/)): The voltage in volts to request, from `5`
-  to `20`.
+- **voltage** (**Required**, float, [templatable](/automations/templates/)): The voltage to request, from `5` to
+  `20` V. A value from a lambda is rounded to 0.1 V. Without `pps`, a voltage that is not a whole number falls back to
+  the highest fixed supply that does not exceed it.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the FUSB302B component. Required when more
   than one `fusb302b` is configured.
 
