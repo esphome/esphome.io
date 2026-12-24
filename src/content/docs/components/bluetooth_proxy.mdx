@@ -248,6 +248,17 @@ If you experience memory issues, consider the following:
 - **Web Server:** The [Web Server](/components/web_server) component uses additional RAM.
   Disabling it can help if you experience memory-related issues.
 
+### ESP32-C3 Proxies on WiFi
+
+The ESP32-C3 has one radio for both WiFi and Bluetooth. While a WiFi-connected ESP32-C3 proxy scans,
+Bluetooth takes most of the radio time and WiFi can lose many of its packets. The connection to Home
+Assistant can then time out and reconnect, which also closes the proxy's active connections, even when no
+device is connected. On the ESP32-C3 and ESP32-S3, scanning also almost stops while three devices are
+connected.
+
+If an ESP32-C3 proxy keeps reconnecting to Home Assistant or misses advertisements, use an ESP32 or
+ESP32-S3 board or a board with Ethernet in that spot, or spread the devices over more proxies.
+
 ### Device Compatibility
 
 Not all BLE devices are supported and ESPHome does not decode or keep a list. To find out if your device
