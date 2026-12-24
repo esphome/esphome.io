@@ -89,6 +89,10 @@ range, the state is set to `NaN`.
   to XSHUT on the VL53L1X. Required when `address` is not `0x29`, and for every sensor when more than
   one VL53L1X shares an I²C bus.
 
+- **max_timeouts** (*Optional*, int): The number of consecutive failed measurements (a failed start, a
+  ranging timeout or a failed result read) after which the sensor is recovered. Defaults to `5`. See
+  [Recovery from a Stuck Sensor](#recovery-from-a-stuck-sensor).
+
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check
   the sensor. Defaults to `1s`.
 
@@ -166,6 +170,30 @@ sensor:
     address: 0x31
     enable_pin: GPIOXX
     update_interval: 500ms
+```
+
+## Recovery from a Stuck Sensor
+
+A VL53L1X can occasionally stop completing measurements, or hold the I²C bus low (for example with long
+wiring). The component then keeps logging `Measurement timed out` and the sensor never recovers on its
+own. To handle this, the component counts consecutive failed measurements and, after `max_timeouts` of
+them, recovers the sensor in place:
+
+- If `enable_pin` is set, the sensor is power-cycled over its XSHUT pin and re-initialized. This also
+  recovers a sensor that is holding the I²C bus low.
+- Without `enable_pin`, the sensor is only re-initialized over I²C, which cannot recover a sensor that
+  is holding the bus low.
+
+A successful result read resets the counter. The number of recoveries is shown in the component's config
+dump at startup. Set `max_timeouts` higher to be more tolerant of occasional failed measurements.
+
+```yaml
+# Recover the sensor after 5 consecutive failed measurements (the default)
+sensor:
+  - platform: vl53l1x
+    name: "VL53L1X Distance"
+    enable_pin: GPIOXX
+    max_timeouts: 5
 ```
 
 ## Calibration
