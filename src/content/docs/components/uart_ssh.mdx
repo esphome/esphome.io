@@ -1,0 +1,171 @@
+---
+description: "Instructions for setting up an SSH server that bridges to a UART in ESPHome"
+title: "UART SSH"
+---
+import APIRef from '@components/APIRef.astro';
+
+This component runs an SSH server and connects each SSH session to a [UART bus](/components/uart/). Bytes are
+copied unchanged in both directions, so an SSH client acts as a terminal on whatever is attached to the UART.
+
+A common use is an out of band serial console: a computer runs a login prompt (getty) on a serial port, and the
+ESPHome device makes that console reachable over the network. The serial port can be a hardware UART wired to the
+computer's serial header, or a USB serial port that the device provides with [USB CDC-ACM](/components/usb_cdc_acm/).
+
+Clients log in with public key authentication only. The public keys that may log in are set in the configuration;
+password and keyboard-interactive authentication are never offered.
+
+The component is available on the ESP32 with the ESP-IDF framework, except the ESP32-C2. It uses the
+[wolfSSH](https://github.com/wolfSSL/wolfssh) and [wolfSSL](https://github.com/wolfSSL/wolfssl) libraries, which add
+about 200 KB of flash. Only the code for the configured key types is built.
+
+> [!NOTE]
+> A session is an interactive terminal on the UART. Running a command (`ssh <device address> <command>`) and
+> subsystems such as SFTP are refused.
+> When the client ends its input, as `ssh` does when its standard input is a file or pipe, the session ends once
+> that input has been written to the UART. Replies the UART sends after that are not shown; they wait for the next
+> session.
+
+> [!NOTE]
+> Only one SSH session is open at a time. A client that connects while a session is open waits until that session
+> ends. What the UART sends while no session is open waits in the UART's receive buffer, as far as it fits, and
+> reaches the next session.
+
+> [!NOTE]
+> Baud rate, data bits, parity and stop bits are set on the UART bus. They are not options of this component, and
+> the terminal size an SSH client sends is not passed on.
+
+The example assumes a [UART bus](/components/uart/) with the id `uart_bus` is configured.
+
+```yaml
+# Example configuration entry
+uart_ssh:
+  - uart_id: uart_bus
+    authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJiU+1WzgdSZIHTn7Le72gp39XeS8Csx7WcObqAYpDkn user@host
+```
+
+Then connect with any SSH client, for example `ssh <device address>`.
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **uart_id** (**Required**, [ID](/guides/configuration-types/#id)): The [UART bus](/components/uart/) to use. This
+  component needs the UART for itself: another component with the same `uart_id`, or `dummy_receiver` in the UART's
+  [debug](/components/uart/#debugging) option, is rejected. A `uart.write` action or a lambda that uses the UART is
+  not detected, so avoid them.
+- **authorized_keys** (**Required**, list of strings): The public keys that may log in, one per entry, each in the
+  format of an OpenSSH `.pub` file: the key type, the base64 key data and an optional comment. The server supports
+  `ssh-ed25519`, `ecdsa-sha2-nistp384` and `ecdsa-sha2-nistp521` keys; other key types and
+  malformed keys are rejected. A key is public, but it can be kept in `secrets.yaml` with `!secret` like any other
+  value.
+- **port** (*Optional*, int): The TCP port to listen on. Defaults to `22`.
+
+Any user name is accepted: only the key decides who can log in.
+
+## Host Key
+
+The server identifies itself with an ECDSA P-384 (`ecdsa-sha2-nistp384`) host key. The device generates the key the
+first time it boots with this component and keeps it in flash, so it survives reboots and OTA updates. The key is
+stored under the `uart_id`: changing it, or erasing the flash, creates a new key, and SSH clients then warn that the
+host key has changed.
+
+The device does the key exchange and checks the client's key in software, which takes most of the time a login
+takes: about 1 second on an ESP32-S3 with an ECDSA P-384 client key.
+
+To check the key a client is shown, compare the key type and base64 data from `ssh-keyscan <device address>` with the
+[host key text sensor](#text-sensor), which publishes the same public key without the host-name prefix. To add it to
+`known_hosts`, prepend `<device address> ` to the sensor value.
+
+## Security
+
+- Only clients that hold the private half of an `authorized_keys` entry can open a session.
+- A client must offer an authorized key within 30 seconds of connecting, and finish logging in within 2 minutes, or
+  it is disconnected. The 30 seconds include the client's prompt to trust an unknown host key. After a failed
+  attempt, the next client is accepted one second later.
+- The key exchange runs in its own task, so a client that never logs in does not hold up the rest of the device, but
+  it does keep the session slot busy until it gives up or times out.
+- What the session reaches is whatever is on the UART. For a login prompt, that system's own login still applies.
+
+## Binary Sensor
+
+```yaml
+# Example configuration entry
+binary_sensor:
+  - platform: uart_ssh
+    connected:
+      name: SSH Session
+```
+
+### Configuration Variables
+
+- **uart_ssh_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the UART SSH component. Required when
+  more than one is configured.
+- **connected** (*Optional*): A binary sensor that is on while an authenticated SSH session is open. All options
+  from [Binary Sensor](/components/binary_sensor/#config-binary_sensor) are supported.
+
+## Text Sensor
+
+```yaml
+# Example configuration entry
+text_sensor:
+  - platform: uart_ssh
+    host_key:
+      name: SSH Host Key
+```
+
+### Configuration Variables
+
+- **uart_ssh_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the UART SSH component. Required when
+  more than one is configured.
+- **host_key** (*Optional*): A text sensor with the server's public host key in OpenSSH format, for example
+  `ecdsa-sha2-nistp384 AAAAE2VjZHNh...`. All options from [Text Sensor](/components/text_sensor/#config-text_sensor)
+  are supported.
+
+## USB Serial Console Example
+
+An ESP32 with native USB, such as an ESP32-S3, inside or next to a computer can provide that computer's serial
+console. The device shows up on the computer as a USB serial port with [USB CDC-ACM](/components/usb_cdc_acm/), and SSH
+sessions reach the login prompt the computer runs on that port.
+
+```yaml
+logger:
+  # The native USB port becomes the console's USB serial device
+  hardware_uart: UART0
+
+tinyusb:
+  usb_serial_str: "esphome-console"
+
+usb_cdc_acm:
+  interfaces:
+    - id: usb_console
+
+uart_ssh:
+  - uart_id: usb_console
+    authorized_keys:
+      - !secret console_authorized_key
+```
+
+> [!WARNING]
+> TinyUSB takes over the native USB port, so the chip's USB-Serial/JTAG interface is no longer available: logs and
+> flashing over that port stop working. Update the device over the air, or hold the BOOT button while connecting USB
+> to reach the ROM bootloader.
+
+On a Linux computer with systemd, a udev rule can start a getty on the port whenever the device is connected. The
+serial string matches `usb_serial_str`; `303a` and `4001` are the default USB vendor and product IDs of
+[TinyUSB](/components/tinyusb/):
+
+```text
+# /etc/udev/rules.d/99-esphome-console.rules
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="4001", ATTRS{serial}=="esphome-console", \
+  SYMLINK+="ttyESPHomeConsole", ENV{ID_MM_DEVICE_IGNORE}="1", TAG+="systemd", \
+  ENV{SYSTEMD_WANTS}+="serial-getty@ttyESPHomeConsole.service"
+```
+
+Reload the rules with `udevadm control --reload`, then reconnect the device.
+
+## See Also
+
+- [UART Bus](/components/uart/)
+- [USB CDC-ACM](/components/usb_cdc_acm/)
+- [UART TCP](/components/uart_tcp/)
+- <APIRef text="uart_ssh.h" path="uart_ssh/uart_ssh.h" />
