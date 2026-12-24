@@ -1,0 +1,194 @@
+---
+description: "Instructions for setting up the M5Stack Unit 4EncoderMotor Driver in ESPHome."
+title: "M5Stack Unit 4EncoderMotor Driver"
+---
+
+import APIRef from '@components/APIRef.astro';
+import Figure from '@components/Figure.astro';
+
+<Figure
+  src="/images/m5stack_unit_4encoder_motor.webp"
+  alt="M5Stack Unit 4EncoderMotor Driver"
+  caption="M5Stack Unit 4EncoderMotor Driver"
+  layout="constrained"
+  width={543}
+  height={600}
+  style="width: 50%"
+/>
+
+## Component/Hub
+
+The `m5stack_unit_4encoder_motor` component drives an
+[M5Stack Unit 4EncoderMotor Driver](https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver) (U233) over
+[I²C](/components/i2c/). The unit drives up to four brushed DC motors with AB encoders. Its own microcontroller counts
+the encoder pulses and runs a PID loop for each motor, so ESPHome only sets the mode and target of each motor and
+reads back the speed, encoder count, current and supply voltage. The [I²C Bus](/components/i2c/) must be set up first.
+
+Each motor works in one of three modes:
+
+- **PWM**: you set the duty cycle directly, from `-127` to `127`. The sign sets the direction.
+- **Speed**: you set a target speed, and the unit's PID loop holds it. The speed is counted in encoder pulses per
+  20 ms, from `-127` to `127`.
+- **Position**: you set a target position as an encoder count, and the unit's PID loop drives the motor there.
+
+```yaml
+# Example configuration entry
+m5stack_unit_4encoder_motor:
+  id: motor_hub
+  motor_1:
+    mode: pwm
+  motor_2:
+    mode: speed
+    pid:
+      p: 10
+      i: 1
+      d: 15
+```
+
+Each motor connects to the unit with a PH2.0 6-pin cable. In order, its pins are `M+`, `M-`, `GND`, `5V`, `EN_B` and
+`EN_A`. The unit works with 6-wire geared motors that have an AB encoder of 3 to 15 pulses per turn.
+
+> [!NOTE]
+> Powered from the Grove port alone, the four motors together may draw at most 1 A. For more, connect a 6 to 12 V
+> supply to one of the unit's PH2.0 2-pin power inputs; each motor may then draw up to 1.2 A.
+
+### Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this
+  `m5stack_unit_4encoder_motor` component if you need multiple components, or want to reference it from a `number`,
+  `output`, `light` or `sensor` platform entry.
+- **address** (*Optional*, int): The I²C address of the unit. Defaults to `0x24`.
+- **encoder_mode** (*Optional*, string): The phase order of the encoder signals, `ab` or `ba`. Use `ba` when the
+  encoder counts down while the motor turns forward. The unit stores this setting in its own flash and restarts when it
+  changes, so ESPHome only writes it when it differs from the stored value. When not set, the stored value is kept.
+- **motor_1**, **motor_2**, **motor_3**, **motor_4** (*Optional*): The motors to configure, one for each port of the
+  unit. A motor that is not listed keeps the settings stored in the unit, including its soft start setting.
+  - **mode** (*Optional*, string): The control mode, `pwm`, `speed` or `position`. Defaults to `pwm`.
+  - **soft_start** (*Optional*, boolean): Ramp the output up and down instead of changing it at once. It has no effect
+    in `position` mode, where the unit always ramps the output. Defaults to `false`.
+  - **pid** (**Required** in `speed` and `position` modes): The PID gains of the motor's control loop, written to the
+    unit at boot. The unit's stored gains are generic defaults, so tune them for your motor.
+    - **p** (**Required**, int): Proportional gain, from `0` to `255`.
+    - **i** (**Required**, int): Integral gain, from `0` to `255`.
+    - **d** (**Required**, int): Derivative gain, from `0` to `255`.
+  - **max_speed** (*Optional*, int): In `position` mode only, the highest duty cycle the loop may use on the way to the
+    target, from `1` to `127`. Defaults to `127`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to read the sensors below.
+  Defaults to `1s`.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [I²C Component](/components/i2c/) if you need to use multiple I²C buses.
+
+At boot, a motor whose stored mode is the configured one keeps its target, so a restart of ESPHome does not change
+what the motor is doing. When the mode changes, the target starts at rest: a duty cycle or speed of `0`, or in
+`position` mode the current encoder count, so the motor does not move until a new target is set.
+
+## Number
+
+The `m5stack_unit_4encoder_motor` number platform sets the target of a motor. Each motor accepts the number that
+matches its `mode` on the hub; any other is rejected when the configuration is validated. A fractional value is
+rounded to a whole number before it is sent, and the number shows the value sent.
+
+```yaml
+number:
+  - platform: m5stack_unit_4encoder_motor
+    m5stack_unit_4encoder_motor_id: motor_hub
+    motor_1:
+      pwm:
+        name: "Motor 1 PWM"
+    motor_2:
+      speed:
+        name: "Motor 2 Target Speed"
+```
+
+### Configuration Variables
+
+- **motor_1**, **motor_2**, **motor_3**, **motor_4** (*Optional*): The numbers of each motor.
+  - **pwm** (*Optional*): The duty cycle, from `-127` to `127`. Requires `mode: pwm`.
+    All options from [Number](/components/number/#config-number).
+  - **speed** (*Optional*): The target speed in encoder pulses per 20 ms, from `-127` to `127`. Requires
+    `mode: speed`. All options from [Number](/components/number/#config-number).
+  - **position** (*Optional*): The target position as an encoder count, from `-16777216` to `16777216`. Requires
+    `mode: position`. All options from [Number](/components/number/#config-number).
+- **m5stack_unit_4encoder_motor_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of
+  the `m5stack_unit_4encoder_motor` hub if you have multiple components.
+
+## Output
+
+The `m5stack_unit_4encoder_motor` output platform exposes a motor in `pwm` mode as a
+[float output](/components/output/), for example to drive it from a [Speed Fan](/components/fan/speed/). The output
+level `0` to `1` sets a duty cycle from `0` to `127`.
+
+```yaml
+output:
+  - platform: m5stack_unit_4encoder_motor
+    m5stack_unit_4encoder_motor_id: motor_hub
+    id: motor_1_output
+    motor: 1
+```
+
+### Configuration Variables
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the output.
+- **motor** (**Required**, int): The motor to drive, from `1` to `4`. It must be in `pwm` mode on the hub, and it
+  cannot also have a `pwm` number.
+- **reversed** (*Optional*, boolean): Turn the motor the other way, by sending a negative duty cycle. Defaults to
+  `false`.
+- **m5stack_unit_4encoder_motor_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of
+  the `m5stack_unit_4encoder_motor` hub if you have multiple components.
+- All other options from [Output](/components/output/#config-output).
+
+## Light
+
+The `m5stack_unit_4encoder_motor` light platform controls the RGB LED of the unit.
+
+```yaml
+light:
+  - platform: m5stack_unit_4encoder_motor
+    m5stack_unit_4encoder_motor_id: motor_hub
+    name: "Motor Driver LED"
+```
+
+### Configuration Variables
+
+- **m5stack_unit_4encoder_motor_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of
+  the `m5stack_unit_4encoder_motor` hub if you have multiple components.
+- All other options from [Light](/components/light/#config-light).
+
+## Sensor
+
+The `m5stack_unit_4encoder_motor` sensor platform reports the speed and encoder count of each motor, and the current
+and supply voltage of the unit.
+
+```yaml
+sensor:
+  - platform: m5stack_unit_4encoder_motor
+    m5stack_unit_4encoder_motor_id: motor_hub
+    current:
+      name: "Motor Driver Current"
+    motor_1:
+      speed:
+        name: "Motor 1 Speed"
+      encoder:
+        name: "Motor 1 Encoder"
+```
+
+### Configuration Variables
+
+- **current** (*Optional*): The current reported by the unit, in A. The unit does not provide a separate current
+  reading for each motor. All options from [Sensor](/components/sensor/#config-sensor).
+- **voltage** (*Optional*): The motor supply voltage, in V. All options from
+  [Sensor](/components/sensor/#config-sensor).
+- **motor_1**, **motor_2**, **motor_3**, **motor_4** (*Optional*): The sensors of each motor.
+  - **speed** (*Optional*): The measured speed in encoder pulses per 20 ms, the unit of the `speed` number.
+    All options from [Sensor](/components/sensor/#config-sensor).
+  - **encoder** (*Optional*): The encoder count, the unit of the `position` number.
+    All options from [Sensor](/components/sensor/#config-sensor).
+- **m5stack_unit_4encoder_motor_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of
+  the `m5stack_unit_4encoder_motor` hub if you have multiple components.
+
+## See Also
+
+- [I²C Bus](/components/i2c/)
+- [M5Stack Unit 4EncoderMotor Driver product page](https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver)
+- [M5Unit-EncoderMotor-Driver Arduino library](https://github.com/m5stack/M5Unit-EncoderMotor-Driver)
+- <APIRef text="m5stack_unit_4encoder_motor.h" path="m5stack_unit_4encoder_motor/m5stack_unit_4encoder_motor.h" />
