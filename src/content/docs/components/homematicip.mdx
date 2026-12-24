@@ -11,10 +11,10 @@ and needs neither of these nor a cloud account.
 
 These devices are supported:
 
-| Device                         | Type | Tested |
-| ------------------------------ | ---- | ------ |
-| Bosch Smart Home Light Control | 355  | Yes    |
-| Homematic IP HmIP-BSM          | 288  | No     |
+| Device                         | Model                 | Tested |
+| ------------------------------ | --------------------- | ------ |
+| Bosch Smart Home Light Control | `bosch_light_control` | Yes    |
+| Homematic IP HmIP-BSM          | `hmip-bsm`            | No     |
 
 ## Radio
 
@@ -56,6 +56,7 @@ homematicip:
   devices:
     - id: office_light
       number: 1
+      model: bosch_light_control
 
 switch:
   - platform: homematicip
@@ -69,6 +70,7 @@ switch:
 - **devices** (**Required**, list): The devices to control.
   - **number** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
     paired with it, so with another number it has to be paired again.
+  - **model** (**Required**, string): The model of the device, from the table above.
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID that the switch refers to. Required if there is
     more than one device.
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
