@@ -162,6 +162,17 @@ When the poll period changes back to 0, the three values return to these minimum
 they must be whole numbers of seconds, not expressions. A supervision value of 0 turns that setting off, and polling
 does not turn it back on.
 
+### Fetching Home Assistant's acknowledgements (ESP32)
+
+Messages for a SED wait at its parent until the next poll, including Home Assistant's acknowledgements of what the
+device sent. On ESP32, after the [Native API](/components/api/) sends to Home Assistant, the device polls its parent up
+to 8 times, 188 ms apart, and stops as soon as Home Assistant has acknowledged everything. Messages from Home Assistant
+that arrive later still wait for the next poll. This needs no configuration and does nothing when `poll_period` is
+188 ms or less. It is left out when the device cannot see the acknowledgements: with
+`enable_lwip_tcpip_core_locking: false` in the
+[ESP32 advanced configuration](/components/esp32/#advanced-configuration), or with the `lwip_tcp` socket
+implementation.
+
 ### Public API
 
 The `OpenThreadComponent` exposes the following method for use in lambdas and custom components:
