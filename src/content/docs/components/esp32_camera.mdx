@@ -133,13 +133,15 @@ Image Settings:
   Put the value in quotes: YAML reads an unquoted `4:2:0` as a number, and the configuration is rejected.
   Only allowed when a colour `pixel_format` other than `jpeg` is converted to JPEG, so not with `grayscale` or
   `jpeg_quality: 0`. [RTSP Server](/components/rtsp_server/) cannot stream `"4:4:4"`.
+
+  A converted picture can be at most 128 KB. A larger one is cut off, so it is dropped and an error is logged
+  (`Converted JPEG is cut off`). If that happens, lower the `resolution`, raise the `jpeg_quality` number (lower
+  quality, smaller picture) or use less colour detail, such as `"4:2:0"`. A dropped picture still counts against
+  `max_framerate`, and a single picture request gives up after 3 failed conversions in a row.
+
 - **rgb565_byte_order** (*Optional*, enum): Byte order of the `rgb565` pictures given to the JPEG encoder:
   `big_endian` or `little_endian`. Change it if the colours are wrong. Defaults to `big_endian`.
   Only allowed with `pixel_format: rgb565` and a `jpeg_quality` other than `0`.
-
-> [!NOTE]
-> A converted picture can be at most 128 KB. A larger one is dropped and an error is logged. If that happens, lower
-> the `resolution`, raise the `jpeg_quality` number or use less colour detail, such as `"4:2:0"`.
 
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. Defaults to `true`.
 - **horizontal_mirror** (*Optional*, boolean): Whether to mirror the image horizontally. Defaults to `true`.
