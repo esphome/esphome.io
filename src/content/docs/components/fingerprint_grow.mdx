@@ -36,6 +36,7 @@ If available on your reader model, it's recommended to connect 3.3VT (touch indu
 # Example configuration entry
 fingerprint_grow:
   sensing_pin: GPIOXX
+  touch_debounce: 300ms
   sensor_power_pin:
       number: GPIOXX
       inverted: true
@@ -68,6 +69,9 @@ Base Configuration:
 - **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the UART hub.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 - **sensing_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Pin connected to the reader's finger detection signal (WAKEUP) output.
+- **touch_debounce** (*Optional*, [Time](/guides/configuration-types/#time)):
+  The sensing pin must remain low for this duration before a scan starts. This can filter
+  short false touch pulses. Requires `sensing_pin`. Defaults to `0ms` (no debounce).
 - **sensor_power_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Output pin responsible for toggling the sensor power on and off.
 - **password** (*Optional*, int): Password to use for authentication. Defaults to `0x00`.
 - **new_password** (*Optional*, int): Sets a new password to use for authentication. See [Setting a New Password](#fingerprint_grow-set_new_password) for more information.
