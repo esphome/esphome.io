@@ -141,8 +141,8 @@ Choose the timeout longer than the time between two values of the sensor. Many s
 and sensors with a `delta` filter only publish when the value changes; in quiet times the loop would then go to
 `FAULT` although the sensor works. For such a sensor, choose a timeout longer than its quietest times or leave it out.
 For a sensor on the same device, you can combine `delta` with `throttle` in an
-[or filter](/components/sensor/filter/or/): it then also passes on a measurement after the `throttle` time, and the
-timeout only needs to be longer than that.
+[or filter](/components/sensor/filter/or/): it then also passes on the first measurement after the `throttle` time.
+Choose the timeout longer than the `throttle` time plus one update interval of the sensor.
 
 > [!WARNING]
 > Do not use the [heartbeat filter](/components/sensor/filter/heartbeat/) for this. It repeats the last value even when
