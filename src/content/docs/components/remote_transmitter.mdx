@@ -20,6 +20,13 @@ The component is split into two parts:
 > accurate signal timing. The ESP32-C2 and ESP32-C61 lack RMT hardware and use a software (GPIO bitbang)
 > implementation instead.
 
+> [!WARNING]
+> On the ESP8266, sending a code holds interrupts off for the whole code (about 67 ms for NEC), so Wi-Fi cannot run
+> while it is sent. Now and then this makes the device reset. This is a known limitation of the ESP8266 and will not
+> be fixed: letting Wi-Fi run during a code makes the signal unreadable for some receivers. If the resets are a
+> problem, use an ESP32 variant with RMT hardware (not the ESP32-C2 or ESP32-C61), which sends codes without stopping
+> Wi-Fi.
+
 ```yaml
 # Example configuration entry
 remote_transmitter:
