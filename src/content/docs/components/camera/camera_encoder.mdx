@@ -42,7 +42,7 @@ camera_encoder:
   - Maximum: 2097152 bytes (2 MB), sufficient for ESP32-S3 and ESP32-P4
   - Default: `1024`.
 
-## hardware Options
+## Hardware Options
 
 The JPEG codec of the ESP32-P4. This type is only available on the ESP32-P4, and its buffers are in PSRAM, so it needs
 the [psram](/components/psram/) component. It needs ESP-IDF 5.5.5 or newer; ESP-IDF 6.0.0 is not supported.
@@ -66,7 +66,7 @@ camera_encoder:
 
 Frames in the RGB565 format are first copied to a second buffer, because the codec expects the two bytes of each pixel
 in the other order. This takes as much memory as one frame, and more time than the encoding itself. Grayscale and
-24-bit frames are read directly.
+BGR888 frames are read directly.
 
 When an image does not fit in the output buffer, ESP-IDF logs an error that the image is larger than the buffer, and
 the encoder grows the buffer and encodes the frame again. Set **buffer_size** above the usual image size to avoid
