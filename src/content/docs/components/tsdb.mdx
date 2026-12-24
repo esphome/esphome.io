@@ -227,8 +227,9 @@ its first reboot, and a clean restart (an OTA update, `safe_mode:`) commits and 
 A `clear` that cannot be written to the file closes the database, so no record is written over the old
 history. The component reopens it from what is on the flash on a later interval.
 
-Three failed writes in a row close and reopen the database the same way, for example after the storage media
-was swapped.
+Three failed or non-durable writes in a row close and reopen the database the same way, for example after the
+storage media was swapped. A history that has wrapped more than twice stays open instead, since it could not be
+reopened.
 
 The commit deadline is evaluated after every write interval, including the intervals that dropped a record,
 so the last record that *was* written is never left unsynced for longer than `sync_interval` while the
