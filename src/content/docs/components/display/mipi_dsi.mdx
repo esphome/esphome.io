@@ -176,16 +176,16 @@ most of the configuration will be set by default, but can be overridden if neede
   - **mirror_x** (**Required**, boolean): If true, mirror the x axis.
   - **mirror_y** (**Required**, boolean): If true, mirror the y axis.
 
-- **hsync_pulse_width** (*Optional*, int): The horizontal sync pulse width.
-- **hsync_front_porch** (*Optional*, int): The horizontal front porch length.
-- **hsync_back_porch** (*Optional*, int): The horizontal back porch length.
-- **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
-- **vsync_front_porch** (*Optional*, int): The vertical front porch length.
-- **vsync_back_porch** (*Optional*, int): The vertical back porch length.
+- **hsync_pulse_width** (**Required** unless the model provides them, int): The horizontal sync pulse width.
+- **hsync_front_porch** (**Required** unless the model provides them, int): The horizontal front porch length.
+- **hsync_back_porch** (**Required** unless the model provides them, int): The horizontal back porch length.
+- **vsync_pulse_width** (**Required** unless the model provides them, int): The vertical sync pulse width.
+- **vsync_front_porch** (**Required** unless the model provides them, int): The vertical front porch length.
+- **vsync_back_porch** (**Required** unless the model provides them, int): The vertical back porch length.
 - **pclk_frequency** (*Optional*): Set the pixel clock speed. Default is 40MHz.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 - **lanes** (*Optional*, int): Number of serial data lanes to use - 1 or 2. Default is 2.
-- **lane_bit_rate** (*Optional*, int): The bit rate of the serial data lanes. No default unless a non-custom model is selected.
+- **lane_bit_rate** (**Required** unless the model provides it, int): The bit rate of the serial data lanes.
 
 ### Advanced options
 
@@ -214,7 +214,7 @@ If converting from other code, make sure the length byte, if present, is not cop
 
 ## CUSTOM model
 
-The `CUSTOM` model selection is provided for otherwise unsupported displays, and requires both `dimensions:` and `init_sequence:` to be specified. There is no pre-defined init sequence.
+The `CUSTOM` model selection is provided for otherwise unsupported displays, and requires `dimensions:`, `init_sequence:`, `lane_bit_rate:` and the six panel timing options (`hsync_pulse_width:`, `hsync_back_porch:`, `hsync_front_porch:`, `vsync_pulse_width:`, `vsync_back_porch:`, `vsync_front_porch:`) to be specified. There is no pre-defined init sequence.
 
 ## Using the `transform` options
 
