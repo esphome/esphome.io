@@ -155,6 +155,20 @@ wifi:
 - **power_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin controlling the
   power/reset status of the Ethernet controller. Leave unspecified for no power pin (default).
 
+- **rmii_pins** (*Optional*, mapping, ESP32-P4 only): Moves the RMII signals in the table below to other pins, for
+  boards and modules that do not connect the PHY to the default pins. Each signal can only use the pins listed for it.
+  A signal you leave out keeps its default pin. The pins in use, set here or by default, cannot be used by any other
+  component.
+
+  | Option | Default | Allowed pins |
+  | --- | --- | --- |
+  | **tx_en** | `GPIO49` | `GPIO33`, `GPIO40`, `GPIO49` |
+  | **txd0** | `GPIO34` | `GPIO34`, `GPIO41` |
+  | **txd1** | `GPIO35` | `GPIO35`, `GPIO42` |
+  | **crs_dv** | `GPIO28` | `GPIO28`, `GPIO45`, `GPIO51` |
+  | **rxd0** | `GPIO29` | `GPIO29`, `GPIO46`, `GPIO52` |
+  | **rxd1** | `GPIO30` | `GPIO30`, `GPIO47`, `GPIO53` |
+
 ### GENERIC (RGMII) configuration variables
 
 The `GENERIC` type drives a standard IEEE 802.3 PHY over the internal EMAC's RGMII (Reduced Gigabit
@@ -482,6 +496,27 @@ ethernet:
 ethernet:
   type: OPENETH
 ```
+
+**ESP32-P4 with an IP101 PoE module on other RMII pins**:
+
+```yaml
+ethernet:
+  type: IP101
+  mdc_pin: GPIO53
+  mdio_pin: GPIO49
+  clk:
+    mode: CLK_EXT_IN
+    pin: GPIO50
+  phy_addr: 1
+  power_pin: GPIO36
+  rmii_pins:
+    tx_en: GPIO33
+    crs_dv: GPIO51
+    rxd0: GPIO52
+    rxd1: GPIO47
+```
+
+`txd0` and `txd1` are left out because this module uses their default pins, `GPIO34` and `GPIO35`.
 
 **Waveshare ESP32-S3-ETH PoE**:
 
