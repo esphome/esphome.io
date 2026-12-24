@@ -138,8 +138,8 @@ Image Settings:
   Only allowed with `pixel_format: rgb565` and a `jpeg_quality` other than `0`.
 
 > [!NOTE]
-> The JPEG encoder holds a converted picture in at most 128 KB, so at larger sizes some pictures come out cut off.
-> This was seen at 640x480 with `"4:4:4"`, and with `"4:2:2"` plus `little_endian`; the defaults did not hit it.
+> A converted picture can be at most 128 KB. A larger one is dropped and an error is logged. If that happens, lower
+> the `resolution`, raise the `jpeg_quality` number or use less colour detail, such as `"4:2:0"`.
 
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. Defaults to `true`.
 - **horizontal_mirror** (*Optional*, boolean): Whether to mirror the image horizontally. Defaults to `true`.
