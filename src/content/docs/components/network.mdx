@@ -97,6 +97,19 @@ The optimization level depends on whether PSRAM is guaranteed to be available (c
 
 An explicit `tcp_send_buffer` overrides the send buffer size chosen here.
 
+### SPI Ethernet
+
+An SPI [Ethernet](/components/ethernet/) chip can only hold a small amount of received data at a time. Anything that
+arrives beyond that is lost and has to be sent again, which shows up as stalls in a stream. When one of these chips is
+configured, the TCP receive window is limited to at most what the chip can hold, whether or not PSRAM is available:
+
+- W5500: about 14KB
+- DM9051, CH390 and KSZ8851SNL: about 11KB
+- ENC28J60: about 6KB
+
+This limit applies to the whole device, so on a device with both WiFi and SPI Ethernet it also applies to connections
+over WiFi. The other settings listed above are not changed.
+
 > [!NOTE]
 > The [lwIP](https://savannah.nongnu.org/projects/lwip/) library used for the network component currently only implements IPv6 SLAAC according to [RFC4862](https://datatracker.ietf.org/doc/rfc4862/). The interface identifier (IID) is directly generated from the device MAC address.
 > This has various security and privacy implications described in [RFC7721](https://datatracker.ietf.org/doc/rfc7721/), as this might leak outside of the smart home network and makes the device uniquely identifiable.
