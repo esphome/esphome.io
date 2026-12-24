@@ -43,6 +43,7 @@ climate:
     num_attempts: 3             # Optional
     autoconf: true              # Autoconfigure most options.
     beeper: true                # Beep on commands.
+    climate_action: true        # Optional. Report heating, cooling, idle etc.
     visual:                     # Optional. Example of visual settings override.
       min_temperature: 17 °C    # min: 17
       max_temperature: 30 °C    # max: 30
@@ -92,6 +93,13 @@ climate:
   Defaults to `True`.
 
 - **beeper** (*Optional*, boolean): Beeper feedback on command. Defaults to `False`.
+- **climate_action** (*Optional*, boolean): Report the current climate action (heating, cooling, drying, fan, idle or
+  off), shown as `hvac_action` in Home Assistant. It is taken from the compressor frequency, which is read with the same
+  query as the compressor sensors below, so the climate state refreshes every second request. Leave it off if the
+  appliance does not report the compressor frequency: the action would stay idle, and unanswered queries slow down the
+  updates. Defrosting is reported only when the `defrost` binary sensor, or another entity from the same report, is
+  configured and the appliance reports it. Otherwise a defrost shows as heating, or as cooling in the `HEAT_COOL` mode.
+  Defaults to `False`.
 - **supported_modes** (*Optional*, list): List of supported modes. Possible values are: `HEAT_COOL`, `COOL`, `HEAT`, `DRY`, `FAN_ONLY`.
 - **custom_fan_modes** (*Optional*, list): List of supported custom fan modes. Possible values are: `SILENT`, `TURBO`.
 - **supported_presets** (*Optional*, list): List of supported presets. Possible values are: `ECO`, `BOOST`, `SLEEP`.
