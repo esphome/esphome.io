@@ -51,15 +51,16 @@ interval should have a `sensor_timeout`; see the [examples](#examples).
   (unit per second). `kd = kp * td`. Between `0` and `1000000`. Defaults to `0`.
 
 - **derivative_filter** (*Optional*, [Time](/guides/configuration-types/#time)): The time constant of the filter
-  that smooths the derivative part. Required if the loop has a derivative part but `kp` is `0`. Defaults to a tenth of
-  `td` (`kd / kp`).
+  that smooths the derivative part. Only valid together with `td` or `kd`; with them, it is required if `kp` is `0`.
+  Defaults to a tenth of `td` (`kd / kp`).
 
 - All other options from [Control Loop](/components/control_loop/#base-control-loop-configuration).
 
 At least one of `kp`, `ki` and `kd` must be greater than `0`. The gains are always positive; `output_effect` sets the
 direction. The limit of `1000000` also applies to `ki` and `kd` computed from `ti` and `td` (`kp / ti` and
 `kp * td`). With both `kp` and an integral part, `update_interval` must be at most a quarter of `ti` (`kp / ki`);
-otherwise validation fails and names the limit.
+otherwise validation fails and names the limit. If the loop should work mainly with its integral part, set `kp` to `0`
+and use `ki`; the limit does not apply then.
 
 ## How It Works
 
@@ -107,7 +108,7 @@ from a firmware without the loop.
      interval. With a slow sensor, add half of its update interval to `θ`.
    - the **change of slope** `s`: the steepest slope after the step minus the slope before it, both per second and with
      their sign. If the value had settled, the slope before is `0`.
-1. Compute the response per output, with the output as a fraction: `k = |s| / (u2 - u1)`. Take `s` without its
+1. Compute the response per output, with the output as a fraction: `k = |s| / |u2 - u1|`. Take `s` without its
    sign; `output_effect` gives the direction.
 1. Start with `kp = 1 / (2 * k * θ)` and `ti = 8 * θ`, without a derivative part. If the value settles quickly, use
    the time from the start of the change to 63% of the total change as `ti` when it is shorter than `8 * θ`.

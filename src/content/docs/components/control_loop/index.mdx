@@ -139,8 +139,14 @@ controlling against that value, possibly for days, and nothing tells you.
 
 Choose the timeout longer than the time between two values of the sensor. Many sensors from Home Assistant or MQTT
 and sensors with a `delta` filter only publish when the value changes; in quiet times the loop would then go to
-`FAULT` although the sensor works. For such a sensor, leave the timeout out, choose one longer than its quietest
-times, or make it publish regularly, for example with the [heartbeat filter](/components/sensor/filter/heartbeat/).
+`FAULT` although the sensor works. For such a sensor, choose a timeout longer than its quietest times or leave it out.
+For a sensor on the same device, you can combine `delta` with `throttle` in an
+[or filter](/components/sensor/filter/or/): it then also passes on a measurement after the `throttle` time, and the
+timeout only needs to be longer than that.
+
+> [!WARNING]
+> Do not use the [heartbeat filter](/components/sensor/filter/heartbeat/) for this. It repeats the last value even when
+> the sensor has stopped, so the timeout never triggers.
 
 ## Implausible Measurements
 
