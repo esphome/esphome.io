@@ -182,6 +182,15 @@ White Balance Setting:
   - `office`  : White balance office mode
   - `home`  : White balance home mode
 
+Sensor Registers:
+
+- **sensor_registers** (*Optional*, list): Registers written to the sensor every time the camera starts, for sensor
+  options this component does not offer. The addresses and values depend on the sensor; see its datasheet.
+
+  - **address** (**Required**, int): Register address, `0` to `0xFFFF`.
+  - **value** (**Required**, int): Value to write, `0` to `0xFF`.
+  - **mask** (*Optional*, int): Only the bits set here are changed. Defaults to `0xFF`.
+
 Single Image Settings:
 
 - **capture_delay** (*Optional*, [Time](/guides/configuration-types/#time)): Wait this long before a
@@ -299,6 +308,27 @@ on_...:
 ```
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+
+## Writing Sensor Registers
+
+### `esp32_camera.set_sensor_register` Action
+
+Writes a sensor register at runtime. The write is lost when the camera restarts, for example after a change of
+resolution. A wrong value can stop the camera from delivering pictures until it is restarted.
+
+```yaml
+on_...:
+  then:
+    - esp32_camera.set_sensor_register:
+        id: my_camera
+        address: 0x3820
+        value: 0x40
+        mask: 0x40
+```
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+- **address**, **value** (**Required**, [templatable](/automations/templates/), int): As for `sensor_registers`.
+- **mask** (*Optional*, [templatable](/automations/templates/), int): As for `sensor_registers`. Defaults to `0xFF`.
 
 ## Configuration examples
 
