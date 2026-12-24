@@ -1,0 +1,133 @@
+---
+title: "Homematic IP"
+description: "Instructions for controlling Homematic IP light switches by radio with ESPHome."
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `homematicip` component controls Homematic IP light switches by radio. The ESPHome device takes the place of the
+Homematic IP access point or the Bosch Smart Home Controller: it pairs the switches with the key on their label, and
+needs neither of these nor a cloud account.
+
+These devices are supported:
+
+| Device                         | Type | Tested |
+| ------------------------------ | ---- | ------ |
+| Bosch Smart Home Light Control | 355  | Yes    |
+| Homematic IP HmIP-BSM          | 288  | No     |
+
+## Radio
+
+The devices use the 868 MHz band and the packet format of a CC1101 radio. An [SX126x](/components/sx126x/) radio can
+send and receive it with these settings:
+
+```yaml
+sx126x:
+  # ... pins and settings of your board
+  modulation: FSK
+  frequency: 868.3MHz
+  bitrate: 9993
+  deviation: 19kHz
+  bandwidth: 117_3kHz
+  sync_value: [0xE9, 0xCA, 0xE9, 0xCA]
+  cc1101_framing: true
+  pa_power: 10
+
+packet_interface:
+  - platform: sx126x
+    max_packet_size: 61
+```
+
+The [packet interface](/components/packet_interface/sx126x/) must not have any layers, such as `addressing`, as the
+devices do not know them.
+
+The band may be used for only 1 % of the time. The component keeps to this limit, and pauses sending with a warning in
+the log when it is reached.
+
+## Example Configuration
+
+A [time](/components/time/) component is required. A new board pairs and sends nothing before it knows the time.
+
+```yaml
+# Example configuration entry
+homematicip:
+  network_key: !secret homematicip_network_key
+  devices:
+    - id: office_light
+      qr_code: !secret office_light_qr_code
+
+switch:
+  - platform: homematicip
+    name: "Office Light"
+```
+
+## Configuration Variables
+
+- **network_key** (**Required**, string): The key that encrypts the radio traffic, as 32 hexadecimal digits. Leave it
+  out once, and the validation error contains a new random key for you to copy.
+- **devices** (**Required**, list): The devices to control.
+  - **qr_code** (**Required**, string): The text of the QR code on the device's label, or on the sticker that came with
+    it. It looks like `XX01SG3014F711A000000000000001DLK00112233445566778899AABBCCDDEEFF`.
+  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID that the switch refers to.
+    Required if there is more than one device.
+- **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
+  [packet interface](/components/packet_interface/) to use. Required if there is more than one.
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
+  Required if there is more than one.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+> [!WARNING]
+> Keep the QR code of a configured device as secret as the network key. Whoever knows it and is within radio range can
+> obtain the network key, and with it control all devices.
+
+## Pairing a Device
+
+1. Reset the device to its factory settings, as described in its manual, if it was paired before.
+1. Add its QR code to the configuration and install it.
+1. Bring the device into pairing mode. It is in this mode for 3 minutes after it gets power, and again after a short
+   press of its system button.
+
+The device is then paired without further action:
+
+```text
+[I][homematicip]: Pairing device 3014f711a000000000000001
+[I][homematicip]: Paired device 0x5D21C8
+```
+
+A device in pairing mode that is not in the configuration is logged at the `DEBUG` level.
+
+## Replacing or Removing a Device
+
+A new board with the same `network_key` and the same QR codes takes over the devices without pairing them again. Never
+run two boards with the same `network_key` at the same time.
+
+With another `network_key`, all devices have to be reset and paired again.
+
+To remove a device, delete it from the configuration, install the configuration, and then reset the device to its
+factory settings. Do this before you give a device away, as its QR code still gives access to the network key until then.
+
+## Switch
+
+The state is the one that the device reports. If someone presses a button on the device, the switch follows a few
+seconds later. If the device is out of reach, commands are dropped after a few seconds, with a warning in the log, and
+the switch keeps its last state until the device is back.
+
+```yaml
+switch:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    name: "Office Light"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
+  is more than one.
+- **restore_mode** (*Optional*): See [Switch](/components/switch/#base-switch-configuration). Defaults to `DISABLED`,
+  as the device keeps its own state when the ESPHome device restarts.
+- All other options from [Switch](/components/switch/#base-switch-configuration).
+
+## See Also
+
+- [SX126x Component](/components/sx126x/)
+- [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Switch Component](/components/switch/)
+- <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
