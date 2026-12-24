@@ -44,6 +44,17 @@ sensor:
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for actions.
 
+- **status_format** (*Optional*, enum): How to decode the status byte reported with each reading.
+  The format depends on the sensor firmware and cannot be detected automatically. Defaults to `none`.
+
+  - `none`: Publish every reading without checking the status.
+  - `code`: The status is a single value; `01` means normal.
+  - `bitfield`: The status is a set of flags; `00` means normal.
+
+  With `code` or `bitfield`, readings taken while the sensor is preheating or reports a sensor error
+  are dropped; other abnormal statuses are published with a warning. To find the format of your sensor,
+  check the `Status=` value in the debug log while it operates normally.
+
 - **automatic_baseline_calibration** (*Optional*, boolean or mapping): CM1106 has an automatic
   baseline calibration procedure (ABC). The sensor refreshes the baseline against the lowest
   reading observed during each calibration cycle; with the default settings a cycle starts 24 hours
