@@ -95,6 +95,8 @@ Only on `ESP32`:
   interval of the keep-alive message and has no influence on responsiveness. Only valid for end devices, not
   routers. Must be between `200ms` and `1h`. Defaults to `3s`.
 
+- **endpoints** (*Optional*, list): Additional Zigbee endpoints to create. See [Custom Endpoints](#custom-endpoints).
+
 Only on `nRF52`:
 
 - **wipe_on_boot** (*Optional*): Erases all non-volatile memory data on boot, including
@@ -310,6 +312,71 @@ and present_value attributes. On `ESP32` additionally the application type attri
   Zigbee max present value attribute.
 - **step** (*Optional*, float): The granularity with which the number can be set. This is exposed
   as the Zigbee resolution attribute.
+
+## Advanced Configuration
+
+### Custom Endpoints
+
+Custom endpoint definitions are an advanced topic that requires good understanding of the
+Zigbee Cluster Library (ZCL). It is available on `ESP32` only. Add the endpoints under `zigbee.endpoints`
+as a list:
+
+```yaml
+zigbee:
+  endpoints:
+    - number: 10
+      device_type: ON_OFF_OUTPUT
+      clusters:
+        - cluster_id: on_off
+          attributes:
+            - attribute_id: 0
+              type: bool
+              value: false
+        - cluster_id: 0xFC12
+          attributes:
+            - attribute_id: 1
+              type: uint8
+              value: 3
+              access: READ_WRITE
+              report: enable
+```
+
+Each endpoint has the following options:
+
+- **number** (**Required**, int): Endpoint number from `1` to `239`. ESP32 supports at most 239 endpoints in total.
+- **device_type** (*Optional*, enum or int): A named Zigbee Home Automation device type, such as
+  `ON_OFF_OUTPUT`, or a custom numeric device type from `0xFFF0` to `0xFFFF`. For supported names see
+  [esp-zigbee-sdk zha.h](https://github.com/espressif/esp-zigbee-sdk/blob/main/components/esp-zigbee-lib/include/ezbee/zha.h)
+  and the [esp-zigbee-sdk introduction](https://docs.espressif.com/projects/esp-zigbee-sdk/en/latest/esp32/introduction.html#home-automation-device-types)
+  for additional information. If omitted, the endpoint uses the device type set by another component with the same
+  endpoint number or falls back to `CUSTOM_ATTR`.
+- **clusters** (*Optional*, list): Clusters on this endpoint. Each cluster has these options:
+  - **cluster_id** (**Required**, enum or int): A supported standard cluster name or its numeric ID, or a custom
+    cluster ID from `0xFC00` to `0xFFFF`. For supported names see the
+    [esp-zigbee-sdk cluster list](https://docs.espressif.com/projects/esp-zigbee-sdk/en/latest/esp32/introduction.html#zcl-clusters)
+  - **role** (*Optional*, enum): `server` or `client`. Defaults to `server`. The same cluster ID can be defined once
+    for each role on an endpoint.
+  - **attributes** (*Optional*, list): Attributes in the cluster. Each attribute has these options:
+    - **attribute_id** (**Required**, int): Attribute ID from `0` to `65535`.
+    - **type** (**Required**, enum): One of `bool`, `map8`, `uint8`, `uint16`, `uint32`, `int8`, `int16`, `enum8`,
+      `enum16`, `string`, `single`, or `double`. If this is a standard attribute defined in ZCL the type needs to
+      align.
+    - **value** (*Optional*): Initial attribute value. Its type must match `type`. If omitted, ESPHome uses a
+      type-specific default: `false` for `bool`, `0` for `map8`, `NaN` for `single`/`double`, the maximum value
+      for unsigned integer and enum types, the minimum value for signed integer types, and an empty string for
+      `string`.
+    - **access** (*Optional*, enum): `READ`, `WRITE`, or `READ_WRITE`. Required for every custom attribute in a
+      standard or custom cluster. Can be set to overwrite the ZCL definition for standard attributes.
+    - **report** (*Optional*, enum): `default`, `enable`, or `force`. Can be used without `access`; `access`
+      is required for `enable` and `force`, which add the reporting access flag.
+
+The following limitations apply:
+
+- Cluster IDs from `0x8000` to `0xFBFF` are reserved and cannot be configured. Custom cluster IDs must be in the
+  manufacturer-specific range `0xFC00` to `0xFFFF`.
+- A cluster ID and role pair can appear only once per endpoint. Attribute IDs must be unique within a cluster.
+- ESPHome validates the schema and duplicate IDs, but does not check that the cluster and attribute definitions
+  conform to the ZCL. Ensure custom definitions follow the ZCL specification.
 
 ## See Also
 
