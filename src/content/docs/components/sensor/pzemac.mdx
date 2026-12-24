@@ -90,12 +90,12 @@ sensor:
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   sensor. Defaults to `60s`.
 
-- **zero_on_timeout** (*Optional*, boolean): When enabled, each failed measurement poll supplies zero values for
+- **zero_on_timeout** (*Optional*, boolean): When enabled, each unanswered measurement poll supplies zero values for
   voltage, current, power, frequency, and power factor if more than twice the `update_interval` has elapsed since
-  the last valid measurement (or since setup if none has been received). Sensor filters still apply, and accumulated
+  the last measurement reply (or since setup if there has been no reply). Sensor filters still apply, and accumulated
   energy is not modified. Defaults to `false`. Intended for installations where the ESP is powered by an
-  uninterruptible power supply (UPS) while the meter (PZEM) loses AC power. Communication faults and invalid
-  responses can also trigger this behavior.
+  uninterruptible power supply (UPS) while the meter (PZEM) loses AC power. Communication faults can also prevent
+  replies and trigger this behavior.
 
 - **address** (*Optional*, int): The address of the sensor if multiple sensors are attached to
   the same UART bus. You will need to set the address of each device manually. Defaults to `1`.
@@ -103,9 +103,9 @@ sensor:
 - **modbus_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the Modbus hub.
 
 Incomplete or implausible measurement frames (for example, a frequency outside 45–65 Hz) are discarded in full.
-Failed measurements set a component warning, which is cleared upon receipt of a valid frame. With `zero_on_timeout`
-set to `false`, no readings are published for failed measurements. The last published values may remain visible
-until a valid measurement or a configured sensor filter updates them.
+Rejected replies and Modbus exceptions do not produce replacement readings. Failed measurements set a component
+warning, which is cleared upon receipt of a valid frame. Without new updates, the last published values may remain
+visible.
 
 ### `pzemac.reset_energy` Action
 
