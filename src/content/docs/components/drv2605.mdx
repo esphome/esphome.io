@@ -1,0 +1,108 @@
+---
+description: "Instructions for setting up a DRV2605 or DRV2605L haptic driver to play vibration effects."
+title: "DRV2605 Haptic Driver"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `drv2605` component plays vibration effects on an ERM (eccentric rotating mass) or LRA (linear resonant
+actuator) motor through a Texas Instruments DRV2605 or DRV2605L haptic driver. The chips hold libraries of 123
+effects, such as clicks, bumps and buzzes. The [I2C Bus](/components/i2c/) is required.
+
+The DRV2604 and DRV2604L have no effect libraries and are not supported.
+
+```yaml
+# Example configuration entry
+drv2605:
+  id: haptic
+  actuator: LRA
+```
+
+## Configuration Variables
+
+- **actuator** (**Required**, string): The motor type, `ERM` or `LRA`.
+- **library** (*Optional*, string): The effect library. `LRA` is the only library for an LRA. An ERM can use the
+  libraries `A` to `F`, which suit motors of different rated voltages and speeds; see the chip's datasheet.
+  Defaults to `LRA` for an LRA, and `A` for an ERM.
+- **rated_voltage** (*Optional*, voltage): An LRA's rated RMS voltage. Defaults to the chip's setting at reset.
+  Not used for an ERM, which the chip drives at **overdrive_voltage**.
+- **overdrive_voltage** (*Optional*, voltage): For an LRA, the highest peak voltage the chip may drive it with,
+  for a fast start and stop; at most 5.41 V. For an ERM, the average voltage it is driven at. Defaults to the
+  chip's setting at reset.
+- **resonant_frequency** (*Optional*, frequency): An LRA's resonant frequency, which sets the drive time.
+  The chip supports 125 Hz to 300 Hz. Required for an LRA when **rated_voltage** is set.
+- **auto_calibrate** (*Optional*, boolean): Calibrate the chip for an LRA at boot. The motor vibrates for
+  up to 1.2 seconds while this runs. An effect or sequence asked for meanwhile plays when it ends; only the last
+  one asked for is kept. Defaults to `true` for an LRA and `false` for an ERM, whose drive does not use the
+  calibration.
+- **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the
+  chip's EN input. It is turned on at boot and left on; the chip goes to standby between effects.
+- **address** (*Optional*, int): The I2C address. Defaults to `0x5A`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I2C Bus](/components/i2c/),
+  if there is more than one.
+
+The calibration results are logged at the `DEBUG` level when calibration ends, and are shown in the
+configuration log if calibration has ended by then.
+
+The voltages are converted to register values with the DRV2605L's steps. The DRV2605's steps are larger, so on
+that chip the motor is driven up to 3.5 % above the voltages set here.
+
+## Actions and Conditions
+
+### `drv2605.play` Action
+
+Plays one effect, or a sequence of effects and waits. An effect that is playing stops first.
+
+```yaml
+on_...:
+  then:
+    # Effect 47, "Buzz 1 - 100%"
+    - drv2605.play: 47
+    # Strong click, a pause, then a double click
+    - drv2605.play:
+        id: haptic
+        sequence:
+          - 1
+          - wait: 200ms
+          - 10
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the DRV2605.
+- **effect** (**Exclusive**, int, [templatable](/automations/templates/)): The number of an effect in the
+  library, 1 to 123. The effect list is in the chip's datasheet.
+- **sequence** (**Exclusive**, list, [templatable](/automations/templates/)): Up to 8 entries, each an effect
+  number or a `wait:` of up to 1270 ms, in 10 ms steps. A lambda returns a `std::vector<uint8_t>` in the chip's
+  form: an effect number, or 128 plus the wait in 10 ms steps. Entries after the 8th are dropped, and a sequence with
+  an effect outside 1 to 123 is not played.
+
+### `drv2605.stop` Action
+
+Stops the effect that is playing, or drops one waiting for calibration to end.
+
+```yaml
+on_...:
+  then:
+    - drv2605.stop: haptic
+```
+
+### `drv2605.is_playing` Condition
+
+True while an effect plays, or waits for calibration to end.
+
+```yaml
+on_...:
+  if:
+    condition:
+      drv2605.is_playing: haptic
+    then:
+      - logger.log: "Vibrating"
+```
+
+## See Also
+
+- [I2C Bus](/components/i2c/)
+- [DRV2605L datasheet](https://www.ti.com/lit/ds/symlink/drv2605l.pdf)
+- <APIRef text="drv2605.h" path="drv2605/drv2605.h" />
