@@ -154,6 +154,11 @@ api:
     [deep sleep](/components/deep_sleep/) skip the wait and dial as soon as the network is up on every wake, since
     the awake window is short. Defaults to `60s`.
 
+> [!NOTE]
+> On ESP32 with [`suspend_loop`](/components/esphome/#configuration-variables) enabled, the API turns its loop off
+> while it is idle, so the main loop can sleep. Incoming data, new work and the loss of the network turn it back on.
+> It stays on when the configuration has an `outgoing_connection`, a camera or a [modem](/components/modem/).
+
 ## Outgoing Connections
 
 > [!IMPORTANT]
