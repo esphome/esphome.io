@@ -68,7 +68,7 @@ ota:
 
 - **port** (*Optional*, int): The port to use for OTA updates. Defaults:
 
-  - `3232` for the ESP32
+  - `3232` for the ESP32 and nRF52
   - `8266` for the ESP8266
   - `2040` for the RP2040
   - `2040` for the RP2350
@@ -451,6 +451,35 @@ To upload a custom bootloader binary, run:
 ```
 esphome upload --bootloader --file bootloader.bin name-of-your-config.yaml
 ```
+
+## nRF52
+
+On [nRF52](/components/nrf52/) boards with `bootloader: adafruit_nrf52_no_sd`, this platform installs firmware over
+the network interface. The IPv6 network interface on nRF52 is provided by the [OpenThread](/components/openthread/)
+component, which must be configured for the device to be reachable over the network. The Adafruit UF2 bootloader stays
+in place and ESPHome adds a small stage2 loader: a new image is written to the second application slot, and the stage2
+loader copies it into the active slot on the next boot.
+
+```yaml
+# Example configuration entry
+nrf52:
+  board: adafruit_itsybitsy_nrf52840
+  bootloader: adafruit_nrf52_no_sd
+
+ota:
+  - platform: esphome
+```
+
+- The `adafruit_nrf52_no_sd` bootloader is available on the `adafruit_itsybitsy_nrf52840`, `adafruit_itsybitsy` and
+  `xiao_ble` boards and needs sdk-nrf 2.9.2 or newer.
+- The first installation must be flashed over USB as a combined UF2 package; see
+  [Adafruit nRF52 Bootloader without SoftDevice](/components/nrf52/#adafruit-nrf52-bootloader-without-softdevice).
+  After that, `esphome upload` updates the device over the network on port `3232`.
+- `password:` and `encryption:` are rejected on nRF52 for now, and the [API encryption](/components/api/) key is not
+  used for OTA updates. The OTA upload is sent in plaintext and is not authenticated; only use it on a trusted
+  network.
+- J-Link and pyOCD probe uploads are rejected for this bootloader because they would omit the stage2 loader.
+- OTA rollback is not available; the nRF52 `enable_ota_rollback` option is off and ignored with a warning.
 
 ## See Also
 
