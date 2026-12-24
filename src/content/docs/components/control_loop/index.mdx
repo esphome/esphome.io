@@ -13,6 +13,7 @@ The `control_loop` component keeps a measured value at a setpoint by driving an 
 
 The control method is chosen as a platform:
 
+- [ADRC Control Loop](/components/control_loop/adrc_loop/) (`platform: adrc_loop`)
 - [PID Control Loop](/components/control_loop/pid_loop/) (`platform: pid_loop`)
 
 The loop has no entity of its own and the setpoint is fixed in the configuration. It also defines what the output
@@ -120,10 +121,11 @@ a row when the sensor reported `NaN`, and after one valid measurement when the s
 at least one control step, so `failure_output` (or the held output) is written even if valid values follow the
 `NaN` quickly.
 
-When the loop takes over from `START` or `FAULT`, a method with memory (such as a PID loop with an integral term)
-continues from the output the actuator had, without a jump. The exception is an `initial_output` or `failure_output`
-outside `min_output` and `max_output`: the first automatic step moves the output to the nearest limit, and from there
-it continues without a further jump. A method without such memory starts from its current difference.
+When the loop takes over from `START` or `FAULT`, a method with memory (an ADRC loop, or a PID loop with an integral
+term) continues from the output the actuator had, without a jump. The exception is an `initial_output` or
+`failure_output` outside `min_output` and `max_output`: the first automatic step moves the output to the nearest
+limit, and from there it continues without a further jump. A method without such memory starts from its current
+difference.
 
 The loop writes the output when its value or the state changes, not in every step. A write that the output does not
 carry out (for example one that a bus refuses) is not repeated until the value changes. For an output on a bus, such
@@ -194,6 +196,7 @@ the direction, and the reason for a fault as a warning. At boot the configuratio
 
 ## See Also
 
+- [ADRC Control Loop](/components/control_loop/adrc_loop/)
 - [PID Control Loop](/components/control_loop/pid_loop/)
 - [PID Climate](/components/climate/pid/)
 - [Sensor Component](/components/sensor/)
