@@ -70,9 +70,12 @@ audio:
       - **buffer_memory** (*Optional*, string): Where to allocate the pseudostack buffer. One of `psram` or `internal`.
         Defaults to `psram` when available, otherwise `internal`.
 
-      - **size** (*Optional*, integer): Size of the pseudostack buffer, in bytes. Must be between `60000` and
-        `240000`. Defaults to `120000` (120 KB), which can safely decode all stereo Opus files. Increase this value
-        if you encounter "pseudostack overflow" errors.
+      - **size** (*Optional*, integer): Size of the pseudostack buffer, in bytes. Must be between `16384` and `240000`,
+        and at least `60000` in floating point (the ESP32-S3 default). Defaults to `57344` in fixed point and `120000`
+        in floating point. In fixed point, `16384` is enough for most mono and stereo files. Files with a channel
+        mapping family other than `0`, which includes all files with more than two channels, need at least `40960` in
+        fixed point and `69632` in floating point; with a smaller size, they fail to play. Increase this value if you
+        encounter "pseudostack overflow" errors.
 
   - **wav** (*Optional*, mapping): Enable WAV decoding. Has no additional options.
 

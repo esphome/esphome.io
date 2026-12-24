@@ -26,6 +26,12 @@ The display requires that an <APIClass text="AddressableLight" path="light::Addr
 />
 
 ```yaml
+light:
+  - platform: ...
+    id: led_matrix_light
+    initial_state:
+      state: ON
+
 display:
   - platform: addressable_light
     id: led_matrix_display
@@ -56,7 +62,7 @@ display:
   by this option. One of `0°` (default), `90°`, `180°`, `270°`.
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to call the lambda to update the display.
-  Defaults to `16ms`.
+  Defaults to `16ms`. Set to `never` to redraw only when asked (for example with `component.update`).
 
 - **pixel_mapper** (*Optional*, [lambda](/automations/templates/#config-lambda)): A lambda that returns the integer address of the LED
   given the supplied the `x` and `y` pixel coordinate. By default, a left-to-right direct pixel mapper is used.
@@ -66,6 +72,16 @@ display:
   See [Display Rendering Engine](/components/display/#display-engine) for more information.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+> [!IMPORTANT]
+> The display is drawn through the addressable light, so every pixel is scaled by the light's brightness and
+> nothing is shown while the light is OFF. A light is OFF after boot unless configured otherwise, so set
+> `initial_state` with `state: ON` on the light as in the example above, or turn the light on with
+> [`light.turn_on`](/components/light/#light-turn_on-action). See the
+> [Light Component](/components/light/#config-light) for the options that control the state at boot.
+>
+> Before ESPHome 2026.12.0 the display was shown at full brightness after boot even though the light reported OFF.
+> A configuration that relied on this shows a black display after updating until the light is turned on.
 
 > [!NOTE]
 > When enabled (the default, but also via `it.set_enabled(true)`  ), any effect currently running on the
