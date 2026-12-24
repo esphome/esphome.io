@@ -11,7 +11,8 @@ clients, such as Home Assistant, which expect JPEG-compressed images.
 
 It supports different encoder implementations, such as a ESP32 Camera software JPEG encoder that can be configured with
 options like image quality and incremental encoding. These settings make it possible to balance image
-quality and performance depending on the use case.
+quality and performance depending on the use case. On the ESP32-P4 the `hardware` type uses the chip's JPEG codec
+instead, which is many times faster and takes the encoding off the processor.
 
 > [!NOTE]
 > The default software JPEG encoder enables devices like the ESP32-S3 to stream images.
@@ -25,7 +26,7 @@ camera_encoder:
 
 ## Configuration variables
 
-- **type** (*Optional*): `esp32_camera`
+- **type** (*Optional*): `esp32_camera` or `hardware`. Defaults to `esp32_camera`.
 
 ## esp32_camera Options
 
@@ -41,7 +42,38 @@ camera_encoder:
   - Maximum: 2097152 bytes (2 MB), sufficient for ESP32-S3 and ESP32-P4
   - Default: `1024`.
 
+## Hardware Options
+
+The JPEG codec of the ESP32-P4. This type is only available on the ESP32-P4, and its buffers are in PSRAM, so it needs
+the [psram](/components/psram/) component. It needs ESP-IDF 5.5.5 or newer; ESP-IDF 6.0.0 is not supported.
+
+```yaml
+camera_encoder:
+  type: hardware
+```
+
+- **quality** (*Optional*, int): Sets JPEG compression quality, from `1` to `100`. Defaults to `80`.
+
+- **chroma_subsampling** (*Optional*, string): How much color detail is kept: `"4:4:4"` (all of it, for sharp colored
+  text), `"4:2:2"` or `"4:2:0"` (smallest images). The quotes are required, because YAML reads the value as a number
+  without them. Defaults to `"4:2:0"`. Grayscale images are always encoded as grayscale.
+
+- **buffer_size** (*Optional*, int): Initial size of the output buffer in bytes, from `1024` to `2097152`.
+  Defaults to `65536`.
+
+- **buffer_expand_size** (*Optional*, int): Number of bytes to expand the output buffer by when an image does not
+  fit, from `0` (no expansion) to `2097152`. Defaults to `32768`.
+
+Frames in the RGB565 format are first copied to a second buffer, because the codec expects the two bytes of each pixel
+in the other order. This takes as much memory as one frame, and more time than the encoding itself. Grayscale and
+BGR888 frames are read directly.
+
+When an image does not fit in the output buffer, ESP-IDF logs an error that the image is larger than the buffer, and
+the encoder grows the buffer and encodes the frame again. Set **buffer_size** above the usual image size to avoid
+this: a 1024×600 screen at quality `85` with `"4:4:4"` gives a JPEG of about 110 kB.
+
 ## See Also
 
 - <APIRef text="encoder.h" path="camera/encoder.h" />
 - <APIRef text="esp32_camera_jpeg_encoder.h" path="camera_encoder/esp32_camera_jpeg_encoder.h" />
+- <APIRef text="esp32_hardware_jpeg_encoder.h" path="camera_encoder/esp32_hardware_jpeg_encoder.h" />
