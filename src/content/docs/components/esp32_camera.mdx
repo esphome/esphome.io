@@ -189,7 +189,8 @@ Autofocus Setting:
   - **mode** (*Optional*, enum): `auto` keeps the picture in focus, `manual` focuses only on request.
     Defaults to `auto`.
   - **timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait for the autofocus firmware
-    to start, `100ms` to `2s`. Defaults to `2s`. The other waits are fixed by the camera driver.
+    to start, and for a focus request to reach focus, `100ms` to `2s`. Defaults to `2s`. The other waits are fixed by
+    the camera driver.
 
 Single Image Settings:
 
@@ -316,8 +317,11 @@ frame size change. The upload pauses the rest of the device for about 4 seconds.
 start; with `mode: manual` it happens at the first focus request after a start.
 
 Using the action below also enables autofocus, in `manual` mode if there is no `autofocus:` block. Other sensors log a
-warning and the action does nothing. Each focus request pauses the device for about 1 second, longer if the sensor does
-not answer.
+warning and the action does nothing.
+
+Each focus request pauses the device until the lens reports focus: about 1 second with `mode: manual` and 2 seconds
+with `mode: auto`, and up to the `timeout` longer if it cannot focus. With `mode: manual` the first request after a
+start also uploads the firmware and takes about 5 seconds.
 
 ```yaml
 esp32_camera:
