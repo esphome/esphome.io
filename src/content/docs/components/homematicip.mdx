@@ -55,7 +55,7 @@ homematicip:
   network_key: !secret homematicip_network_key
   devices:
     - id: office_light
-      address: 1
+      number: 1
 
 switch:
   - platform: homematicip
@@ -67,7 +67,7 @@ switch:
 - **network_key** (**Required**, string): The key that encrypts the radio traffic, as 32 hexadecimal digits. Leave it
   out once, and the validation error contains a new random key for you to copy.
 - **devices** (**Required**, list): The devices to control.
-  - **address** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
+  - **number** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
     paired with it, so with another number it has to be paired again.
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID that the switch refers to. Required if there is
     more than one device.
@@ -91,16 +91,16 @@ api:
   actions:
     - action: pair_homematicip
       variables:
-        address: int
+        number: int
         code: string
       then:
         - homematicip.pair:
-            address: !lambda return address;
+            number: !lambda return number;
             code: !lambda return code;
 ```
 
 1. Reset the device to its factory settings, as described in its manual, if it was paired before.
-1. Scan the QR code with a phone, and run the action with its text and the `address` of the device.
+1. Scan the QR code with a phone, and run the action with its text and the `number` of the device.
 1. Bring the device into pairing mode within 5 minutes. It is in this mode for 3 minutes after it gets power, and again
    after a short press of its system button.
 
@@ -111,14 +111,14 @@ is reset.
 
 This [action](/automations/actions/#all-actions) lets a device join in the next 5 minutes.
 
-- **address** (**Required**, int, [templatable](/automations/templates/)): The `address` of the device in the
+- **number** (**Required**, int, [templatable](/automations/templates/)): The `number` of the device in the
   configuration.
 - **code** (**Required**, string, [templatable](/automations/templates/)): The text of the QR code.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip` component.
 
 ## Replacing or Removing a Device
 
-A new board with the same `network_key` and the same addresses takes over the devices without pairing them again. Never
+A new board with the same `network_key` and the same numbers takes over the devices without pairing them again. Never
 run two boards with the same `network_key` at the same time.
 
 With another `network_key`, all devices have to be reset and paired again.
