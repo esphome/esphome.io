@@ -1,0 +1,108 @@
+---
+title: "M5Stack AIN4-20mA Current Sensor"
+description: "Measure 4-20 mA current loops with the M5Stack Unit AIN4-20mA (U162) or Module13.2 AIN4-20mA."
+---
+
+import Figure from '@components/Figure.astro';
+import APIRef from '@components/APIRef.astro';
+
+The M5Stack AIN4-20mA is a 4-20 mA current loop front end built around an STM32G030F6 and a
+HCNR200 isolation amplifier. The [Unit AIN4-20mA (U162)](https://docs.m5stack.com/en/unit/Unit_AIN4-20mA)
+is a single-channel version; the Module13.2 AIN4-20mA exposes the same register interface for four
+channels. The device communicates over [I²C](/components/i2c/) at address `0x55` and converts the
+loop current to a `0.01 mA` register value internally.
+
+<Figure
+  src="/images/m5stack_ain4_20ma.webp"
+  alt="M5Stack Unit AIN4-20mA"
+  caption="M5Stack Unit AIN4-20mA"
+  layout="constrained"
+  width={600}
+  height={600}
+/>
+
+The [I²C Bus](/components/i2c/) must be configured first.
+
+## Configuration
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: m5stack_ain4_20ma
+    channel_0:
+      current:
+        name: "Loop Current"
+```
+
+The Unit only populates `channel_0`. The 4-channel Module13.2 can use `channel_0` through
+`channel_3` with the same options.
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the component, used to
+  reference it from the calibration action. Defaults to the component name.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [I²C bus](/components/i2c/) if you have multiple I²C buses.
+- **address** (*Optional*, int): The I²C address of the device. Defaults to `0x55`.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to
+  poll the device. Defaults to `1s`.
+- **channel_0** (*Optional*): The configuration for channel 0. At least one channel must be
+  configured.
+
+  - **current** (*Optional*): The loop current in mA. All options from [Sensor](/components/sensor/).
+  - **adc** (*Optional*): The raw 16-bit ADC register value. All options from
+    [Sensor](/components/sensor/).
+
+- **channel_1** / **channel_2** / **channel_3** (*Optional*): Same options as `channel_0`; used by
+  the 4-channel Module13.2. The Unit does not populate these channels.
+
+The current value is reported with two decimal places and has a resolution of `0.01 mA`. The
+usable range is approximately 0-22 mA; do not connect a voltage source directly across `IN+` and
+`IN-`.
+
+## Calibration
+
+The device stores a one-point V/A calibration factor in its own flash. Apply a known, stable
+current and press the calibration button with that current in mA:
+
+```yaml
+sensor:
+  - platform: m5stack_ain4_20ma
+    id: ain
+    channel_0:
+      current:
+        name: "Loop Current"
+
+button:
+  - platform: template
+    name: "Calibrate Loop Current"
+    on_press:
+      - m5stack_ain4_20ma.calibrate:
+          id: ain
+          channel: 0
+          reference_current: 12.0
+```
+
+The new factor takes effect on the next ADC cycle; the next poll shows the calibrated value. The
+calibration survives power cycles and firmware updates of the host.
+
+## Hardware
+
+The Unit has three jumper caps to select the input wiring:
+
+- **Passive input** (2-wire sensor): connect a 9-24 V supply to `24V` and `GND`, connect the
+  sensor to `IN+` and `IN-`, and fit the jumpers between `P2.2-P3.1` and `P2.3-P3.2`.
+- **Active input** (self-powered sensor or current source): connect the current source to `IN+`
+  and `IN-`, and fit the jumpers between `P2.1-P2.2`, `P2.3-P2.4` and `P3.1-P3.2`.
+
+> [!WARNING]
+> `IN+` and `IN-` are a current input, not a power input. Keep the loop current at or below
+> 22 mA. Never connect a voltage source directly across `IN+` and `IN-`.
+
+## See Also
+
+- [I²C Bus](/components/i2c/)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- [M5Stack Unit AIN4-20mA](https://docs.m5stack.com/en/unit/Unit_AIN4-20mA)
+- [M5Stack Module13.2 AIN4-20mA](https://docs.m5stack.com/en/module/Module13.2_AIN4-20mA)
+- <APIRef text="m5stack_ain4_20ma.h" path="m5stack_ain4_20ma/m5stack_ain4_20ma.h" />
