@@ -7,7 +7,8 @@ import APIRef from '@components/APIRef.astro';
 
 The `sx126x` [Packet Interface](/components/packet_interface/) platform sends and receives packets with an SX126x
 radio configured with the [SX126x](/components/sx126x/) component. Each packet is sent as one radio packet, so the
-radio itself marks where a packet starts and ends, and checks it with its CRC if `crc_enable` is set.
+radio itself marks where a packet starts and ends, and checks it with its CRC if `crc_enable` is set. With
+`cc1101_framing`, ESPHome always checks the CRC itself.
 
 The radio must send packets of varying length, so its `payload_length` must be `0`, the default.
 The radio must listen again after sending (`rx_start: true`, the default) when the link has a reliability or
@@ -86,7 +87,7 @@ packet_interface:
 - **sx126x_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [SX126x](/components/sx126x/) radio
   to use. Required only if more than one is configured.
 - **max_packet_size** (*Optional*, int): The largest packet, in bytes, that can be sent or received. Range is 16 to
-  255. Defaults to `255`.
+  255. Defaults to `255`. If the radio has `cc1101_framing` set, this is required and must be at most `63`.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
 ## See Also
