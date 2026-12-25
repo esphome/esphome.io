@@ -63,9 +63,8 @@ as strongly as `gain` says. The message names the limit of the option it rejects
   and gives a warning.
 - The `update_interval` of the sensor should be at most `response_time` divided by `observer_factor`, a quarter by
   default. With a `delay`, `delay` plus half of the sensor's interval should also stay below about a third of
-  `response_time`, less with a long `update_interval`. Otherwise you get a warning where the interval is known: the loop
-  can then oscillate if `delay` does not include half of that interval. If it does, you can ignore the warning. Many
-  sensors default to `60s`.
+  `response_time`, less with a long `update_interval`. Otherwise the loop can oscillate if `delay` does not include half
+  of that interval. Validation does not check this. Many sensors default to `60s`.
 
 With a `response_time` below about `0.3s`, a main loop that is busy for longer than `update_interval` decides how often
 the loop really runs. Validation cannot see that.
@@ -148,14 +147,12 @@ Change one value at a time and watch a few changes of the measured value:
 
 ## Example
 
-A pump carries heat away from a water circuit. Without a valid temperature the pump runs at full speed:
+A pump carries heat away from a water circuit. Without a valid temperature the pump runs at full speed.
+The example needs a temperature sensor, for example a [Dallas temperature sensor](/components/sensor/dallas_temp/) on a
+[1-Wire bus](/components/one_wire/), and a [float output](/components/output/). Set the sensor's `update_interval` to
+`5s`; the default of `60s` would be too slow.
 
 ```yaml
-sensor:
-  - platform: dallas_temp
-    id: water_temperature
-    update_interval: 5s        # the default of 60s would be too slow
-
 control_loop:
   - platform: adrc_loop
     sensor: water_temperature
