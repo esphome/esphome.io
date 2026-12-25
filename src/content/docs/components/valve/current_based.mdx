@@ -144,6 +144,18 @@ and to stop. The shorter the run time of the valve, the more this matters.
 A step that takes less time than `start_sensing_delay` plus one update interval of the current sensor ends before the
 current is judged. It detects neither an end position nor an obstacle.
 
+## Updates During a Run
+
+An OTA update blocks the device, so a motor that runs when the update starts keeps running until the restart, and the
+restored position is then wrong. Stop the valve when an update begins:
+
+```yaml
+ota:
+  - platform: esphome
+    on_begin:
+      - valve.stop: my_valve
+```
+
 ## Unsuitable Drives
 
 This platform needs a motor that runs in both directions and whose current drops at the end position. It does not fit:
