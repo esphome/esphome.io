@@ -72,8 +72,8 @@ In each control step (every `update_interval`) the loop computes the output from
 - **I**: adds up the difference over time, so that the value reaches the setpoint in the end. While the output is held
   at `min_output` or `max_output`, the loop pulls the integral back towards the value at which the output just
   reaches that limit (anti-windup). It cannot pile up there, so the output leaves the limit as soon as the value comes
-  back, without a long overshoot. If a control step comes much later than planned (more than half of `ti`, or more
-  than two update intervals without `kp`), that time is not integrated.
+  back, without a long overshoot. If a control step comes much later than planned (more than half of `ti`, or without
+  `kp` more than two update intervals and more than 0.1 s), that time is not integrated.
 - **D**: acts on the change of the measured value and is smoothed by `derivative_filter`.
 
 The output is clamped to `min_output` and `max_output`. With an integral part, the loop continues from
