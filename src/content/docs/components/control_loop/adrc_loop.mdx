@@ -98,9 +98,9 @@ The output is clamped to `min_output` and `max_output`, and the prediction uses 
 does not wind up while the output is at a limit.
 
 The loop continues from `initial_output` after boot and from `failure_output` (or the held output) after a fault,
-without a jump. The offset to the output that the loop would choose fades out with `response_time` (about a third is
-left after one), so set `initial_output` near the usual output if `response_time` is long. Even then the output moves
-away and comes back during the first few `response_time`, while the loop learns the disturbance. If the value lies
+without a jump. After boot it takes this output as the right one until the measurement shows otherwise, so set
+`initial_output` near the usual output: at the setpoint, the output then hardly moves. After a fault, the offset to the
+output that the loop would choose fades out with `response_time` (about a third is left after one). If the value lies
 outside `min_output` and `max_output`, the first automatic step moves the output to the nearest limit.
 
 Between two values of the sensor, the loop reuses the last one. This acts like extra dead time of about half the
