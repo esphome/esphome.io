@@ -1,10 +1,11 @@
 ---
 // API Key Generator Component
-// Generates a random 32-byte base64-encoded encryption key using crypto.getRandomValues()
+// Generates a random encryption key using crypto.getRandomValues(): 32 bytes in base64, or 16 bytes with format="hex"
+const { format = "base64" } = Astro.props;
 ---
 
 <div class="api-key-generator not-content">
-  <code id="api-key-output"></code>
+  <code id="api-key-output" data-format={format}></code>
   <button id="api-key-copy" type="button" title="Copy to clipboard">
     Copy
   </button>
@@ -47,9 +48,15 @@
 </style>
 
 <script>
+  const output = document.getElementById("api-key-output")!;
+  const isHex = output.dataset.format === "hex";
+
   function generateApiKey(): string {
-    const bytes = new Uint8Array(32);
+    const bytes = new Uint8Array(isHex ? 16 : 32);
     crypto.getRandomValues(bytes);
+    if (isHex) {
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
     // Convert to base64
     let binary = "";
     for (let i = 0; i < bytes.length; i++) {
@@ -58,7 +65,6 @@
     return btoa(binary);
   }
 
-  const output = document.getElementById("api-key-output")!;
   const copyBtn = document.getElementById("api-key-copy")!;
   const regenBtn = document.getElementById("api-key-regen")!;
 
