@@ -61,7 +61,7 @@ valve:
   rise when blocked, such as those with a slip clutch.
 
 - **open_duration** (**Required**, [Time](/guides/configuration-types/#time)): The time the valve takes to open from
-  fully closed.
+  fully closed. At least `100ms`.
 
 - **open_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
   the open direction.
@@ -75,8 +75,8 @@ valve:
 - **close_obstacle_current_threshold** (*Optional*, float): Above this current the motor counts as blocked while
   closing. Must be greater than `close_moving_current_threshold`.
 
-- **close_duration** (**Required**, [Time](/guides/configuration-types/#time)): The time the valve takes to close
-  from fully open.
+- **close_duration** (**Required**, [Time](/guides/configuration-types/#time)): The time the valve takes to close from
+  fully open. At least `100ms`.
 
 - **close_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
   the close direction.
@@ -86,9 +86,9 @@ valve:
   that sends a command to this valve must come after that. Otherwise both relays may stay on, or both go off while the
   valve counts as moving and then reports a wrong end position.
 
-- **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be
-  longer than `open_duration` and `close_duration`. Defaults to 1.5 times the longer of the two, but at least that
-  run time plus `start_sensing_delay` and `sensor_timeout`.
+- **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be longer
+  than `open_duration`, `close_duration` and `start_sensing_delay`. Defaults to 1.5 times the longer of the two run
+  times, but at least that run time plus `start_sensing_delay` and `sensor_timeout`.
 
 - **start_sensing_delay** (*Optional*, [Time](/guides/configuration-types/#time)): How long after the start of a run
   the current is not judged, because the motor takes some time to reach its running current. Only readings taken
@@ -123,14 +123,16 @@ valve:
 Between the end positions the position is estimated from the run time, so it drifts a little with every run. Only
 the current sets the valve to fully open or fully closed:
 
-- While moving, the estimated position stays between 1% and 99%.
+- The estimated position stays between 1% and 99%, and a target between the end positions is limited to that range
+  too. Only `0%` closes the valve fully and only `100%` opens it fully.
 - A command to open or close fully drives into the end switch until the current drops, unless the current already
   confirmed that end position since the last run. This corrects a drifted position. After a restart the restored
   position is not trusted in this way either.
 - If a run towards an end position takes `max_duration` without the current dropping (for example a threshold that
   is too low), the valve stops, logs a warning and takes the end position as reached. Without a single reading during
   the run it only stops.
-- A command closer to the current position than 0.5%, or than `50ms` of run time, does not start a run.
+- A command closer to the current position than 0.5%, or than `50ms` of run time, does not start a run. A command to
+  open or close fully does, unless the current already confirmed that end position.
 
 The position cannot be set from a lambda: writing to `id(my_valve).position` has no effect.
 
@@ -148,8 +150,8 @@ This platform needs a motor that runs in both directions and whose current drops
 
 - Thermal actuators. They keep drawing current at the end position.
 - Actuators with a spring return. They close or open without a motor current.
-- Actuators without end switches that run against a stop, unless their current rises clearly there. Without an
-  obstacle threshold the motor would push against the stop until `max_duration`.
+- Actuators without end switches that run against a stop. With an obstacle threshold the stop counts as an obstacle,
+  so the valve never shows as closed or open. Without one the motor pushes against the stop until `max_duration`.
 
 For a motor on an H-bridge with one sensor that measures the direction as a sign, use an internal
 [copy sensor](/components/copy/) with the filter `lambda: return fabsf(x);` for both directions and set
@@ -188,8 +190,8 @@ Run the valve once in each direction and look at the history of both sensors:
 - `max_duration` always applies, also without a setting.
 - By default it does not roll back from an obstacle.
 - The position cannot be set from a lambda.
-- The estimated position stays between 1% and 99% while moving, and open/close commands at an estimated end
-  position drive into the end switch (see above).
+- The estimated position stays between 1% and 99%, and open/close commands at an estimated end position drive into the
+  end switch (see above).
 
 ## See Also
 
