@@ -66,6 +66,15 @@ micro_wake_word:
 
   - **sliding_window_size** (*Optional*, int): The size of the sliding window average for the wake word detection. A small value lowers latency but may increase the number of false accepts.
   - **internal** (*Optional*, boolean): The wake word model is internal to the device and won't be able to enabled/disabled in Home Assistant.
+- **playback_rejection** (*Optional*): Ignore a wake word in the device's own audio.
+  See [Playback Rejection](#playback-rejection).
+
+  - **model** (**Required**, [ID](/guides/configuration-types/#id)): The ID of one model listed under `models`.
+    You cannot select a model added at runtime.
+  - **microphone** (**Required**, [Microphone Source](/components/microphone/#config-microphone-source)):
+    The playback audio at 16 kHz.
+  - **window** (*Optional*, [Time](/guides/configuration-types/#time)): How long a match in playback can suppress
+    a microphone detection of the same word. Defaults to `250ms`. The maximum is `1s`.
 - **on_wake_word_detected** (*Optional*, Automation): An automation to perform when the wake word is detected.
   The `wake_word` phrase from the model manifest is provided as a `std::string` to any actions in this automation.
 
@@ -93,6 +102,40 @@ The `probability_cutoff` and `sliding_window_size` are provided by the JSON file
 > [!NOTE]
 > The VAD model is disabled while Home Assistant verifies wake words. See
 > [Wake Word Verification](/components/voice_assistant/#wake-word-verification).
+
+## Playback Rejection
+
+A voice assistant that listens for “stop” can interrupt its own reply when it says that word.
+With `playback_rejection`, a second copy of the selected model listens to the device's playback.
+If it detects “stop” and the room microphone picks up the same word within `window`, ESPHome ignores that detection.
+Other wake words still work as usual.
+
+Keep `room_mic` as the 16 kHz input for speech. This example uses `playback_mic` from the
+[Loopback Speaker](/components/speaker/loopback/) example. The [resampler](/components/microphone/resampler/)
+converts the 48 kHz playback to 16 kHz.
+
+```yaml
+microphone:
+  - platform: resampler
+    id: playback_mic_16k
+    microphone: playback_mic
+    sample_rate: 16000
+
+micro_wake_word:
+  microphone: room_mic
+  models:
+    - id: stop_model
+      model: https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.json
+  playback_rejection:
+    model: stop_model
+    microphone: playback_mic_16k
+```
+
+If your loopback speaker already uses 16 kHz, set `playback_rejection.microphone` to `playback_mic` and omit the
+resampler.
+
+The second model uses extra RAM and CPU time. A longer `window` can reject later echoes, but it can also suppress
+a real interruption if you say “stop” just after the device does.
 
 ## Memory Usage
 
