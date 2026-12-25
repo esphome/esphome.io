@@ -61,7 +61,8 @@ as strongly as `gain` says. The message names the limit of the option it rejects
 - `update_interval` should not be shorter than `response_time` divided by 100000. Below that, the loop loses precision
   and gives a warning.
 - The `update_interval` of the sensor should be at most `response_time` divided by `observer_factor`, a quarter by
-  default. Longer intervals give a warning, because the loop can then oscillate. Many sensors default to `60s`.
+  default. Longer intervals give a warning where the interval is known: the loop can then oscillate if `delay` does not
+  include half of that interval. Many sensors default to `60s`.
 
 ## PID or ADRC?
 
