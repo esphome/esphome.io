@@ -79,7 +79,8 @@ In each control step (every `update_interval`) the loop computes the output from
 The output is clamped to `min_output` and `max_output`. With an integral part, the loop continues from
 `initial_output` after boot and from `failure_output` (or the held output) after a fault, without a jump. If that
 value lies outside `min_output` and `max_output`, the first automatic step moves the output to the nearest limit, and
-from there it continues without a further jump. A P or PD loop has no memory for that and starts from its current
+from there it continues without a further jump. The integral then needs about `ti` to find the usual output, so set
+`initial_output` near that output if `ti` is long. A P or PD loop has no memory for that and starts from its current
 difference.
 
 If the sensor publishes less often than `update_interval`, the loop reuses the last value; the derivative is then
@@ -108,14 +109,16 @@ from a firmware without the loop.
    steady rate.
 1. Step the output to `u2` (for example 50%) and record the measured value, for example in the Home Assistant history.
 1. Read two values from the curve:
-   - the **dead time** `θ`: the time until the value reacts to the step. If you see none, use the sensor's update
-     interval. With a slow sensor, add half of its update interval to `θ`.
+   - the **dead time** `θ`: the time until the value reacts to the step. If the value starts to move slowly, lay a
+     straight line along the steepest part of the curve: `θ` ends where the line meets the value before the step. If you
+     see no dead time, use the sensor's update interval. With a slow sensor, add half of its update interval to `θ`.
    - the **change of slope** `s`: the steepest slope after the step minus the slope before it, both per second and with
      their sign. If the value had settled, the slope before is `0`.
 1. Compute the response per output, with the output as a fraction: `k = |s| / |u2 - u1|`. Take `s` without its
    sign; `output_effect` gives the direction.
 1. Start with `kp = 1 / (2 * k * θ)` and `ti = 8 * θ`, without a derivative part. If the value settles quickly, use
-   the time from the start of the change to 63% of the total change as `ti` when it is shorter than `8 * θ`.
+   the time from the start of the change to 63% of the total change as `ti` when it is shorter than `8 * θ`, but not
+   less than the sensor's update interval.
 1. Keep `update_interval` well below `θ`, for example `θ / 5`.
 
 Example: a step from 30% to 50% makes the water temperature start to rise after 30 s, at most by 0.02 °C/s. Then
@@ -124,8 +127,8 @@ less.
 
 ### Typical Starting Values
 
-Rough first guesses when you cannot do a step test. They depend a lot on the plant, so check them with a few setpoint
-or load changes and adjust:
+Rough first guesses when you cannot do a step test. They depend a lot on the plant, so start with the lower `kp`, check
+it with a few setpoint or load changes and adjust. A plant that reacts within seconds can oscillate with the upper one:
 
 | Plant | `kp` | `ti` |
 | --- | --- | --- |

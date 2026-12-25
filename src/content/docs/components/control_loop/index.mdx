@@ -9,7 +9,9 @@ import APIRef from '@components/APIRef.astro';
 
 The `control_loop` component keeps a measured value at a setpoint by driving an output. It works with any
 [sensor](/components/sensor/) and any unit (temperature, pressure, CO₂, humidity, level, power, ...) and drives a
-[float output](/components/output/), for example a PWM output for a pump, a fan or a heater.
+[float output](/components/output/), for example a PWM output for a pump, a fan or a heater. A relay, an SSR or a
+solenoid valve can be driven through [slow_pwm](/components/output/slow_pwm/), and a light, a fan or another device
+through a [template output](/components/output/template/) with `type: float` that calls the matching action.
 
 The control method is chosen as a platform:
 
@@ -130,6 +132,10 @@ term) continues from the output the actuator had, without a jump. The exception 
 `failure_output` outside `min_output` and `max_output`: the first automatic step moves the output to the nearest
 limit, and from there it continues without a further jump. A method without such memory starts from its current
 difference.
+
+After a fault, a method with memory therefore starts from `failure_output` and needs about `ti` (for PID) to find its
+usual output again, even after a single `NaN`. If your sensor loses a value now and then, use a `median`
+filter (see [Implausible Measurements](#implausible-measurements)) or `failure_output: hold` where that is safe.
 
 The loop writes the output when its value or the state changes, not in every step. A write that the output does not
 carry out (for example one that a bus refuses) is not repeated until the value changes. For an output on a bus, such
