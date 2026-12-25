@@ -20,11 +20,23 @@ These devices are supported:
 ## Radio
 
 The devices use the 868 MHz band and the packet format of a CC1101 radio. An [SX126x](/components/sx126x/) radio can
-send and receive it with these settings:
+send and receive it. This example is for the Heltec Wireless Stick V3 in its 868 MHz version, which has the ESP32 and
+an SX1262 on one board. For other boards, change the pins, `hw_version`, `rf_switch` and `tcxo_voltage`:
 
 ```yaml
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
 sx126x:
-  # ... pins and settings of your board
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
   modulation: FSK
   frequency: 868.3MHz
   bitrate: 9993
