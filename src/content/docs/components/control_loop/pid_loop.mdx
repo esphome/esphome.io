@@ -89,8 +89,8 @@ between two values (a sensor that publishes only on change and has gone quiet, o
 fades, so it leaves no lasting offset. An `update_interval` close to the sensor's update interval works well.
 
 A slow sensor acts like dead time: the loop goes on correcting against an old value. Many sensors default to an
-`update_interval` of `60s`. If that is longer than `ti`, the loop usually swings between its limits; validation warns
-about it where the interval is known.
+`update_interval` of `60s`. If that is longer than `ti`, the loop usually swings between its limits. Validation does not
+check this, so set the sensor's `update_interval` to a fraction of `ti`.
 
 ## Tuning
 
@@ -157,14 +157,13 @@ Change one value at a time and watch a few changes of the measured value:
 
 ## Examples
 
+The examples need a temperature sensor, for example a [Dallas temperature sensor](/components/sensor/dallas_temp/) on a
+[1-Wire bus](/components/one_wire/), and a [float output](/components/output/). Set the sensor's `update_interval` to
+`5s`; the default of `60s` would be too slow.
+
 A PWM fan keeps an enclosure at 35 °C. If the temperature is lost, the fan runs at full speed:
 
 ```yaml
-sensor:
-  - platform: dallas_temp
-    id: enclosure_temperature
-    update_interval: 5s        # the default of 60s would be too slow
-
 control_loop:
   - platform: pid_loop
     sensor: enclosure_temperature
@@ -182,11 +181,6 @@ control_loop:
 A pump carries heat away from the water jacket of a stove. Without a valid temperature the pump runs at full speed:
 
 ```yaml
-sensor:
-  - platform: dallas_temp
-    id: water_temperature
-    update_interval: 5s        # the default of 60s would be too slow
-
 control_loop:
   - platform: pid_loop
     sensor: water_temperature

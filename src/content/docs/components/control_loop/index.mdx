@@ -148,7 +148,7 @@ stuck driver, a lost connection to Home Assistant) keeps its last value. Without
 controlling against that value, possibly for days, and nothing tells you.
 
 Choose the timeout longer than the time between two values of the sensor; many sensors default to an `update_interval`
-of `60s`. Validation warns if the timeout is not longer than that interval, where it is known.
+of `60s`. With a shorter timeout, the loop goes to `FAULT` between two values.
 
 Many sensors from Home Assistant or MQTT and sensors with a `delta` filter only publish when the value changes; in quiet
 times the loop would then go to `FAULT` although the sensor works. For such a sensor, choose a timeout longer than its
