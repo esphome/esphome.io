@@ -1,0 +1,48 @@
+---
+title: "Loopback Speaker"
+description: "Use a copy of the audio an ESP32 plays to prevent it from reacting to its own wake word."
+---
+
+The `loopback` speaker sends audio to an [output speaker](/components/speaker/) unchanged. It also provides a
+virtual [microphone](/components/microphone/) that captures a copy of the playback. For example,
+[Micro Wake Word](/components/micro_wake_word/#playback-rejection) can use this copy to ignore the word
+“stop” in a spoken reply.
+
+This platform requires an ESP32. It uses 128 KiB of RAM for playback history.
+
+## Configuration
+
+Set `output_speaker` to the ID of your existing speaker. In this example, `i2s_speaker` plays audio at 48 kHz.
+
+```yaml
+speaker:
+  - platform: loopback
+    id: loopback_speaker
+    output_speaker: i2s_speaker
+    sample_rate: 48000
+    microphone:
+      id: playback_mic
+```
+
+Send audio to `loopback_speaker`. Audio sent directly to `i2s_speaker` bypasses the virtual microphone.
+If you use a [mixer](/components/speaker/mixer/), set its `output_speaker` to `loopback_speaker` to capture
+both announcements and music.
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID to use for playback.
+- **output_speaker** (**Required**, [ID](/guides/configuration-types/#id)): The speaker that plays the audio.
+- **sample_rate** (**Required**, integer): The sample rate of the audio in Hz. Use `16000`, `24000`, `32000`,
+  `44100` or `48000`. The input and output must use the same rate. The loopback speaker does not resample audio.
+- **microphone** (**Required**): The virtual microphone that provides 16-bit mono audio at `sample_rate`.
+
+  - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID to use as a microphone source.
+  - All options from [Base Microphone Configuration](/components/microphone/#config-microphone).
+
+The virtual microphone uses the output speaker's playback timestamps. It averages the two channels of stereo audio.
+It reports silence during gaps in playback and when the output speaker is muted or its volume is zero.
+
+> [!CAUTION]
+> During I²S recovery or when a [router speaker](/components/speaker/router/) switches outputs, the speaker can
+> report discarded audio frames as played. If those frames contain a wake word, playback rejection can ignore
+> your interruption when you say the same word within the rejection window.
