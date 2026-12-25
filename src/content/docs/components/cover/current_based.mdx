@@ -109,13 +109,17 @@ cover:
 
 ## Stop Action
 
-The stop action also runs when the cover changes direction, right before the open or close action of the new
-direction. Write it so that it switches the relays off at once:
+The stop action also runs when the cover changes direction. The motor then stands still for 300 ms before the open or
+close action of the new direction runs, and `on_idle` is triggered. Write the stop action so that it switches the
+relays off at once:
 
-- Turn the relays off first, before any `delay`. At a change of direction the new movement starts as soon as the
-  stop action waits, and the rest of the stop action is cancelled.
-- If the stop action sends a cover command, put it last. The command starts a new movement, which cancels the rest
-  of the stop action.
+- Turn the relays off first, before any `delay`. Whatever is left of the stop action when the new direction starts is
+  cancelled.
+- If the stop action sends a cover command, put it last.
+
+An `interlock_wait_time` on the relay switches does not add to these 300 ms, because the relays are already off when the
+new direction starts. If your motor needs a longer pause, put a `delay` before the relay in the open and close actions
+and increase `start_sensing_delay` by the same time.
 
 > [!WARNING]
 > Also set `interlock` on the two relay switches, as in the [Shelly 2.5 example](#use-with-shelly-2-5). It keeps both
