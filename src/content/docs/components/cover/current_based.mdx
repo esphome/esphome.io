@@ -59,7 +59,8 @@ cover:
 
 ## Configuration variables
 
-- **open_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The open current sensor.
+- **open_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The open current sensor. It must read 0, not
+  `NaN`, while the motor is off.
 - **open_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that should
   be performed when the remote requests the cover to be opened.
 
@@ -86,25 +87,58 @@ cover:
   should drain to consider the cover is blocked during closing.
 
 - **stop_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that should
-  be performed to stop the cover.
+  be performed to stop the cover. It also runs at a change of direction, before the open or close action.
+  See [Stop Action](#stop-action).
 
 - **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The maximum duration the cover should be opening
   or closing. Useful for protecting from dysfunctional motor integrated endstops.
 
-- **start_sensing_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time the current sensing will be
-  disabled when the movement starts. Motors can take some time before reaching their average consumption.
-  Low values can cause an immediate stop because of the first current reading happening in the current-rising period.
-  Defaults to `500ms`.
+- **start_sensing_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time the current
+  sensing will be disabled when the movement starts. Motors can take some time before reaching their average
+  consumption. Low values can cause an immediate stop because of the first current reading happening in the
+  current-rising period. Defaults to `500ms`. Obstacles and malfunctions are not detected during this time either, so
+  keep it as short as the motor and the update interval of the sensors allow.
+
+- **direction_change_wait_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the motor stands
+  still before it moves in the other direction, at a change of direction and before the rollback from an obstacle. Set
+  it to the pause that the manufacturer of the motor asks for. A long time also keeps the cover pressed against an
+  obstacle for that long. Defaults to `300ms`. See [Stop Action](#stop-action).
 
 - **obstacle_rollback** (*Optional*, percentage): The percentage of rollback the cover will perform in case of
   obstacle detection. Defaults to `10%`.
 
-- **malfunction_detection** (*Optional*, boolean): Enable to detect malfunction detection (Typically welded relays). Defaults to `True`.
+- **malfunction_detection** (*Optional*, boolean): Enable to detect malfunction detection (Typically welded relays).
+  Defaults to `True`. Set it to `false` if one sensor measures both directions.
 - **malfunction_action** (*Optional*, [Action](/automations/actions/#all-actions)): The action that should
   be performed when relay malfunction is detected. Malfunction may require device servicing. You can use this action
   to notify other systems about this situation
 
 - All other options from [Cover](/components/cover/#config-cover).
+
+## Stop Action
+
+The stop action also runs when the cover changes direction. The motor then stands still for
+`direction_change_wait_time` before the open or close action of the new direction runs, and `on_idle` is triggered.
+Write the stop action so that it switches the relays off at once:
+
+- Turn the relays off first, before any `delay`. Whatever is left of the stop action when the new direction starts is
+  cancelled. If the stop action sends a pulse or runs a [script](/components/script/) with a `delay`, set
+  `direction_change_wait_time` to more than that takes: a pulse would be cut off with its relay still on, and a script
+  would go on and stop the new movement.
+- Do not put a `delay` before the relay in `open_action` or `close_action`: it counts as movement, so the position
+  would be wrong. Use `direction_change_wait_time` for a pause.
+- If the stop action sends a cover command, put it last. It replaces the movement in the other direction, also if it is
+  `cover.stop` or comes from `on_turn_off` of a relay.
+
+An `interlock_wait_time` on the relay switches has no effect when the cover changes direction, because the relays are
+already off when the new direction starts. If you use it to give the motor a pause, also set
+`direction_change_wait_time` to that time.
+
+> [!WARNING]
+> Also set `interlock` on the two relay switches, as in the [Shelly 2.5 example](#use-with-shelly-2-5). It keeps both
+> directions from being switched on at the same time in normal operation, but it is a software interlock and cannot
+> guarantee this, for example during a reset. Use a hardware interlock where possible, see
+> [Interlocking](/components/switch/gpio/#interlocking).
 
 ## Use with Shelly 2.5
 
