@@ -18,9 +18,12 @@ flows in the circuit of the other direction (for example a welded relay), when a
 The current sensors may also measure power, for example on a relay board with power metering per direction. The
 thresholds are then in W.
 
+Some drives do not fit, see [Unsuitable Drives](#unsuitable-drives).
+
 > [!WARNING]
-> Never drive both directions at once: most actuators are damaged by it. The valve always runs the stop action
-> before it changes direction, but also use the relays' `interlock` with an `interlock_wait_time` as a second guard.
+> Never drive both directions at once: most actuators are damaged by it. The valve always runs the stop action and
+> waits for `direction_change_wait_time` before it changes direction. Also set `interlock` on the two relay switches,
+> and use a hardware interlock where possible, see [Interlocking](/components/switch/gpio/#interlocking).
 
 ```yaml
 # Example configuration entry
@@ -78,28 +81,40 @@ valve:
 - **close_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
   the close direction.
 
-- **stop_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that stops the motor. Do
-  not add delays: a new command ends the actions still running from the previous one.
+- **stop_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that stops the motor. Switch
+  both relays off first, without delays: a new command ends the actions still running from the previous one. A step
+  that sends a command to this valve must come after that. Otherwise both relays may stay on, or both go off while the
+  valve counts as moving and then reports a wrong end position.
 
 - **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be
-  longer than `open_duration` and `close_duration`. Defaults to 1.5 times the longer of the two.
+  longer than `open_duration` and `close_duration`. Defaults to 1.5 times the longer of the two, but at least that
+  run time plus `start_sensing_delay` and `sensor_timeout`.
 
 - **start_sensing_delay** (*Optional*, [Time](/guides/configuration-types/#time)): How long after the start of a run
   the current is not judged, because the motor takes some time to reach its running current. Only readings taken
-  after it count. Defaults to `500ms`.
+  after it count. Make it longer than the time over which the sensor measures or filters one reading; otherwise the
+  first reading still contains the standstill and looks like an end position. Obstacles are not detected during this
+  time. Defaults to `500ms`.
+
+- **direction_change_wait_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the motor stands
+  still before it runs in the other direction: at a change of direction, for the opposite command after a stop, and
+  before an obstacle rollback. It counts from the end of the stop action, and the valve shows as idle in the meantime.
+  Any new command replaces the waiting run, and a toggle only stops it. The first run after a restart does not wait.
+  Increase it if the maker of the actuator asks for a longer pause. Defaults to `300ms`.
 
 - **sensor_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): If the sensor of the running direction
   gives no reading for this long, the valve stops and logs a warning. Must be at least `100ms` and longer than the
   update interval of the sensors. Defaults to `5s`.
 
 - **obstacle_rollback** (*Optional*, percentage): How far the valve moves back after an obstacle. It moves back only
-  once until the next command. Defaults to `10%`.
+  once until the next command. Leave it at `0%` for a shut-off valve: it would open again after it met an obstacle
+  while closing. Defaults to `0%`, which only stops the valve.
 
 - **malfunction_detection** (*Optional*, boolean): Stop when current flows in the circuit of the other direction
-  (typically a welded relay). Turn it off if one sensor measures both directions. Defaults to `true`.
+  (typically a welded relay). Must be `false` if one sensor measures both directions. Defaults to `true`.
 
 - **malfunction_action** (*Optional*, [Action](/automations/actions/#all-actions)): The action to perform when a
-  malfunction is detected, for example to notify other systems.
+  malfunction is detected, for example to notify other systems. Not allowed with `malfunction_detection: false`.
 
 - All other options from [Valve](/components/valve/#config-valve).
 
@@ -113,21 +128,47 @@ the current sets the valve to fully open or fully closed:
   confirmed that end position since the last run. This corrects a drifted position. After a restart the restored
   position is not trusted in this way either.
 - If a run towards an end position takes `max_duration` without the current dropping (for example a threshold that
-  is too low), the valve stops, logs a warning and takes the end position as reached.
+  is too low), the valve stops, logs a warning and takes the end position as reached. Without a single reading during
+  the run it only stops.
+- A command closer to the current position than 0.5%, or than `50ms` of run time, does not start a run.
+
+The position cannot be set from a lambda: writing to `id(my_valve).position` has no effect.
+
+## Fast Valves
+
+The real position is less exact than the calculated one: the relay needs some time to switch, and the motor to start
+and to stop. The shorter the run time of the valve, the more this matters.
+
+A step that takes less time than `start_sensing_delay` plus one update interval of the current sensor ends before the
+current is judged. It detects neither an end position nor an obstacle.
+
+## Unsuitable Drives
+
+This platform needs a motor that runs in both directions and whose current drops at the end position. It does not fit:
+
+- Thermal actuators. They keep drawing current at the end position.
+- Actuators with a spring return. They close or open without a motor current.
+- Actuators without end switches that run against a stop, unless their current rises clearly there. Without an
+  obstacle threshold the motor would push against the stop until `max_duration`.
+
+For a motor on an H-bridge with one sensor that measures the direction as a sign, use an internal
+[copy sensor](/components/copy/) with the filter `lambda: return fabsf(x);` for both directions and set
+`malfunction_detection: false`.
 
 ## Current Sensors
 
 Each reading is judged as it arrives, so the valve reacts to an end position or an obstacle within one update
 interval of the sensor. A short update interval (for example `0.5s`) gives a more exact end of the run and position.
-Avoid filters that delay readings, such as `sliding_window_moving_average` or `throttle`.
+Avoid filters that delay readings, such as `sliding_window_moving_average` or `throttle`. The sensor must read about
+zero while the motor stands still.
 
 The valve stops when the sensor of the running direction reads `NaN` or gives no reading for `sensor_timeout`. It
 keeps the estimated position in that case.
 
 > [!IMPORTANT]
 > Many power meter sensors report every `60s` by default. Set their `update_interval` well below `sensor_timeout`,
-> or every run stops after a few seconds. A sensor that only reports changes (a `delta` filter) also needs a
-> `heartbeat` filter.
+> or every run stops after a few seconds. The same happens with a filter that holds readings back, such as `delta`:
+> the current of a running motor hardly changes. Use an internal sensor without such filters for the valve.
 
 ## Finding the Thresholds
 
@@ -144,7 +185,9 @@ Run the valve once in each direction and look at the history of both sensors:
 - Each reading is judged as it arrives instead of in the next loop, and readings taken before
   `start_sensing_delay` ended are ignored.
 - `sensor_timeout` stops the valve when the sensor stops reporting.
-- `max_duration` always applies; by default it is 1.5 times the longer run time.
+- `max_duration` always applies, also without a setting.
+- By default it does not roll back from an obstacle.
+- The position cannot be set from a lambda.
 - The estimated position stays between 1% and 99% while moving, and open/close commands at an estimated end
   position drive into the end switch (see above).
 
