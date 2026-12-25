@@ -50,8 +50,8 @@ deep_sleep:
 - **touch_wakeup** (*Optional*, boolean): Only on ESP32. Use a touch event to wakeup from deep sleep. To be able
   to wakeup from a touch event, [Binary Sensor](/components/binary_sensor/esp32_touch/#binary-sensor) must be configured properly.
 
-- **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) / list): Only on ESP32/BK72xx/nRF52. A single pin to wake up to once
-  in deep sleep mode. Use the inverted property to wake up to LOW signals.
+- **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) / list): Only on
+  ESP32/BK72xx/nRF52. A single pin to wake up to once in deep sleep mode. Use the inverted property to wake up to LOW signals.
   On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/).
   See [Wakeup Pin on nRF52](#deep_sleep-nrf52_wakeup_pin).
   If you want to specify multiple wake-up pins (BK72xx only) specify them under `wakeup_pin` using a list of entries consisting of:
@@ -86,9 +86,9 @@ Advanced features:
 
 ## ESP32/BK72xx/nRF52 Wakeup Pin Mode
 
-On the ESP32 (and BK72xx and nRF52), you have the option of waking up on any RTC pin. However, there's one scenario that you need
-to tell ESPHome how to handle: What if the wakeup pin is already in the state with which it would wake up
-when the deep sleep should start? There are three ways of handling this using the `wakeup_pin_mode` option:
+On the ESP32, you have the option of waking up on any RTC pin, and on the BK72xx and nRF52 on a GPIO pin. However,
+there's one scenario that you need to tell ESPHome how to handle: What if the wakeup pin is already in the state
+with which it would wake up when the deep sleep should start? There are three ways of handling this using the `wakeup_pin_mode` option:
 
 - `IGNORE` (Default): Ignore the fact that we will immediately exit the deep sleep mode because the wakeup
   pin is already active.
@@ -131,7 +131,7 @@ becomes active, when USB power is connected, or after a reset.
 deep_sleep:
   run_duration: 5min
   wakeup_pin:
-    number: P0.6
+    number: P0.XX
     inverted: true
     mode:
       input: true
@@ -143,8 +143,8 @@ deep_sleep:
 > Output pins keep their level while the nRF52 is off. Turn off LEDs and other loads in
 > [`on_shutdown`](/components/esphome/#esphome-on_shutdown) to save power.
 
-A sleep with a `sleep_duration` is not a power off. It ends early when a [GPIO binary sensor](/components/binary_sensor/gpio/)
-changes its state, so it needs no `wakeup_pin`.
+A sleep with a `sleep_duration` is not a power off. It ends early when a
+[GPIO binary sensor](/components/binary_sensor/gpio/) changes its state, so it needs no `wakeup_pin`.
 
 ## `on_wake` Trigger
 
