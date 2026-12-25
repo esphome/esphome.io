@@ -121,6 +121,10 @@ a row when the sensor reported `NaN`, and after one valid measurement when the s
 at least one control step, so `failure_output` (or the held output) is written even if valid values follow the
 `NaN` quickly.
 
+A sensor that only publishes when the value changes (many from Home Assistant or MQTT, or with a `delta` filter) sends
+the second value only with the next change. After a single `NaN`, for example a restart of Home Assistant, the loop then
+stays in `FAULT` until the value has changed again.
+
 When the loop takes over from `START` or `FAULT`, a method with memory (an ADRC loop, or a PID loop with an integral
 term) continues from the output the actuator had, without a jump. The exception is an `initial_output` or
 `failure_output` outside `min_output` and `max_output`: the first automatic step moves the output to the nearest
@@ -139,10 +143,12 @@ Set `sensor_timeout` for a sensor that publishes at a fixed interval. A sensor t
 stuck driver, a lost connection to Home Assistant) keeps its last value. Without a timeout, the loop goes on
 controlling against that value, possibly for days, and nothing tells you.
 
-Choose the timeout longer than the time between two values of the sensor. Many sensors from Home Assistant or MQTT
-and sensors with a `delta` filter only publish when the value changes; in quiet times the loop would then go to
-`FAULT` although the sensor works. For such a sensor, choose a timeout longer than its quietest times or leave it out.
-For a sensor on the same device, you can combine `delta` with `throttle` in an
+Choose the timeout longer than the time between two values of the sensor; many sensors default to an `update_interval`
+of `60s`. Validation warns if the timeout is not longer than that interval, where it is known.
+
+Many sensors from Home Assistant or MQTT and sensors with a `delta` filter only publish when the value changes; in quiet
+times the loop would then go to `FAULT` although the sensor works. For such a sensor, choose a timeout longer than its
+quietest times or leave it out. For a sensor on the same device, you can combine `delta` with `throttle` in an
 [or filter](/components/sensor/filter/or/): it then also passes on the first measurement after the `throttle` time.
 Choose the timeout longer than the `throttle` time plus one update interval of the sensor.
 
@@ -165,7 +171,8 @@ sensor:
 
 A `clamp` filter with `ignore_out_of_range: true` drops such values instead of passing `NaN`: the loop keeps the last
 valid value and only notices with `sensor_timeout`. Put a `median` filter after the check, not before it: it skips a
-single `NaN` in its window and reports `NaN` only when the sensor stays failed.
+single `NaN` in its window and reports `NaN` only when the sensor stays failed. Set its `send_every: 1`: by default it
+passes on only every fifth value, which acts like dead time and can trigger `sensor_timeout`.
 
 ## Choosing the Failure Output
 
@@ -193,12 +200,15 @@ any time. Then also set `sensor_timeout`: without it, a sensor that never publis
   the loop pushes the value away from the setpoint.
 - **The loop goes to `FAULT` now and then although the sensor works.** The sensor publishes less often than
   `sensor_timeout`. See [Sensor Timeout](#sensor-timeout).
+- **The loop stays in `FAULT` although the sensor shows a valid value.** After a `NaN` the loop waits for two valid
+  values, and a sensor that only publishes on changes has sent one. See [Loop States](#loop-states).
 - **A value written to the output from elsewhere does not stay.** The loop writes its output whenever its value
   changes. Drive each output from one place only.
 - **Validation fails because two loops use the same output.** Each output can be driven by one loop only.
 
 The log shows each state change at `INFO` level (for example `State auto -> fault`) together with the sensor name and
-the direction, and the reason for a fault as a warning. At boot the configuration is logged.
+the direction, and the reason for a fault as a warning. Two loops on the same sensor with the same direction look the
+same there. At boot the configuration is logged.
 
 ## See Also
 

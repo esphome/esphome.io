@@ -87,6 +87,10 @@ computed from new values only and kept until the next one. If no new value comes
 between two values (a sensor that publishes only on change and has gone quiet, or one that stopped), the derivative
 fades, so it leaves no lasting offset. An `update_interval` close to the sensor's update interval works well.
 
+A slow sensor acts like dead time: the loop goes on correcting against an old value. Many sensors default to an
+`update_interval` of `60s`. If that is longer than `ti`, the loop usually swings between its limits; validation warns
+about it where the interval is known.
+
 ## Tuning
 
 ### Units
@@ -132,7 +136,9 @@ or load changes and adjust:
 | Ventilation on CO₂ (ppm) | 0.001 to 0.005 | 900 s to 1800 s |
 | Booster pump on pressure (bar) | 0.2 to 0.5 | 2 s to 10 s (with `update_interval: 0.5s` or less) |
 
-`update_interval` must be at most a quarter of `ti`, so the default of `1s` needs a `ti` of at least `4s`.
+`update_interval` must be at most a quarter of `ti`, so the default of `1s` needs a `ti` of at least `4s`. The values
+assume a sensor that publishes about as often as the loop steps. With a slower one, measure the plant as above and use
+the sensor's update interval as dead time.
 
 ### Adjusting
 
@@ -143,16 +149,22 @@ Change one value at a time and watch a few changes of the measured value:
 - The value overshoots after large changes, which cannot be undone (heating without cooling): lengthen `ti`, or lower
   `max_output`.
 - A derivative part is rarely needed. If you add one, start with `td` at most a quarter of `ti`. With a noisy sensor
-  set `derivative_filter` to a few sensor intervals, or filter the sensor.
+  set `derivative_filter` to a few sensor intervals, or filter the sensor (with `send_every: 1` for a filter that has
+  it, otherwise fewer values reach the loop).
 
 ## Examples
 
 A PWM fan keeps an enclosure at 35 °C. If the temperature is lost, the fan runs at full speed:
 
 ```yaml
+sensor:
+  - platform: dallas_temp
+    id: enclosure_temperature
+    update_interval: 5s        # the default of 60s would be too slow
+
 control_loop:
   - platform: pid_loop
-    sensor: enclosure_temperature   # publishes every 5s, well within sensor_timeout
+    sensor: enclosure_temperature
     setpoint: 35.0
     update_interval: 5s
     output_effect: lowers      # more fan = cooler
@@ -167,9 +179,14 @@ control_loop:
 A pump carries heat away from the water jacket of a stove. Without a valid temperature the pump runs at full speed:
 
 ```yaml
+sensor:
+  - platform: dallas_temp
+    id: water_temperature
+    update_interval: 5s        # the default of 60s would be too slow
+
 control_loop:
   - platform: pid_loop
-    sensor: water_temperature       # publishes every 5s, well within sensor_timeout
+    sensor: water_temperature
     setpoint: 65.0
     update_interval: 2s
     output_effect: lowers      # more pump speed cools the water jacket
