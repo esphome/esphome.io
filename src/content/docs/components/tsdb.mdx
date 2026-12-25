@@ -172,7 +172,7 @@ clamped, not wrapped, and never silently turned into `-32768`.
   file to keep the history and read it with the configured `scale_factor` and `offset`.
 - **Known limitation:** the engine, esp_tsdb 2.4.4, cannot reopen a history that has wrapped more than twice,
   that is, after more than twice as many records have been written as it holds. After a restart the component
-  stays failed and keeps the file; delete the file to start a new history. Choose `max_file_size` and
+  stays failed and keeps the file; run `tsdb.clear` (or delete the file) and restart to start a new history. Choose `max_file_size` and
   `update_interval` with this in mind until a fixed engine release is used
   ([esp_tsdb#11](https://github.com/zakery292/esp_tsdb/pull/11)).
 - **Known limitation:** esp_tsdb 2.4.4 treats a block it fails to read while writing as a new one, which erases
@@ -335,11 +335,13 @@ text_sensor:
   - **column** (**Required**, string): The `name` of the column in `tsdb:`.
   - **average**, **min** and **max** (*Optional*, [Sensor](/components/sensor/)): Published every
     `aggregate_interval`, and `unknown` - never a `0` - while no stored record lies inside
-    `aggregate_window`. Each one takes the unit and the device class of the column's source sensor unless
+    `aggregate_window`. Each one takes the unit, device class and decimals of the column's source sensor unless
     they are set explicitly. A read that fails publishes them as unknown.
 - **log** (*Optional*, [Text Sensor](/components/text_sensor/)): Mirrors the important log lines as text:
   `history opened`, `history flushed`, `history cleared`, `history recreated (the column set changed)`,
-  `clearing the history did not persist` and `history cleared, its recovery copies remain`.
+  `clearing the history did not persist`, `history cleared, its recovery copies remain`,
+  `history cleared, restart to log again`, `flushing the history failed`, `the csv dump failed`,
+  `action ignored, no history is open` and `history will not reopen after a restart`.
 
 With `logger:` at `level: DEBUG`, a statistics line is logged every 60 seconds as well:
 
