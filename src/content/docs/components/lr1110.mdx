@@ -1,0 +1,152 @@
+---
+description: "Instructions for setting up LR1110 LoRa transceivers."
+title: "LR1110 Component"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The LR1110 component sends and receives LoRa packets with the Semtech LR1110 transceiver, from 150 MHz to 960 MHz.
+The transceiver is connected via the [SPI Bus](/components/spi/). It is used in trackers such as the Seeed SenseCAP
+T1000-E.
+
+The component handles plain LoRa packets. It does not support LoRaWAN, FSK, or the radio's GNSS and Wi-Fi scanning.
+
+```yaml
+# Example configuration entry
+lr1110:
+  cs_pin: P0.12
+  busy_pin: P0.07
+  irq_pin: P1.01
+  rst_pin: P1.10
+  frequency: 868.3MHz
+  spreading_factor: 7
+  bandwidth: 125_0kHz
+  pa_power: 14
+  tcxo_voltage: 1_6V
+  rf_switch:
+    rx: [DIO5, DIO8]
+    tx: [DIO5, DIO6, DIO8]
+    tx_hp: [DIO6, DIO8]
+    gnss: DIO7
+```
+
+The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
+
+> [!WARNING]
+> Connect an antenna before sending. Choose a frequency, power and sending time that are allowed where you live.
+
+## Configuration Variables
+
+- **busy_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Busy pin.
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): SPI chip select pin.
+- **irq_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the radio's
+  interrupt output, DIO9.
+- **rst_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Reset pin.
+- **frequency** (**Required**, frequency): Frequency of the transceiver, from 150 MHz to 960 MHz.
+- **bandwidth** (*Optional*, enum): Bandwidth can be `62_5kHz`, `125_0kHz`, `250_0kHz` or `500_0kHz`. Defaults to
+  `125_0kHz`.
+- **spreading_factor** (*Optional*, int): Spreading factor, from 5 to 12. A higher value reaches further, but a packet
+  takes longer to send. Defaults to `7`.
+- **coding_rate** (*Optional*, enum): Coding rate, can be `CR_4_5`, `CR_4_6`, `CR_4_7` or `CR_4_8`. Defaults to
+  `CR_4_5`.
+- **preamble_size** (*Optional*, int): Length of the preamble in symbols, at least 6. Defaults to `8`.
+- **crc_enable** (*Optional*, boolean): Adds a checksum to sent packets. Received packets with a wrong checksum are
+  dropped. Defaults to `true`.
+- **sync_word** (*Optional*, int): The LoRa sync word, one byte. Use `0x12` for private networks and `0x34` for the one
+  of LoRaWAN. Both radios need the same value. Defaults to `0x12`.
+- **pa_power** (*Optional*, int): Transmitter power, from -17 to 22 dBm. Values above 14 use the radio's high power
+  amplifier. Defaults to `14`.
+- **rx_start** (*Optional*, boolean): Listen for packets after boot and after sending. Defaults to `true`.
+- **rx_boosted_gain** (*Optional*, boolean): Makes the receiver more sensitive, for more current. Defaults to `false`.
+- **tcxo_voltage** (*Optional*, enum): Supply voltage of the TCXO that the radio powers. If there is no TCXO this should
+  be set to `NONE`. Values can be `1_6V`, `1_7V`, `1_8V`, `2_2V`, `2_4V`, `2_7V`, `3_0V`, `3_3V` or `NONE`. Defaults to
+  `NONE`.
+- **tcxo_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The time the radio waits for the TCXO to
+  start, at most 500 ms. Defaults to `5ms`.
+- **rf_switch** (*Optional*): Which of the radio's own outputs are high in each mode, for boards on which the radio
+  controls the antenna switch. Each option takes one output or a list, from `DIO5`, `DIO6`, `DIO7`, `DIO8` and `DIO10`.
+  The values come from the board's schematic or the manufacturer's firmware.
+
+  - **standby** (*Optional*, list): Standby.
+  - **rx** (*Optional*, list): Receiving.
+  - **tx** (*Optional*, list): Sending with the low power amplifier, up to 14 dBm.
+  - **tx_hp** (*Optional*, list): Sending with the high power amplifier, above 14 dBm.
+  - **gnss** (*Optional*, list): GNSS scan.
+  - **wifi_scan** (*Optional*, list): Wi-Fi scan.
+
+- **on_packet** (*Optional*, [Automation](/automations/)): An automation to perform when a packet has been received. See
+  [`on_packet`](#on_packet).
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **spi_id**, **data_rate** and **spi_mode** (*Optional*): See the [SPI Bus](/components/spi/).
+
+## `on_packet`
+
+Runs when a packet has been received. The variables `x` of type `ByteView`, `rssi` of type `float` and `snr` of type
+`float` are passed to the automation for use in lambdas. `x` can be read like a `std::vector<uint8_t>`, but it only
+refers to the radio's receive buffer, which the next packet overwrites. Copy it (`std::vector<uint8_t> data = x;`) to
+keep it.
+
+```yaml
+lr1110:
+  # ...
+  on_packet:
+    then:
+      - lambda: |-
+          char hex[256];  // Size appropriately for your data
+          ESP_LOGD("lambda", "packet %s", format_hex_to(hex, x));
+          ESP_LOGD("lambda", "rssi %.1f snr %.1f", rssi, snr);
+```
+
+## Actions
+
+### `lr1110.send_packet` Action
+
+This [action](/automations/actions/#all-actions) sends a packet. It waits until the packet is sent, and nothing else
+runs meanwhile. With 125 kHz bandwidth, a 255-byte packet takes about 0.4 s at spreading factor 7 and 9 s at 12. If the
+packet cannot be sent, the reason is logged.
+
+```yaml
+on_...:
+  - lr1110.send_packet:
+      data: [0xC5, 0x51, 0x78, 0x82, 0xB7, 0xF9, 0x9C, 0x5C]
+```
+
+- **data** (**Required**, string or list, [templatable](/automations/templates/)): The packet to send, 1 to 255 bytes,
+  as a string in quotes or a list of bytes.
+
+### `lr1110.set_mode_rx` Action
+
+This [action](/automations/actions/#all-actions) starts listening. The radio also listens again after each sent packet.
+
+```yaml
+on_...:
+  - lr1110.set_mode_rx
+```
+
+### `lr1110.set_mode_standby` Action
+
+This [action](/automations/actions/#all-actions) stops listening. The radio can still send, and returns to standby
+afterwards.
+
+```yaml
+on_...:
+  - lr1110.set_mode_standby
+```
+
+### `lr1110.set_mode_sleep` Action
+
+This [action](/automations/actions/#all-actions) puts the radio to sleep to save power. It keeps its settings. Sending a
+packet or changing the mode wakes it, and after sending it stays in standby.
+
+```yaml
+on_...:
+  - lr1110.set_mode_sleep
+```
+
+## See Also
+
+- [SPI Bus](/components/spi/)
+- [nRF52 Platform](/components/nrf52/)
+- [SX126x Component](/components/sx126x/)
+- [LR2021 Component](/components/lr2021/)
+- <APIRef text="lr1110.h" path="lr1110/lr1110.h" />
