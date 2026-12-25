@@ -62,9 +62,10 @@ as strongly as `gain` says. The message names the limit of the option it rejects
 - `update_interval` should not be shorter than `response_time` divided by 100000. Below that, the loop loses precision
   and gives a warning.
 - The `update_interval` of the sensor should be at most `response_time` divided by `observer_factor`, a quarter by
-  default. With a `delay`, half of the sensor's interval on top of it must also fit into `response_time`. Otherwise you
-  get a warning where the interval is known: the loop can then oscillate if `delay` does not include half of that
-  interval. Many sensors default to `60s`.
+  default. With a `delay`, `delay` plus half of the sensor's interval should also stay below about a third of
+  `response_time`, less with a long `update_interval`. Otherwise you get a warning where the interval is known: the loop
+  can then oscillate if `delay` does not include half of that interval. If it does, you can ignore the warning. Many
+  sensors default to `60s`.
 
 With a `response_time` below about `0.3s`, a main loop that is busy for longer than `update_interval` decides how often
 the loop really runs. Validation cannot see that.
