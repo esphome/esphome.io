@@ -17,10 +17,10 @@ nrf52:
 ## Configuration variables
 
 - **board** (*Required*, string): The board type. Valid options are `adafruit_feather_nrf52840`,
-  `adafruit_feather_nrf52832`, `adafruit_itsybitsy`, `xiao_ble`, `nrf52840dongle`, `nrf54lm20dk` (experimental),
-  `nrf54l15dk` (experimental), `xiao_nrf54lm20a` (experimental). Other boards should work with
-  those configuration as well. `adafruit_itsybitsy` was called `adafruit_itsybitsy_nrf52840` before sdk-nrf 2.7
-  (Zephyr 3.7); both names are accepted, and older versions, including the `toolchain: platformio` default,
+  `adafruit_feather_nrf52832`, `adafruit_itsybitsy`, `xiao_ble`, `seeed_t1000_e`, `nrf52840dongle`,
+  `nrf54lm20dk` (experimental), `nrf54l15dk` (experimental), `xiao_nrf54lm20a` (experimental). Other boards should
+  work with that configuration as well. `adafruit_itsybitsy` was called `adafruit_itsybitsy_nrf52840` before sdk-nrf
+  2.7 (Zephyr 3.7); both names are accepted, and older versions, including the `toolchain: platformio` default,
   need the old one.
   ESPHome takes the chip (nRF52840, nRF52832, nRF54LM20 or nRF54L15) from the board name; the chip decides which
   [pins](#gpio-pin-numbering) are valid. `nrf54lm20dk` and `nrf54l15dk` are short names for the
@@ -209,6 +209,49 @@ set the other value and run `esphome run yourfile.yaml` again, which builds a ne
 ESPHome uploads over serial DFU through the board's USB serial chip. `adafruit-nrfutil` resets the board into the
 bootloader through the chip's DTR line, so no button press and no 1200 baud touch is needed. No UF2 file is
 made for this board; the build gives a hex file and the DFU zip package.
+
+## Seeed SenseCAP T1000-E
+
+The [Seeed SenseCAP Card Tracker T1000-E](https://wiki.seeedstudio.com/sensecap_t1000_e/) (nRF52840) is supported
+with `board: seeed_t1000_e`.
+
+```yaml
+nrf52:
+  board: seeed_t1000_e
+  dfu: true
+```
+
+Zephyr has no board definition for the tracker, so ESPHome builds it on the Zephyr board `xiao_ble`, without the
+XIAO's devices that would use the tracker's pins. `toolchain: platformio` is rejected. ESPHome does not support the
+tracker's LR1110 LoRa radio.
+
+| Function                       | Pin                    |
+| ------------------------------ | ---------------------- |
+| LED                            | `P0.24`                |
+| Button (high when pressed)     | `P0.06`                |
+| Buzzer                         | `P0.25`                |
+| Buzzer power                   | `P1.05`                |
+| I²C SDA and SCL                | `P0.26` and `P0.27`    |
+| Sensor power                   | `P1.06`                |
+| Accelerometer power            | `P1.07`                |
+| GPS power                      | `P1.11`                |
+| GPS UART RX and TX             | `P0.14` and `P0.13`    |
+| GPS sleep                      | `P1.12`                |
+| GPS reset                      | `P1.15`                |
+
+The buzzer, the sensors, the accelerometer and the GPS work only while their power pin is high.
+
+> [!IMPORTANT]
+> Flashing ESPHome replaces the firmware on the tracker, such as Meshtastic or MeshCore. Save its settings and keys
+> first if you want to go back to it.
+
+To flash the tracker for the first time:
+
+1. Hold the button and quickly connect the USB cable twice. The green LED stays on when the bootloader runs; this
+   may take a few tries.
+1. Copy the UF2 file to the `T1000-E` drive that appears.
+
+With `dfu: true` later updates need no button press, see [DFU](#dfu-device-firmware-update).
 
 ## Nordic nRF54LM20 DK
 
