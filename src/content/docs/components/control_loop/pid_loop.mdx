@@ -73,7 +73,9 @@ In each control step (every `update_interval`) the loop computes the output from
   at `min_output` or `max_output`, the loop pulls the integral back towards the value at which the output just
   reaches that limit (anti-windup). It cannot pile up there, so the output leaves the limit as soon as the value comes
   back, without a long overshoot. If a control step comes much later than planned (more than half of `ti`, or without
-  `kp` more than two update intervals and more than 0.1 s), that time is not integrated.
+  `kp` more than two update intervals and more than 0.1 s), that time is not integrated. With a `ti` below about
+  `0.2s`, a busy main loop can delay most steps that much, and the integral then hardly acts. Validation cannot see
+  that.
 - **D**: acts on the change of the measured value and is smoothed by `derivative_filter`.
 
 The output is clamped to `min_output` and `max_output`. With an integral part, the loop continues from
