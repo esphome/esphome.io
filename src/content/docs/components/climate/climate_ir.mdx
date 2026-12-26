@@ -350,8 +350,9 @@ The `fujitsu_general` button platform has the following options:
   instead of the one measured by its own sensor. Only for model `yaa1fb8`, and requires `sensor`. See
   [iFeel](#ifeel). Defaults to `false`.
 
-- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent while
-  the unit is on. From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
+- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent as a
+  periodic heartbeat while the unit is on (a report is also sent immediately whenever the rounded temperature changes).
+  From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
 
 ```yaml
 # Example configuration entry for climate only
@@ -457,8 +458,8 @@ switch:
 
 With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
 the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
-temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command and every
-`ifeel_interval` while the unit is on.
+temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command, immediately
+whenever the rounded temperature changes, and every `ifeel_interval` while the unit is on.
 
 ```yaml
 # Example configuration entry for iFeel
