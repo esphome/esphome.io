@@ -33,7 +33,8 @@ mqtt:
 
 - **broker** (**Required**, string): The host of your MQTT broker.
 - **enable_on_boot** (*Optional*, boolean): If enabled, MQTT will be enabled on boot. Defaults to `true`.
-- **port** (*Optional*, int): The port to connect to. Defaults to `1883`, or `8883` when `tls` is enabled.
+- **port** (*Optional*, int): The port to connect to. Defaults to `1883`, or `8883` when `tls` or
+  `ssl_fingerprints` is set.
 - **username** (*Optional*, string): The username to use for
   authentication. Empty (the default) means no authentication.
 
@@ -94,6 +95,10 @@ mqtt:
   [Abbreviations](https://www.home-assistant.io/docs/mqtt/discovery/)
   in discovery messages. Defaults to `true`.
 
+- **sub_device_topics** (*Optional*, boolean): Give entities on a [sub-device](/components/esphome/#esphome-devices)
+  their own default topics and discovery ids, so that entities with the same name on different sub-devices do not
+  share one. Defaults to `false`. See [Sub-Devices](#sub-devices).
+
 - **topic_prefix** (*Optional*, string): The prefix used for all MQTT
   messages. Should not contain trailing slash. Defaults to `<APP_NAME>`.
   Use `null` to disable publishing or subscribing of any MQTT topic unless
@@ -119,6 +124,8 @@ mqtt:
 - **shutdown_message** (*Optional*, [MQTTMessage](#mqtt-message)): The message to send when
   the node shuts down and the connection is closed cleanly. See [Last Will And Birth Messages](#mqtt-last_will_birth) for more information.
 
+- **ssl_fingerprints** (*Optional*, list): Only on ESP8266. The SHA1 fingerprint of the broker's TLS certificate,
+  which turns on TLS for the connection. Exactly one fingerprint. See [TLS (ESP8266)](#tls-esp8266).
 - **tls** (*Optional*, bool): Only on ESP32. Use TLS for the connection. Defaults to `false`; it is switched on when
   `verify_ssl`, `certificate_authority`, `client_certificate` or `skip_cert_cn_check` is set, and cannot be `false`
   together with them. See [TLS (ESP32)](#mqtt-tls-idf).
@@ -148,10 +155,19 @@ mqtt:
   The disadvantage is additional memory usage for the thread.
   Set this to true if you need to ensure that mqtt does not block the main thread, especially if you have poor network conditions.
 
+  When this is `false`, one publish on a stalled link can block the main loop for about 32 seconds, longer if the link
+  keeps accepting a little data. So that this does not reset the device, the ESP32
+  [watchdog_timeout](/components/esp32/#configuration-variables) is raised at build time, to 41 seconds with the
+  default [loop_interval](/components/esphome/#configuration-variables). A longer `watchdog_timeout` is kept, and `0s`
+  leaves the watchdog off. A longer `loop_interval` needs a longer watchdog, up to the 60 second maximum; past a
+  `loop_interval` of 16 seconds, or when a shorter timeout is set through `sdkconfig_options`, the build warns
+  instead. A main loop that hangs then takes up to the raised timeout to reset the device. A link that trickles data
+  for longer than the raised timeout can still reset the device; set `idf_send_async: true` to avoid that.
+
 - **reboot_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time to wait before rebooting when no
   MQTT connection exists. Can be disabled by setting this to `0s`. Defaults to `15min`.
 
-- **max_payload_size** (*Optional*, int): The largest incoming message in bytes, from 512 to 1048576; a unit such as
+- **max_payload_size** (*Optional*, int): The largest incoming message in bytes, from 512 to 65535; a unit such as
   `16kB` also works. Longer messages are dropped with a warning in the log. Defaults to `32768` on ESP32, `16384` on
   BK72xx, RTL87xx and LN882x, and `8192` on ESP8266.
 
@@ -344,6 +360,66 @@ in the ESPHome MQTT component configuration will cause Home Assistant to include
 in the generated entity names (e.g. `sensor.uptime` becomes `sensor.<device name>_uptime`  ),
 making it easier to distinguish the entities in various entity lists.
 
+## Sub-Devices
+
+Default topics, discovery ids and unique ids are built from the entity name, so entities with the same name on
+different [sub-devices](/components/esphome/#esphome-devices) share one topic and overwrite each other's state, and
+Home Assistant discovers only one of them. ESPHome warns about this when it validates the configuration. Set
+`sub_device_topics: true` to add the sub-device to them:
+
+```yaml
+esphome:
+  name: livingroom
+  devices:
+    - id: living_room
+      name: Living Room
+      relation: via
+    - id: bedroom
+      name: Bedroom
+      relation: via
+
+mqtt:
+  broker: 10.0.0.2
+  sub_device_topics: true
+
+sensor:
+  - platform: template
+    name: Temperature
+    device_id: living_room
+    lambda: return 22.5;
+  - platform: template
+    name: Temperature
+    device_id: bedroom
+    lambda: return 19.5;
+```
+
+The two sensors then publish to `livingroom/living_room/sensor/temperature/state` and
+`livingroom/bedroom/sensor/temperature/state`. In general, the default topics of an entity on a sub-device are
+`<topic_prefix>/<sub_device>/<component_type>/<object_id>/<suffix>`, where `<sub_device>` is the sub-device name
+cleaned up the same way as entity names (lower case, spaces and symbols replaced with `_`). Entities on the main
+device keep their topics, discovery ids and unique ids.
+
+With discovery, the discovery object id of an entity on a sub-device is `<sub_device>_<object_id>`, and its unique
+id and `object_id` (with `discovery_object_id_generator: device_name`) include the sub-device as well. Each sub-device
+appears as its own device in Home Assistant, linked to the main device with `via_device` whatever its `relation`,
+and placed in the sub-device's area (or the main device's area when it has none).
+
+Validation checks for entities on different devices that share a default topic or discovery id:
+
+- Without the option it warns; with the option on it fails if two entities would still share one.
+- Only entities of the same MQTT type are compared (a text sensor counts as a sensor).
+- Names are compared after the clean-up above: for example `Temperature` on the `Bedroom` sub-device and
+  `Bedroom Temperature` on the main device, or sub-devices named `Battery A` and `Battery_A`.
+- An entity with a custom `state_topic` still counts for the topic check while any of its command topics uses the
+  default.
+
+> [!WARNING]
+> Turning this on changes the topics, discovery ids and unique ids of entities on sub-devices. Home Assistant
+> creates them as new entities; remove the old ones, and update anything else that uses the old topics. ESPHome does
+> not clear the old retained discovery messages, so publish an empty retained message to each old
+> `<discovery_prefix>/<component_type>/<node_name>/<object_id>/config` topic (in the example above,
+> `homeassistant/sensor/livingroom/temperature/config`), or Home Assistant creates the old entities again.
+
 ## Defaults
 
 By default, ESPHome will prefix all messages with your node name or
@@ -395,6 +471,30 @@ mqtt:
 If the birth message and last will message have empty topics or topics
 that are different from each other, availability reporting will be
 disabled.
+
+## TLS (ESP8266)
+
+On the ESP8266, set `ssl_fingerprints` to connect to the broker over TLS. The ESP8266 does not check the certificate
+chain: it only compares the SHA1 fingerprint of the broker's certificate with the configured one. When the broker's
+certificate changes, for example when it is renewed, update the fingerprint and flash the device again. SHA1 is weak,
+so this protects against a different server, not against a determined attacker.
+
+Get the fingerprint of the broker's certificate with `openssl`:
+
+```bash
+openssl s_client -connect mqtt.example.com:8883 -servername mqtt.example.com < /dev/null 2>/dev/null \
+  | openssl x509 -noout -fingerprint -sha1
+```
+
+```yaml
+mqtt:
+  broker: mqtt.example.com
+  ssl_fingerprints:
+    - a502ff13999f8b398ef1834f1123650b3236fc07
+```
+
+`openssl` prints a line such as `SHA1 Fingerprint=A5:02:FF:...`; copy only the part after `=`. The fingerprint can be
+written as 40 hexadecimal digits or as 20 pairs separated by colons, in upper or lower case.
 
 <span id="mqtt-tls-idf"></span>
 

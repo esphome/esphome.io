@@ -44,6 +44,8 @@ bridge:
 - **rts_pin** (*Optional*, [Pin](/guides/configuration-types/#pin)): GPIO pin that mirrors the host's RTS (Request to
   Send) line state. Combined with `dtr_pin`, this is commonly used to drive the bootloader/reset sequence of an
   attached device. As with `dtr_pin`, set `inverted: true` for a conventional active-low interface (`RTS#`).
+- **line_state_mode** (*Optional*, enum): How the host's DTR and RTS line states are applied to `dtr_pin` and
+  `rts_pin`. One of `direct` or `exclusive`. Defaults to `direct`. See [Line State Mode](#line-state-mode).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this component.
 
 > [!NOTE]
@@ -107,6 +109,39 @@ bridge:
 ```
 
 With `inverted: true`, the pin idles high at boot (de-asserted) and is driven low while the host asserts the signal.
+
+### Line State Mode
+
+Many operating systems assert both DTR and RTS whenever an application opens the serial port. In the default `direct`
+mode each pin follows its own signal, so with the pins wired straight to an attached device's reset and bootloader
+inputs, opening the port holds that device in reset until the application de-asserts the signals.
+
+In `exclusive` mode a pin is driven active only while its signal is the only one of the two asserted:
+
+| DTR         | RTS         | `dtr_pin` | `rts_pin` |
+| ----------- | ----------- | --------- | --------- |
+| de-asserted | de-asserted | inactive  | inactive  |
+| asserted    | de-asserted | active    | inactive  |
+| de-asserted | asserted    | inactive  | active    |
+| asserted    | asserted    | inactive  | inactive  |
+
+This is the behavior of the two-transistor auto-reset circuit found on many development boards. Opening the port
+leaves the attached device running, while the reset sequences used by common flashing tools (RTS alone to reset, then
+DTR alone to select the bootloader) still work.
+
+```yaml
+bridge:
+  - platform: cdc_acm_uart
+    uart_id: uart_bus
+    usb_cdc_acm_id: cdc_interface
+    line_state_mode: exclusive
+    dtr_pin:
+      number: GPIOXX
+      inverted: true
+    rts_pin:
+      number: GPIOXX
+      inverted: true
+```
 
 ## Buffer Sizing
 
