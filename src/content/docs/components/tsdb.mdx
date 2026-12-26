@@ -172,7 +172,8 @@ clamped, not wrapped, and never silently turned into `-32768`.
   file to keep the history and read it with the configured `scale_factor` and `offset`.
 - **Known limitation:** the engine, esp_tsdb 2.4.4, cannot reopen a history that has wrapped more than twice,
   that is, after more than twice as many records have been written as it holds. After a restart the component
-  stays failed and keeps the file; run `tsdb.clear` (or delete the file) and restart to start a new history. Choose `max_file_size` and
+  stays failed and keeps the file; run `tsdb.clear` (or delete the file) and restart to start a new history. The device warns once when a running history
+  passes this limit: download `/history.csv` before restarting, as it answers 503 once the history is refused. Choose `max_file_size` and
   `update_interval` with this in mind until a fixed engine release is used
   ([esp_tsdb#11](https://github.com/zakery292/esp_tsdb/pull/11)).
 - **Known limitation:** esp_tsdb 2.4.4 treats a block it fails to read while writing as a new one, which erases
