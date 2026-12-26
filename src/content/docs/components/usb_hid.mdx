@@ -36,9 +36,10 @@ usb_hid:
 
 ## Supported Devices
 
-The component uses the HID boot protocol, the simple mode that a computer's BIOS uses. Keyboards and mice have to offer
-this mode; most do, including the receivers of many wireless sets. A device that does not switch to it is refused, with a
-warning in the log. The triggers do not tell which device an event came from.
+The component uses the HID boot protocol, the simple mode that a computer's BIOS uses. Keyboards and mice have to
+offer this mode; most do, including the receivers of many wireless sets. The reports of a device that does not switch
+to it are ignored where that can be told from their length, with a warning in the log. The triggers do not tell which
+device an event came from.
 
 Up to eight keyboards and mice work at the same time, as long as the chip has enough USB host channels. Every device
 uses at least two, a hub also uses channels, and the ESP32-S2 and ESP32-S3 have eight in total.
@@ -127,8 +128,9 @@ key_collector:
           args: [x.c_str()]
 ```
 
-Characters follow the US keyboard layout, with Shift but without Caps Lock. Enter sends `\r`, Backspace sends `\b` and
-Tab sends `\t`.
+Characters follow the US keyboard layout, with Shift but without Caps Lock and Num Lock: the numeric keypad always sends
+digits. Keys pressed together with Control, Alt or GUI send no character. Enter sends `\r`, Backspace sends `\b` and Tab
+sends `\t`.
 
 ## See Also
 
