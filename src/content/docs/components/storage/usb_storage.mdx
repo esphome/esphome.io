@@ -1,0 +1,83 @@
+---
+description: "Instructions for setting up USB sticks, disks and card readers as a storage device in ESPHome."
+title: "USB Storage"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `usb_storage` storage platform provides a [storage device](/components/storage/) on a USB stick, a USB disk or a
+USB card reader (USB mass storage). A [filesystem](/components/filesystem/), such as
+[FAT](/components/filesystem/fatfs/), stores files on it.
+
+It needs an ESP32 with a USB host port: an ESP32-S2, ESP32-S3, ESP32-S31, ESP32-P4 or ESP32-H4. The component uses the
+[USB Host](/components/usb_host/) component and loads it by itself.
+
+The device is set up after it is plugged in, without holding up the rest of ESPHome, and it can be unplugged and
+plugged in again at any time.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: usb_storage
+```
+
+## Configuration Variables
+
+- **vid** (*Optional*, int): Only use a device with this vendor ID.
+- **pid** (*Optional*, int): Only use a device with this product ID.
+- **manufacturer** (*Optional*, string): Only use a device whose USB manufacturer string is exactly this.
+- **product** (*Optional*, string): Only use a device whose USB product string is exactly this.
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+Without any of these options, an entry uses the first storage device that no other entry uses.
+
+## Example with a FAT Filesystem
+
+```yaml
+storage:
+  - platform: usb_storage
+    id: usb_stick
+
+filesystem:
+  - platform: fatfs
+    storage_id: usb_stick
+```
+
+## Two Devices
+
+Two devices at the same time need a USB hub, and one entry for each device. The USB IDs of a device are shown in the
+log when it is plugged in, at the `DEBUG` level.
+
+```yaml
+usb_host:
+  enable_hubs: true
+
+storage:
+  - platform: usb_storage
+    id: music_stick
+    vid: 0x1234
+    pid: 0x5678
+  - platform: usb_storage
+    id: log_stick
+    vid: 0x4321
+    pid: 0x8765
+```
+
+## Notes
+
+- The High Speed port of an ESP32-P4 reads many times faster than a Full Speed port, which reads about 1 MB per
+  second. `full_speed_only: true` in the [USB Host](/components/usb_host/) configuration, which keyboards and other
+  slow devices behind a hub need, also limits a stick to Full Speed.
+- Only the first drive of a card reader with several slots is used.
+- Devices up to 2 TB with blocks of 512 to 4096 bytes are supported, over the bulk-only transport that nearly all
+  sticks use.
+- A failed read or write is tried three times. A device that is unplugged fails at once, and files open on it fail
+  from then on.
+- Wait until the last file is closed before unplugging, otherwise data can be lost.
+
+## See Also
+
+- [USB Host](/components/usb_host/)
+- [Filesystem Component](/components/filesystem/)
+- [SD Card (SPI)](/components/storage/sd_spi/)
+- <APIRef text="usb_storage.h" path="usb_storage/usb_storage.h" />
