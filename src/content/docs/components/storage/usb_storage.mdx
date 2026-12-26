@@ -22,13 +22,15 @@ storage:
 
 ## Configuration Variables
 
-- **vid** (*Optional*, int): Only use a device with this vendor ID.
-- **pid** (*Optional*, int): Only use a device with this product ID.
+- **vid** (*Optional*, int): Only use a device with this vendor ID. Defaults to `0`, which matches every device.
+- **pid** (*Optional*, int): Only use a device with this product ID. Defaults to `0`, which matches every device.
 - **manufacturer** (*Optional*, string): Only use a device whose USB manufacturer string is exactly this.
-- **product** (*Optional*, string): Only use a device whose USB product string is exactly this.
+- **product** (*Optional*, string): Only use a device whose USB product string is exactly this. Set this or
+  `manufacturer` to tell apart devices that share a vendor and product ID.
 - All other options from [Storage](/components/storage/#base-storage-configuration).
 
-Without any of these options, an entry uses the first storage device that is plugged in.
+The strings are case-sensitive, and a device without the string does not match. Without any of these options, an entry
+uses the first storage device that is plugged in.
 
 > [!NOTE]
 > Behind a USB hub, set `enable_hubs: true` in the [USB Host](/components/usb_host/) configuration. Some development
@@ -45,6 +47,9 @@ filesystem:
   - platform: fatfs
     storage_id: usb_stick
 ```
+
+`fatfs` needs a device with blocks of 512 bytes, which nearly all sticks and card readers have; the log shows the block
+size of the device.
 
 Sticks of 64 GB and larger are often sold with the exFAT format, which `fatfs` does not read. Format such a stick as
 FAT32 on a computer first.
