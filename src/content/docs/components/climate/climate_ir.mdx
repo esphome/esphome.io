@@ -374,14 +374,15 @@ swing, target temperatures down to 8 °C, and the `eco` preset (active in coolin
 away from cooling). In dry mode, the fan speed is fixed to quiet.
 
 All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
-GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
-the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
+GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C (8 to 30 °C on
+`yag1fb3`), fan speed, and the swing axes supported by the selected model. Timer and other auxiliary fields do not
+change the climate state.
 
-The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, `yaa1fb8`, and `yag1fb3` models use the common GREE state
-fields while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise
-unused fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot. The `yaa1fb8`
-and `yag1fb3` remotes send three messages per command: the receiver reads the fan speed from the second, and on `yag1fb3`
-decodes low target temperatures (8 to 15 °C) from the third.
+The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, `yaa1fb8`, and `yag1fb3` models use the common GREE
+state fields while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and
+otherwise unused fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
+The `yaa1fb8` and `yag1fb3` remotes send three messages per command: the receiver reads the fan speed from the second,
+and on `yag1fb3` decodes low target temperatures (8 to 15 °C) from the third.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
