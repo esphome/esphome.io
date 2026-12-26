@@ -127,6 +127,48 @@ image:
       - component.update: my_display
 ```
 
+### Single snapshot
+
+Leave `update_interval` unset and call `component.update` to take one picture,
+here with a flash LED:
+
+```yaml
+esp32_camera:
+  id: my_camera
+  # ... camera pins and resolution ...
+  capture_delay: 1s
+  on_capture_start:
+    - output.turn_on: flash_led
+  on_capture_end:
+    - output.turn_off: flash_led
+
+image:
+  - platform: camera_image
+    id: camera_frame
+    camera_id: my_camera
+    format: JPEG
+    type: RGB565
+    resize: 320x240
+    on_image:
+      - component.update: my_display
+
+button:
+  - platform: template
+    name: Take Snapshot
+    on_press:
+      - component.update: camera_frame
+```
+
+The camera runs `on_capture_start`, waits `capture_delay`, takes the picture,
+then runs `on_capture_end` and its own `on_image`. The `on_image` of the
+`camera_image` runs once the frame is decoded.
+
+The [capture options](/components/esp32_camera/#configuration-variables) belong
+to the camera, so they also apply to other single images, such as Home Assistant
+snapshots, and are skipped while a stream is running. The camera's `on_image`
+runs for every frame it delivers. Use the `on_image` of the `camera_image` for
+actions that need this picture.
+
 ## See Also
 
 - [Image Component](/components/image/)
