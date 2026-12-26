@@ -26,13 +26,16 @@ filesystem:
 ## exFAT
 
 SDXC cards, which are larger than 32 GB, are sold with the exFAT format. Set `exfat: true` to use such a card without
-formatting it again:
+formatting it again. USB sticks can have it too:
 
 ```yaml
 filesystem:
   - platform: fatfs
     exfat: true
 ```
+
+With this option, media with a GPT partition table work too, in all formats. Some computers make one when they format
+a USB stick. Without it, only media with an MBR partition table or without partitions work.
 
 ESP-IDF leaves exFAT out of FatFs, so ESPHome builds a copy of ESP-IDF's FatFs with exFAT turned on. This needs the
 ESP-IDF toolchain. The setting applies to all `fatfs` filesystems in the configuration.
