@@ -54,13 +54,13 @@ packet_interface:
 The [packet interface](/components/packet_interface/sx126x/) must not have any layers, such as `addressing`, as the
 devices do not know them.
 
-The band may be used for only 1 % of the time. The component keeps to this limit. When it is reached,
-commands are not carried out, with a warning in the log.
+The band may be used for only 1 % of the time. The component keeps to this limit, counted since its start. When it is
+reached, commands are not carried out, with a warning in the log.
 
 ## Example Configuration
 
 A [time](/components/time/) component is required. Devices can only be paired when the time is known, and a new board
-sends nothing before.
+sends no commands before.
 
 ```yaml
 # Example configuration entry
@@ -160,8 +160,8 @@ switch:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
   is more than one.
-- All other options from [Switch](/components/switch/#base-switch-configuration), except **restore_mode**,
-  **restore_state** and **initial_state**, as the device keeps its state itself.
+- All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state** and
+  **initial_state** have no effect, as the device keeps its state itself.
 
 ## See Also
 
