@@ -1,0 +1,179 @@
+---
+description: "Instructions for setting up an ADRC control loop in ESPHome."
+title: "ADRC Control Loop"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `adrc_loop` platform of the [Control Loop](/components/control_loop/) component keeps a measured value at a
+setpoint with [active disturbance rejection control](https://en.wikipedia.org/wiki/Active_disturbance_rejection_control)
+(ADRC). Instead of PID gains you tell it how strongly the output moves the measured value, how fast the loop should
+react and, if there is one, the dead time. It estimates everything else that moves the value, for example heat loss or
+a changing load, and compensates for it.
+
+It needs a [sensor](/components/sensor/) for the measured value and a [float output](/components/output/) for the
+actuator.
+
+```yaml
+# Example configuration entry
+control_loop:
+  - platform: adrc_loop
+    sensor: water_temperature
+    setpoint: 60.0
+    output_effect: raises
+    output: heater_output
+    failure_output: 0%
+    gain: 0.1
+    response_time: 150s
+```
+
+> [!WARNING]
+> A control loop is not a protection device. Protect against overheating, overflowing or running dry with a separate
+> threshold that does not depend on the loop. See [Control Loop](/components/control_loop/).
+
+## Configuration Variables
+
+- **gain** (**Required**, float): How fast the measured value changes at 100% output, in its unit per second. `0.1` on
+  a temperature in °C means that full output moves it by 0.1 °C per second. Always positive; `output_effect` sets the
+  direction. Greater than `0`, at most `1000000`. See [Measuring the Plant](#measuring-the-plant).
+
+- **response_time** (**Required**, [Time](/guides/configuration-types/#time)): How fast the loop corrects a difference.
+  A shorter time reacts faster and moves the output more. At least `1ms`.
+
+- **delay** (*Optional*, [Time](/guides/configuration-types/#time)): The dead time: how long it takes until a change of
+  the output shows in the measured value. It is rounded to whole update intervals and must be between half an
+  `update_interval` and 1000 of them. Each update interval of `delay` takes 4 bytes of RAM. Without it, the loop assumes
+  that there is no dead time.
+
+- **observer_factor** (*Optional*, float): How much faster than `response_time` the loop follows the measurement and
+  updates its estimate of the disturbance. A larger value compensates for a load sooner but passes on more sensor noise.
+  Between `2` and `10`. Defaults to `4`.
+
+- All other options from [Control Loop](/components/control_loop/#base-control-loop-configuration).
+
+Validation compares these times with each other and rejects a combination that could oscillate if the plant reacts twice
+as strongly as `gain` says. The message names the limit of the option it rejects. With the default `observer_factor`:
+
+- `response_time` should be at least about 4.3 times `delay` if `update_interval` is at most a sixth of `delay`, and
+  longer with a longer interval. Somewhat shorter times give a warning, much shorter ones an error. The room for a
+  sensor value that is a little old and for the rounding of `delay` starts at the recommended value.
+- `update_interval` should be at most a tenth of `response_time`. Longer intervals give a warning, and more than about a
+  sixth an error.
+- `update_interval` should not be shorter than `response_time` divided by 100000. Below that, the loop loses precision
+  and gives a warning.
+- The `update_interval` of the sensor should be at most `response_time` divided by `observer_factor`, a quarter by
+  default. With a `delay`, `delay` plus half of the sensor's interval should also stay below about a third of
+  `response_time`, less with a long `update_interval`. Otherwise the loop can oscillate if `delay` does not include half
+  of that interval. Validation does not check this. Many sensors default to `60s`.
+
+With a `response_time` below about `0.3s`, a main loop that is busy for longer than `update_interval` decides how often
+the loop really runs. Validation cannot see that.
+
+## PID or ADRC?
+
+Both platforms share all options of the [Control Loop](/components/control_loop/) and behave the same at boot and when
+the sensor fails.
+
+- ADRC fits slow plants with a dead time, such as boilers, tanks and water circuits that store a lot of heat, when you
+  can do a step test. The test gives you `gain` and `delay` directly, and `response_time` follows from them.
+- PID fits plants that settle quickly. If the value covers 63% of its change after the step in clearly less than one
+  `response_time`, for example light, flow, pressure or the water behind a mixing valve, use `pid_loop`. An ADRC loop
+  stays stable there, but takes many times its `response_time` to reach the setpoint.
+- PID also fits plants you prefer to tune by hand, and plants whose gain you do not know. A well-tuned PID loop
+  can hold the value just as well.
+
+## How It Works
+
+In each control step (every `update_interval`) the loop
+
+1. predicts the measured value from the output and `gain`, and compares it with the sensor. What the output does not
+   explain is the disturbance: heat loss, a load, or a `gain` that is not exact.
+1. sets the output so that it cancels this disturbance and closes the difference to the setpoint. On a slow plant about
+   a third of the difference is left after one `response_time`; dead time adds to that.
+
+With `delay`, the prediction uses the output from that long ago, the one that the sensor sees the effect of now. Without
+it, the loop takes dead time for a disturbance and starts to oscillate if the dead time is long.
+
+The output is clamped to `min_output` and `max_output`, and the prediction uses the clamped value. The loop therefore
+does not wind up while the output is at a limit.
+
+The loop continues from `initial_output` after boot and from `failure_output` (or the held output) after a fault,
+without a jump. After boot it takes this output as the right one until the measurement shows otherwise, so set
+`initial_output` near the usual output: at the setpoint, the output then hardly moves. After a fault during operation,
+the offset to the output that the loop would choose fades out with `response_time` (about a third is left after one). If
+the value lies outside `min_output` and `max_output`, the first automatic step moves the output to the nearest limit.
+
+Between two values of the sensor, the loop reuses the last one. This acts like extra dead time of about half the
+sensor's update interval, also if the sensor publishes as often as the loop runs; include it in `delay`.
+
+## Tuning
+
+### Measuring the Plant
+
+One step of the output gives you all values. Drive the output by hand for this test, for example from a firmware without
+the loop.
+
+1. Set the output to a fixed value `u1` and wait until the measured value settles or changes at a steady rate.
+1. Step the output to `u2` and record the measured value, for example in the Home Assistant history.
+1. Read two values from the curve:
+   - the **dead time** `θ`: the time until the value reacts to the step. If the value starts to move slowly, lay a
+     straight line along the steepest part of the curve: `θ` ends where the line meets the value before the step. With a
+     slow sensor, add half of its update interval.
+   - the **change of slope** `s`: the steepest slope after the step minus the slope before it, both per second and with
+     their sign. If the value had settled, the slope before is `0`.
+1. Compute `gain = |s| / |u2 - u1|`, with the output as a fraction (`30%` is `0.3`).
+1. Set `delay` to `θ` and `response_time` to 4.5 times `θ`. If you see no dead time, leave `delay` out and start with
+   a `response_time` of 20 times the sensor's update interval. This suits a value that keeps moving after the step, such
+   as a level; if it settles sooner than that, use `pid_loop`.
+1. Set `update_interval` to about a tenth of `θ`, or without dead time to the sensor's update interval.
+
+Example from a real water circuit, where a pump cools the water: a step from 40% to 70% makes the temperature fall after
+60 s, at most by 0.03 °C/s. Then `gain = 0.03 / 0.3 = 0.1`, `delay: 60s` and `response_time: 270s`.
+
+If the plant reacts differently in different ranges, use the largest gain you measured. This works well up to
+about twice the smallest one; beyond that, the loop can swing slowly around the setpoint in the other ranges.
+
+### Adjusting
+
+Change one value at a time and watch a few changes of the measured value:
+
+- The value oscillates: check `delay` first, a dead time that is missing or too short is the usual cause. Then lengthen
+  `response_time`. Raise `gain` only if the plant may react more strongly than it says; a `gain` that is far too large
+  causes slow swings itself.
+- The loop is too slow: shorten `response_time` as far as validation accepts it without a warning. If the value settled
+  quickly in the step test, that is not enough: use `pid_loop`.
+- The output is restless while the value is steady: filter the sensor (with `send_every: 1` for a filter that has
+  it, otherwise fewer values reach the loop), lower `observer_factor` or lengthen `response_time`.
+
+## Example
+
+A pump carries heat away from a water circuit. Without a valid temperature the pump runs at full speed.
+The example needs a temperature sensor, for example a [Dallas temperature sensor](/components/sensor/dallas_temp/) on a
+[1-Wire bus](/components/one_wire/), and a [float output](/components/output/). Set the sensor's `update_interval` to
+`5s`; the default of `60s` would be too slow.
+
+```yaml
+control_loop:
+  - platform: adrc_loop
+    sensor: water_temperature
+    setpoint: 65.0
+    update_interval: 5s
+    output_effect: lowers      # more pump speed cools the water
+    output: pump_pwm
+    min_output: 20%
+    failure_output: 100%
+    sensor_timeout: 60s
+    gain: 0.1                  # from the step test above
+    response_time: 270s
+    delay: 60s
+```
+
+## See Also
+
+- [Control Loop Component](/components/control_loop/)
+- [PID Control Loop](/components/control_loop/pid_loop/)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- Gao, Z. (2003), 'Scaling and bandwidth-parameterization based controller tuning', Proceedings of the American Control
+  Conference, 4989-4996
+- <APIRef text="adrc_loop.h" path="adrc_loop/adrc_loop.h" />
+- <APIRef text="adrc.h" path="adrc_loop/adrc.h" />

@@ -1,0 +1,211 @@
+---
+description: "Instructions for setting up a PID control loop in ESPHome."
+title: "PID Control Loop"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `pid_loop` platform of the [Control Loop](/components/control_loop/) component keeps a measured value at a
+setpoint with a [PID controller](https://en.wikipedia.org/wiki/PID_controller). It needs a
+[sensor](/components/sensor/) for the measured value and a [float output](/components/output/) for the actuator.
+
+```yaml
+# Example configuration entry
+control_loop:
+  - platform: pid_loop
+    sensor: water_temperature
+    setpoint: 60.0
+    output_effect: raises
+    output: heater_output
+    failure_output: 0%
+    kp: 0.1
+```
+
+This minimal loop only has a proportional part: its output is `min_output + kp * (setpoint - value)`, or
+`min_output + kp * (value - setpoint)` with `output_effect: lowers`, so the value settles somewhat away from the
+setpoint. Most loops also need `ti`, and a loop on a sensor that publishes at a fixed
+interval should have a `sensor_timeout`; see the [examples](#examples).
+
+> [!WARNING]
+> A control loop is not a protection device. Protect against overheating, overflowing or running dry with a separate
+> threshold that does not depend on the loop. See [Control Loop](/components/control_loop/).
+
+## Configuration Variables
+
+- **kp** (**Required**, float): The proportional gain: output per unit of the measured value. `kp: 0.05` on a
+  temperature in °C gives 5% more output per degree of difference. `0` turns the proportional part off. Between `0`
+  and `1000000`.
+
+- **ti** (*Optional*, [Time](/guides/configuration-types/#time)): The integral time. The integral part removes the
+  remaining difference; a shorter `ti` removes it faster. Needs `kp` greater than `0`. Use either `ti` or `ki`; without
+  both the loop has no integral part.
+
+- **ki** (*Optional*, float): The integral gain instead of `ti`: output per unit of the measured value and second.
+  `ki = kp / ti`. Between `0` and `1000000`. Defaults to `0`.
+
+- **td** (*Optional*, [Time](/guides/configuration-types/#time)): The derivative time. The derivative part reacts to
+  how fast the measured value changes. Needs `kp` greater than `0`. Use either `td` or `kd`; without both the loop
+  has no derivative part.
+
+- **kd** (*Optional*, float): The derivative gain instead of `td`: output per rate of change of the measured value
+  (unit per second). `kd = kp * td`. Between `0` and `1000000`. Defaults to `0`.
+
+- **derivative_filter** (*Optional*, [Time](/guides/configuration-types/#time)): The time constant of the filter
+  that smooths the derivative part. Only valid together with `td` or `kd`; with them, it is required if `kp` is `0`.
+  Defaults to a tenth of `td` (`kd / kp`).
+
+- All other options from [Control Loop](/components/control_loop/#base-control-loop-configuration).
+
+At least one of `kp`, `ki` and `kd` must be greater than `0`. The gains are always positive; `output_effect` sets the
+direction. The limit of `1000000` also applies to `ki` and `kd` computed from `ti` and `td` (`kp / ti` and
+`kp * td`). With both `kp` and an integral part, `update_interval` must be at most a quarter of `ti` (`kp / ki`);
+otherwise validation fails and names the limit. If the loop should work mainly with its integral part, set `kp` to `0`
+and use `ki`; the limit does not apply then.
+
+## How It Works
+
+In each control step (every `update_interval`) the loop computes the output from three parts:
+
+- **P**: `kp` times the difference between setpoint and measured value, in the direction set by `output_effect`
+  (`setpoint - value` with `raises`, `value - setpoint` with `lowers`). Without an integral part the output is
+  `min_output` plus this part.
+- **I**: adds up the difference over time, so that the value reaches the setpoint in the end. While the output is held
+  at `min_output` or `max_output`, the loop pulls the integral back towards the value at which the output just
+  reaches that limit (anti-windup). It cannot pile up there, so the output leaves the limit as soon as the value comes
+  back, without a long overshoot. If a control step comes much later than planned (more than half of `ti`, or without
+  `kp` more than two update intervals and more than 0.1 s), that time is not integrated. With a `ti` below about
+  `0.2s`, a busy main loop can delay most steps that much, and the integral then hardly acts. Validation cannot see
+  that.
+- **D**: acts on the change of the measured value and is smoothed by `derivative_filter`.
+
+The output is clamped to `min_output` and `max_output`. With an integral part, the loop continues from
+`initial_output` after boot and from `failure_output` (or the held output) after a fault, without a jump. If that
+value lies outside `min_output` and `max_output`, the first automatic step moves the output to the nearest limit, and
+from there it continues without a further jump. The integral then needs about `ti` to find the usual output, so set
+`initial_output` near that output if `ti` is long. A P or PD loop has no memory for that and starts from its current
+difference.
+
+If the sensor publishes less often than `update_interval`, the loop reuses the last value; the derivative is then
+computed from new values only and kept until the next one. If no new value comes for longer than the last time
+between two values (a sensor that publishes only on change and has gone quiet, or one that stopped), the derivative
+fades, so it leaves no lasting offset. An `update_interval` close to the sensor's update interval works well.
+
+A slow sensor acts like dead time: the loop goes on correcting against an old value. Many sensors default to an
+`update_interval` of `60s`. If that is longer than `ti`, the loop usually swings between its limits. Validation does not
+check this, so set the sensor's `update_interval` to a fraction of `ti`.
+
+## Tuning
+
+### Units
+
+The output runs from `0` to `1` (`0%` to `100%`). `kp` is output per unit of the measured value, `ti` and `td` are
+times. The gains `kp`, `ki` and `kd` have the same units as in the [PID Climate](/components/climate/pid/), so values
+from a tuned PID climate are a starting point.
+
+### Measuring the Plant
+
+You can estimate starting values from one step of the output. Drive the output by hand for this test, for example
+from a firmware without the loop.
+
+1. Set the output to a fixed value `u1` (for example 30%) and wait until the measured value settles or changes at a
+   steady rate.
+1. Step the output to `u2` (for example 50%) and record the measured value, for example in the Home Assistant history.
+1. Read two values from the curve:
+   - the **dead time** `θ`: the time until the value reacts to the step. If the value starts to move slowly, lay a
+     straight line along the steepest part of the curve: `θ` ends where the line meets the value before the step. If you
+     see no dead time, use the sensor's update interval. With a slow sensor, add half of its update interval to `θ`.
+   - the **change of slope** `s`: the steepest slope after the step minus the slope before it, both per second and with
+     their sign. If the value had settled, the slope before is `0`.
+1. Compute the response per output, with the output as a fraction: `k = |s| / |u2 - u1|`. Take `s` without its
+   sign; `output_effect` gives the direction.
+1. Start with `kp = 1 / (2 * k * θ)` and `ti = 8 * θ`, without a derivative part. If the value settles quickly, use
+   the time from the start of the change to 63% of the total change as `ti` when it is shorter than `8 * θ`, but not
+   less than the sensor's update interval.
+1. Keep `update_interval` well below `θ`, for example `θ / 5`.
+
+Example: a step from 30% to 50% makes the water temperature start to rise after 30 s, at most by 0.02 °C/s. Then
+`k = 0.02 / 0.2 = 0.1`, `kp = 1 / (2 * 0.1 * 30) ≈ 0.17` and `ti = 240s`, with an `update_interval` of `6s` or
+less.
+
+### Typical Starting Values
+
+Rough first guesses when you cannot do a step test. They depend a lot on the plant, so start with the lower `kp`, check
+it with a few setpoint or load changes and adjust. A plant that reacts within seconds can oscillate with the upper one:
+
+| Plant | `kp` | `ti` |
+| --- | --- | --- |
+| Enclosure fan on temperature (°C) | 0.05 to 0.2 | 120 s to 600 s |
+| Room heating, radiator or electric (°C) | 0.2 to 0.5 | 1800 s to 3600 s |
+| Water bath (°C) | 0.2 to 0.5 | 300 s to 900 s |
+| Heating flow with mixing valve (°C) | 0.02 to 0.05 | 120 s to 300 s |
+| Ventilation on CO₂ (ppm) | 0.001 to 0.005 | 900 s to 1800 s |
+| Booster pump on pressure (bar) | 0.2 to 0.5 | 2 s to 10 s (with `update_interval: 0.5s` or less) |
+
+`update_interval` must be at most a quarter of `ti`, so the default of `1s` needs a `ti` of at least `4s`. The values
+assume a sensor that publishes about as often as the loop steps. With a slower one, measure the plant as above; the
+steps there account for the sensor's update interval.
+
+### Adjusting
+
+Change one value at a time and watch a few changes of the measured value:
+
+- The loop is too slow: raise `kp`, or shorten `ti`.
+- The value oscillates around the setpoint: halve `kp`, or lengthen `ti`.
+- The value overshoots after large changes, which cannot be undone (heating without cooling): lengthen `ti`, or lower
+  `max_output`.
+- A derivative part is rarely needed. If you add one, start with `td` at most a quarter of `ti`. With a noisy sensor
+  set `derivative_filter` to a few sensor intervals, or filter the sensor (with `send_every: 1` for a filter that has
+  it, otherwise fewer values reach the loop).
+
+## Examples
+
+The examples need a temperature sensor, for example a [Dallas temperature sensor](/components/sensor/dallas_temp/) on a
+[1-Wire bus](/components/one_wire/), and a [float output](/components/output/). Set the sensor's `update_interval` to
+`5s`; the default of `60s` would be too slow.
+
+A PWM fan keeps an enclosure at 35 °C. If the temperature is lost, the fan runs at full speed:
+
+```yaml
+control_loop:
+  - platform: pid_loop
+    sensor: enclosure_temperature
+    setpoint: 35.0
+    update_interval: 5s
+    output_effect: lowers      # more fan = cooler
+    output: fan_pwm
+    min_output: 20%
+    failure_output: 100%       # no valid temperature: full cooling
+    sensor_timeout: 60s
+    kp: 0.1
+    ti: 300s
+```
+
+A pump carries heat away from the water jacket of a stove. Without a valid temperature the pump runs at full speed:
+
+```yaml
+control_loop:
+  - platform: pid_loop
+    sensor: water_temperature
+    setpoint: 65.0
+    update_interval: 2s
+    output_effect: lowers      # more pump speed cools the water jacket
+    output: pump_pwm
+    min_output: 20%
+    failure_output: 100%
+    sensor_timeout: 60s
+    kp: 0.15
+    ti: 200s
+```
+
+The stove also needs an over-temperature protection that does not depend on the loop.
+
+## See Also
+
+- [Control Loop Component](/components/control_loop/)
+- [ADRC Control Loop](/components/control_loop/adrc_loop/)
+- [PID Climate](/components/climate/pid/)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- Skogestad, S. (2003), 'Simple analytic rules for model reduction and PID controller tuning', Journal of Process
+  Control, 13, 291-309
+- <APIRef text="pid_loop.h" path="pid_loop/pid_loop.h" />
+- <APIRef text="pid.h" path="pid_loop/pid.h" />

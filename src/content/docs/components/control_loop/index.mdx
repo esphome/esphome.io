@@ -1,0 +1,227 @@
+---
+description: "Instructions for setting up control loops that keep a measured value at a setpoint in ESPHome."
+title: "Control Loop Component"
+sidebar:
+  label: "Control Loop Component"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `control_loop` component keeps a measured value at a setpoint by driving an output. It works with any
+[sensor](/components/sensor/) and any unit (temperature, pressure, CO₂, humidity, level, power, ...) and drives a
+[float output](/components/output/), for example a PWM output for a pump, a fan or a heater. A relay, an SSR or a
+solenoid valve can be driven through [slow_pwm](/components/output/slow_pwm/), and a light, a fan or another device
+through a [template output](/components/output/template/) with `type: float` that calls the matching action.
+
+The control method is chosen as a platform:
+
+- [ADRC Control Loop](/components/control_loop/adrc_loop/) (`platform: adrc_loop`)
+- [PID Control Loop](/components/control_loop/pid_loop/) (`platform: pid_loop`)
+
+The loop has no entity of its own and the setpoint is fixed in the configuration. It also defines what the output
+does at boot and when the sensor fails (see [Loop States](#loop-states)).
+
+> [!WARNING]
+> A control loop is not a protection device. Anything that can overheat, overflow, freeze or run dry needs a
+> protection that does **not** depend on this loop: its own threshold (ideally on its own sensor) acting directly on
+> the actuator, or a hardware cut-off such as a thermal fuse. `failure_output` and `sensor_timeout` help, but they
+> rely on the same firmware and the same sensor as the loop.
+
+## Control Loop or PID Climate?
+
+ESPHome also has the [PID Climate](/components/climate/pid/) platform. It stays the better choice for a room
+thermostat that you want to control from Home Assistant.
+
+| | `control_loop` | `pid` climate |
+| --- | --- | --- |
+| Measured value | any sensor, any unit | temperature |
+| Entity in Home Assistant | none | climate entity |
+| Setpoint | fixed in the configuration | adjustable at run time |
+| Outputs | one output, `output_effect` sets the direction | heat output and/or cool output |
+| Sensor failure | `failure_output`, `sensor_timeout` | outputs off on `NaN`, no timeout |
+| Output at boot | `initial_output` until a valid value | none before the first sensor value (except in mode off) |
+| Control step | every `update_interval` | on each sensor value |
+| Autotuning | no | yes |
+
+Typical uses of `control_loop` are a pump speed from a water temperature, a fan from a temperature or a CO₂ level, or
+a booster pump from a pressure.
+
+## Base Control Loop Configuration
+
+All control loop platforms share these options. The method's own options (for example `kp` and `ti` of
+`pid_loop`) sit next to them.
+
+```yaml
+control_loop:
+  - platform: ...
+    sensor: water_temperature
+    setpoint: 60.0
+    output_effect: raises
+    output: heater_output
+    failure_output: 0%
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+- **sensor** (**Required**, [ID](/guides/configuration-types/#id)): The [sensor](/components/sensor/) with the
+  measured value.
+
+- **setpoint** (**Required**, float): The value the loop holds the measurement at, in the sensor's unit. Write the
+  number only, without the unit (`60.0`, not `60°C`).
+
+- **output_effect** (**Required**, enum): What a larger output does to the measured value. One of:
+
+  - `raises`: a larger output raises the value (a heater, a pump that fills a tank).
+  - `lowers`: a larger output lowers the value (a fan that cools, a drain pump, the pump of a water-cooled device).
+
+  The gains of the method are always positive; `output_effect` gives them their direction.
+
+- **output** (**Required**, [ID](/guides/configuration-types/#id)): The [float output](/components/output/) the loop
+  drives. Each output can be driven by one loop only.
+
+- **failure_output** (**Required**, percentage or `hold`): The output while the loop is in the `FAULT` state, that is
+  while there is no valid measurement. `hold` keeps the last output. There is no default on purpose: whether off,
+  full or the last value is safe depends on your plant. See [Choosing the Failure Output](#choosing-the-failure-output).
+
+- **initial_output** (*Optional*, percentage): The output from boot until the first valid measurement arrives.
+  Defaults to `failure_output`, or to `min_output` if `failure_output` is `hold`. It also applies after every restart
+  while the plant is running, see [Choosing the Failure Output](#choosing-the-failure-output).
+
+- **min_output** (*Optional*, percentage): The lowest output the loop sets while it controls. Defaults to `0%`.
+
+- **max_output** (*Optional*, percentage): The highest output the loop sets while it controls. Must be greater than
+  `min_output`. Defaults to `100%`.
+
+- **sensor_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): If no valid measurement arrives for
+  this long, also after boot, the loop goes to the `FAULT` state. Without it, a sensor that stops publishing is not
+  noticed. Recommended for sensors that publish at a fixed interval, see [Sensor Timeout](#sensor-timeout). Between
+  `1ms` and `2147483647ms` (about 24.8 days).
+
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval of the control steps. In
+  each step the loop computes the output and writes it when it or the loop state changed. Between `1ms` and
+  `2147483647ms` (about 24.8 days); `never` is not allowed. Defaults to `1s`.
+
+`min_output` and `max_output` limit the output only while the loop controls. `initial_output` and `failure_output`
+are written as they are, so `failure_output: 100%` sets full output even with `max_output: 80%`.
+
+## Loop States
+
+A loop is always in one of three states:
+
+- `START`: from boot until the first valid measurement. The output is `initial_output`.
+- `AUTO`: the method controls the output within `min_output` and `max_output`.
+- `FAULT`: the measurement is invalid (`NaN`), or no valid measurement arrived for `sensor_timeout`. The output is
+  `failure_output` (or the last output with `hold`), and the component reports a warning, which a
+  [Status LED](/components/status_led/) shows.
+
+An invalid measurement puts the loop into `FAULT` as soon as it arrives; the next control step writes
+`failure_output` (or the held output). The timeout and the return to `AUTO` are checked in the control steps, so
+they come up to one `update_interval` late. From `FAULT` the loop returns to `AUTO` after two valid measurements in
+a row when the sensor reported `NaN`, and after one valid measurement when the sensor was only late. `FAULT` lasts
+at least one control step, so `failure_output` (or the held output) is written even if valid values follow the
+`NaN` quickly.
+
+A sensor that only publishes when the value changes (many from Home Assistant or MQTT, or with a `delta` filter) sends
+the second value only with the next change. After a single `NaN`, for example a restart of Home Assistant, the loop then
+stays in `FAULT` until the value has changed again.
+
+When the loop takes over from `START` or `FAULT`, a method with memory (an ADRC loop, or a PID loop with an integral
+term) continues from the output the actuator had, without a jump. The exception is an `initial_output` or
+`failure_output` outside `min_output` and `max_output`: the first automatic step moves the output to the nearest
+limit, and from there it continues without a further jump. A method without such memory starts from its current
+difference.
+
+After a fault, a method with memory therefore starts from `failure_output` and needs about `ti` (PID) or
+`response_time` (ADRC) to find its usual output again, even after a single `NaN`. If your sensor loses a value now and
+then, use a `median` filter (see [Implausible Measurements](#implausible-measurements)) or `failure_output: hold`
+where that is safe.
+
+The loop writes the output when its value or the state changes, not in every step. A write that the output does not
+carry out (for example one that a bus refuses) is not repeated until the value changes. For an output on a bus, such
+as Modbus, choose an `update_interval` longer than one write to the actuator takes.
+Do not set the same output elsewhere (for example with `output.set_level`): the loop replaces that value with its next
+change.
+
+## Sensor Timeout
+
+Set `sensor_timeout` for a sensor that publishes at a fixed interval. A sensor that stops publishing (a broken bus, a
+stuck driver, a lost connection to Home Assistant) keeps its last value. Without a timeout, the loop goes on
+controlling against that value, possibly for days, and nothing tells you.
+
+Choose the timeout longer than the time between two values of the sensor; many sensors default to an `update_interval`
+of `60s`. With a shorter timeout, the loop goes to `FAULT` between two values.
+
+Many sensors from Home Assistant or MQTT and sensors with a `delta` filter only publish when the value changes; in quiet
+times the loop would then go to `FAULT` although the sensor works. For such a sensor, choose a timeout longer than its
+quietest times or leave it out. For a sensor on the same device, you can combine `delta` with `throttle` in an
+[or filter](/components/sensor/filter/or/): it then also passes on the first measurement after the `throttle` time.
+Choose the timeout longer than the `throttle` time plus one update interval of the sensor.
+
+> [!WARNING]
+> Do not use the [heartbeat filter](/components/sensor/filter/heartbeat/) for this. It repeats the last value even when
+> the sensor has stopped, so the timeout never triggers.
+
+## Implausible Measurements
+
+The loop treats `NaN` as a failed sensor, but only you know which values are impossible for your plant. To have the
+loop react to such a value at once, turn it into `NaN` with a filter on the sensor:
+
+```yaml
+sensor:
+  - platform: dallas_temp
+    # ...
+    filters:
+      - lambda: 'return (x >= 2.0f && x <= 125.0f) ? x : NAN;'
+```
+
+A `clamp` filter with `ignore_out_of_range: true` drops such values instead of passing `NaN`: the loop keeps the last
+valid value and only notices with `sensor_timeout`. Put a `median` filter after the check, not before it: it skips a
+single `NaN` in its window and reports `NaN` only when the sensor stays failed. Set its `send_every: 1`: by default it
+passes on only every fifth value, which acts like dead time and can trigger `sensor_timeout`.
+
+## Choosing the Failure Output
+
+`failure_output` is the output while the loop does not know the measured value, so pick the value that is safe for
+your plant:
+
+- A pump that cools something hot (`output_effect: lowers`): usually `100%`, so that heat is carried away.
+- A heater (`output_effect: raises`): usually `0%`.
+- `hold` keeps the last output. It is only safe if the plant tolerates that output for an unlimited time.
+
+With `hold`, a sensor that fails before its first valid value leaves the output at `initial_output`, which defaults to
+`min_output`. A cooling pump with `hold` and `min_output: 0%` therefore stays off after a boot with a broken sensor.
+Set `failure_output` (or `initial_output`) to the safe value instead.
+
+After every restart, for example an update over the air, the loop starts from `initial_output`, even if the sensor is
+valid at once. With `failure_output: 100%` and no `initial_output`, the actuator therefore moves to `100%`, and a slow
+loop needs a long time to bring it back. If that disturbs your plant, set `initial_output` to a value it tolerates at
+any time. Then also set `sensor_timeout`: without it, a sensor that never publishes leaves the output there.
+
+## Troubleshooting
+
+- **The output stays at `initial_output`.** The sensor has not published a valid value yet. Check the sensor in the
+  log. Without `sensor_timeout` the loop waits in `START` without a warning.
+- **The output runs to `min_output` or `max_output` and stays there.** Check `output_effect`: with the wrong direction
+  the loop pushes the value away from the setpoint.
+- **The loop goes to `FAULT` now and then although the sensor works.** The sensor publishes less often than
+  `sensor_timeout`. See [Sensor Timeout](#sensor-timeout).
+- **The loop stays in `FAULT` although the sensor shows a valid value.** After a `NaN` the loop waits for two valid
+  values, and a sensor that only publishes on changes has sent one. See [Loop States](#loop-states).
+- **A value written to the output from elsewhere does not stay.** The loop writes its output whenever its value
+  changes. Drive each output from one place only.
+- **Validation fails because two loops use the same output.** Each output can be driven by one loop only.
+
+The log shows each state change at `INFO` level (for example `State auto -> fault`) together with the sensor name and
+the direction, and the reason for a fault as a warning. Two loops on the same sensor with the same direction look the
+same there. At boot the configuration is logged.
+
+## See Also
+
+- [ADRC Control Loop](/components/control_loop/adrc_loop/)
+- [PID Control Loop](/components/control_loop/pid_loop/)
+- [PID Climate](/components/climate/pid/)
+- [Sensor Component](/components/sensor/)
+- [Output Component](/components/output/)
+- <APIRef text="control_loop.h" path="control_loop/control_loop.h" />
