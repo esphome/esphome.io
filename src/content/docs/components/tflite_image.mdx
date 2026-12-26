@@ -29,7 +29,14 @@ set for one of them must match the model.
 - **frame_height** (*Optional*, integer): Height of the incoming frame, same rules as `frame_width`.
 - **input_order** (*Optional*, string): `"RGB"`, `"BGR"` or `"GRAY"`. Defaults to `"RGB"`; a single-channel
   model is read as `"GRAY"`. A gray model converts the RGB frame with the Rec. 601 luminance weights.
-- **normalize** (*Optional*, boolean): Scale pixels to `0.0`–`1.0`. Defaults to `false`.
+- **normalize** (*Optional*, boolean): `true` scales pixels to `0.0`–`1.0`, `false` passes them as `0`–`255`.
+  Cannot be combined with `mean` or `std`. Without any of the three, a quantized model's input decides: a range
+  of `0.0` to `1.0` scales the pixels to it, `-1.0` to `1.0` uses a `mean` and `std` of `127.5`, and anything else
+  gets the `0`–`255` values. Set them for a float model trained on another range than `0`–`255`.
+- **mean** (*Optional*, float): Subtracted from each `0`–`255` pixel value, `0` to `255`. Defaults to `0` when
+  only `std` is set.
+- **std** (*Optional*, float): The value the pixel is then divided by, above `0` and at most `255`. Defaults to
+  `1` when only `mean` is set.
 - **invert** (*Optional*, boolean): Invert the pixel values. Defaults to `false`.
 - **output_processing** (*Optional*, string): How the output tensor becomes a class and a confidence. One of
   `"argmax"`, `"softmax"`, `"qat_quantized"` or `"auto_detect"`. Defaults to `"argmax"`.

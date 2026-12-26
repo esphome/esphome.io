@@ -60,8 +60,8 @@ tflite_image:
 
 Nothing else is needed: an image model is configured from its `.tflite` alone, because the flatbuffer
 carries the input shape, the data type and the operators.
-The settings the model does not carry - `input_order`, `normalize` and `invert` - default to `RGB`, `false` and
-`false`. A model trained on BGR input sets `input_order: BGR` here.
+The settings the model does not carry - `input_order`, `normalize` and `invert` - default to `RGB`, the range
+of the input's quantization and `false`. A model trained on BGR input sets `input_order: BGR` here.
 
 ### Image Model with Explicit Settings
 
@@ -78,7 +78,7 @@ tflite_image:
     input_height: 20           # optional: the model's input tensor height
     input_channels: 1          # optional: the model's input tensor channel count
     input_order: GRAY          # optional: RGB, BGR or GRAY (RGB for three channels)
-    normalize: false           # optional: scale pixels to 0.0-1.0 before inference
+    normalize: false           # optional: true scales pixels to 0.0-1.0; or set mean and std
     invert: false              # optional: invert the pixel values
     debug: false               # optional: enable the tflite_model_debug diagnostics
 ```
@@ -93,7 +93,8 @@ tflite_image:
 | `frame_width` | the model's input width | Source frame width when the pipeline scales, `8`–`4096`. |
 | `frame_height` | the model's input height | Source frame height when the pipeline scales, `8`–`4096`. |
 | `input_order` | `RGB`, or `GRAY` when the model has one channel | Channel order the model was trained on. |
-| `normalize` | `false` | Scale the pixels to `0.0`–`1.0` before inference. |
+| `normalize` | from the input's quantization | `true` scales the pixels to `0.0`–`1.0`, `false` passes `0`–`255`. |
+| `mean`, `std` | `0`, `1` when one is set | Passes `(pixel - mean) / std` instead; not with `normalize`. |
 | `invert` | `false` | Invert the pixel values before inference. |
 | `output_processing` | `argmax` | How the output tensor becomes a class and a confidence. |
 | `scale_factor` | `1.0` | Divides the reported class index, `0.1`–`100.0`. |
@@ -233,7 +234,14 @@ kind page lists the same options with its own examples.
 - **scale_factor** (*Optional*, float): Divides the reported class index for multi-class models. Range
   `0.1`–`100.0`. Defaults to `1.0`. `tflite_detection`, `tflite_segmentation` and `tflite_pose` accept neither
   this option nor `output_processing`.
-- **normalize** (*Optional*, boolean): Normalize input pixels to `[0.0, 1.0]`. Defaults to `false`.
+- **normalize** (*Optional*, boolean): `true` scales pixels to `0.0`–`1.0`, `false` passes them as `0`–`255`.
+  Cannot be combined with `mean` or `std`. Without any of the three, a quantized model's input decides: a range
+  of `0.0` to `1.0` scales the pixels to it, `-1.0` to `1.0` uses a `mean` and `std` of `127.5`, and anything else
+  gets the `0`–`255` values. Set them for a float model trained on another range than `0`–`255`.
+- **mean** (*Optional*, float): Subtracted from each `0`–`255` pixel value, `0` to `255`. Defaults to `0` when
+  only `std` is set.
+- **std** (*Optional*, float): The value the pixel is then divided by, above `0` and at most `255`. Defaults to
+  `1` when only `mean` is set.
 - **invert** (*Optional*, boolean): Invert input pixel values. Defaults to `false`.
 
 ## Model Source Resolution
