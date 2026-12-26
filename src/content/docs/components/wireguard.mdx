@@ -85,7 +85,11 @@ wireguard:
 
 - **private_key** (**Required**, string): The private key of the device.
 
-- **peer_endpoint** (**Required**, string): The hostname of the remote peer.
+- **peer_endpoint** (**Required**, string): The hostname or IP address of the remote peer.
+
+  On ESP32 with `enable_ipv6: true` in the [Network](/components/network/) component, a hostname
+  with both AAAA and A records is connected over IPv6 first. If the peer does not answer, or the
+  device has no IPv6 address, the other address family is tried. Traffic inside the tunnel is IPv4 only.
 
 - **peer_port** (*Optional*, UDP port): The port where remote peer is listening on.
   The WireGuard® default is `51820`.
