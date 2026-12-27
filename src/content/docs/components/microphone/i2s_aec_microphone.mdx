@@ -13,12 +13,14 @@ that reference with the microphone stream. When no usable speaker reference is a
 audio through without echo cancellation.
 
 > [!WARNING]
-> This component currently supports only the original ESP32 with ESP-IDF and PSRAM. On this chip, an ESP-IDF I²S
-> interrupt issue can lose TX DMA-completion events and disrupt reference alignment. See
-> [the upstream ESP-IDF report](https://github.com/espressif/esp-idf/issues/19305). Hardware measurements for the
-> component used a local ESP-IDF fix; do not assume the same stability with an unpatched ESP-IDF release.
+> Use an ESP-IDF version that includes the fix for the
+> [shared I²S interrupt issue](https://github.com/espressif/esp-idf/issues/19305).
+> Affected versions can lose TX DMA-completion events and disrupt reference alignment.
 
 ## Configuration
+
+This component supports the original ESP32 with ESP-IDF and PSRAM hardware. Enable the
+[PSRAM component](/components/psram/) by adding a `psram:` block to your configuration.
 
 Configure an [I²S Audio](/components/i2s_audio/) bus with `full_duplex: true` and `keep_tx_active: true`, an
 [I²S Audio Microphone](/components/microphone/i2s_audio/) on that bus, and a
@@ -47,7 +49,8 @@ source. Use `echo_cancelled_microphone` in a component that accepts a microphone
 - **microphone** (**Required**, [ID](/guides/configuration-types/#id)): The 16 kHz, 16-bit mono microphone source.
   It must originate from an I²S microphone on the selected bus, either directly or through a converter.
 - **i2s_audio_id** (*Optional*, [ID](/guides/configuration-types/#id)): The full-duplex I²S bus to observe.
-  It must have `keep_tx_active: true`. The only bus is selected automatically if there is one.
+  The bus must have `keep_tx_active: true`. If exactly one I²S bus is configured, ESPHome selects it automatically.
+  If you configure multiple I²S buses, specify the ID of the bus shared by the microphone and speaker.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID used by downstream microphone consumers.
 - **filter_length** (*Optional*, integer): ESP-SR AEC filter length, from `1` to `4`. Defaults to `2`.
   Longer filters use more processing time and memory.
