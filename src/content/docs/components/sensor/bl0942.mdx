@@ -38,13 +38,13 @@ sensor:
 
 - **power** (*Optional*): The (active) power value of the sensor in Watts. Note that some power meters will report this in negative values (probably wired backwards), so you may want to use a filter to multiply it by -1. All options from [Sensor](/components/sensor).
 - **energy** (*Optional*): Use the energy value of the sensor in kWh. This is the total of both directions, so it also
-  rises while power flows back. All options from [Sensor](/components/sensor).
+  rises while power flows back. All options from [Sensor](/components/sensor/).
 
 - **import_active_energy** (*Optional*): The energy in kWh drawn by the load. All options from
-  [Sensor](/components/sensor). See [Import and export](#import-and-export).
+  [Sensor](/components/sensor/). See [Import and Export](#import-and-export).
 
 - **export_active_energy** (*Optional*): The energy in kWh fed back. All options from
-  [Sensor](/components/sensor). See [Import and export](#import-and-export).
+  [Sensor](/components/sensor/). See [Import and Export](#import-and-export).
 
 - **frequency** (*Optional*): The frequency value of the sensor in Hertz. All options from
   [Sensor](/components/sensor).
@@ -63,10 +63,10 @@ sensor:
 - **power_reference** (*Optional*, float): The calibration parameter for power readings. Defaults to `623.0270705` unless either `current_reference` or `voltage_reference` are explicitly set, in which case it is calculated. See [Calibration](#calibration) for more details.
 - **energy_reference** (*Optional*, float): The calibration parameter for cumulative energy readings. Defaults to `5347.484240` unless any of `current_reference`, `voltage_reference` or `power_reference` are explicitly set, in which case it is calculated. See [Calibration](#calibration) for more details.
 
-## Import and export
+## Import and Export
 
-The BL0942 counts energy in both directions together. For a load that can also feed power back, such as a plug-in battery
-or solar inverter, use `import_active_energy` and `export_active_energy` to keep the two directions apart:
+The BL0942 counts energy in both directions together. For a load that can also feed power back, such as a plug-in
+battery or solar inverter, use `import_active_energy` and `export_active_energy` to keep the two directions apart:
 
 ```yaml
 sensor:
@@ -80,12 +80,12 @@ sensor:
       name: 'BL0942 Export Energy'
 ```
 
-At each update, all energy since the previous one goes to the direction in which the chip last counted energy. Use a short
-`update_interval` if the direction changes often. If the power has the wrong sign because the meter is wired backwards, the
-two sensors are swapped as well.
+At each update, all energy since the previous one goes to the direction in which the chip last counted energy. Use a
+short `update_interval` if the direction changes often. If the power has the wrong sign because the meter is wired
+backwards, the two sensors are swapped as well.
 
-Both sensors start from zero at the first update after the device restarts. Energy counted before that update appears only
-in `energy`.
+Both sensors start from zero at the first update after the device restarts. Energy counted before that update appears
+only in `energy`.
 
 ## Calibration
 
