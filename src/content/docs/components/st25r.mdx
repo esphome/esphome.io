@@ -57,21 +57,17 @@ st25r_spi:
 ## Over I²C
 
 Use `st25r_i2c` for modules that connect the chip over I²C, such as the
-[M5Stack Unit NFC](https://docs.m5stack.com/en/unit/Unit_NFC/)
+[M5Stack Unit NFC](https://docs.m5stack.com/en/unit/Unit_NFC/).
+
+The [I²C bus](/components/i2c/) must be set up in your configuration, with a `frequency` of at most `400kHz`.
 
 ```yaml
 # Example configuration entry
-i2c:
-  sda: GPIOXX
-  scl: GPIOXX
-
 st25r_i2c:
   on_tag:
     then:
       - homeassistant.tag_scanned: !lambda 'return x;'
 ```
-
-The I²C bus `frequency` can be at most `400kHz`.
 
 ### Configuration Variables
 
