@@ -1,0 +1,125 @@
+---
+description: "Instructions for running ESP-DL models on ESP32 microcontrollers with ESPHome."
+title: "ESP-DL Runtime"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `espdl_runtime` component loads and runs [ESP-DL](https://github.com/espressif/esp-dl) models on
+[ESP32](/components/esp32/) microcontrollers. A model is a `.espdl` file, quantized and exported with
+[esp-ppq](https://github.com/espressif/esp-ppq). It requires ESP-IDF 5.4 or newer and supports the ESP32, ESP32-S2,
+ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-P4 and ESP32-S31.
+
+```yaml
+# Example configuration entry
+espdl_runtime:
+  - id: digit_model
+    model: "models/digit_recognizer_esp32s3.espdl"
+    on_result:
+      - logger.log:
+          format: "Result %.0f (%.2f)"
+          args: [x, confidence]
+```
+
+The component does not read a sensor or a camera by itself. Call `run_inference()` from a
+[lambda](/automations/templates/) with the input data, see [Running a Model](#running-a-model).
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used to refer to the model.
+- **model** (**Required**, string or mapping): The `.espdl` model built into the firmware, see
+  [Model Sources](#model-sources).
+- **output_processing** (*Optional*, string): How the output of the model becomes a result and a confidence, see
+  [Output Processing](#output-processing). Defaults to `argmax`.
+- **scale_factor** (*Optional*, float): Divides the index of the winning class to form the result, from `0.1` to
+  `100`. Defaults to `1.0`.
+- **max_internal_size** (*Optional*, int): The internal RAM in bytes that ESP-DL may use for tensors on a board with
+  PSRAM. Defaults to `0`.
+- **param_copy** (*Optional*, boolean): Copy the weights of the model into RAM. Set to `false` to keep them in flash,
+  which saves RAM but makes inference slower. Defaults to `true`.
+- **debug** (*Optional*, boolean): Log the output of each inference, and profile the model when it loads. The messages
+  use the `DEBUG` [log level](/components/logger/). Defaults to `false`.
+- **on_result** (*Optional*, [Automation](/automations/)): Actions to run after a successful inference. The variables
+  `x` (float, the result) and `confidence` (float) are available. They run in the main loop.
+
+Add one list entry for each model.
+
+## Model Sources
+
+`model` accepts:
+
+- A path to a local file, relative to the configuration file.
+- A `github://`, `gitlab://` or `codeberg://` shorthand, such as
+  `github://owner/repository/models/digit_esp32s3.espdl@main`.
+- An HTTP or HTTPS URL of a `.espdl` file, or of a JSON manifest whose `model` key names the file.
+
+The model is read when the configuration is validated and is built into the firmware. Reading a model from a
+filesystem on the device is not supported.
+
+The model needs exactly one input and one output tensor. The output is `float`, `int8` or `int16`, with up to 1024
+values. Encrypted models are not supported.
+
+## Exporting a Model for Your Chip
+
+A model is exported for one kind of chip. A model exported for another kind loads without an error on the device, but
+returns wrong results. A `.espdl` file does not record its target, so record it when you export, by passing the same
+value as `target` and as `espdl_target` metadata to esp-ppq:
+
+```python
+espdl_quantize_onnx(..., target="esp32s3", metadata_props={"espdl_target": "esp32s3"})
+```
+
+| Chip | Accepted targets |
+| --- | --- |
+| ESP32-S3 | `esp32s3` |
+| ESP32-P4, ESP32-S31 | `esp32p4`, `esp32s31` |
+| ESP32, ESP32-S2, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6 | `c`, or the name of one of these chips, lowercase |
+
+Without the metadata, ESPHome takes the target from the end of the file name, such as `digit_esp32s3.espdl`. It also
+checks the layout of the weights in the file. Validation fails when the model does not match the chip.
+
+> [!WARNING]
+> An ESP32-S3 export with neither the metadata nor the file name cannot always be told apart from an ESP32-P4 export.
+> On the ESP32-P4 and ESP32-S31, weights with one exponent per tensor only produce a warning.
+
+## Running a Model
+
+`run_inference()` takes the bytes of the input tensor, in the data type and quantization of the model. It returns the
+result and the confidence, and also triggers `on_result`. It returns no value when the inference fails.
+
+For a model with an `int8` or `uint8` input of 8 × 8 pixels and 3 channels:
+
+```yaml
+button:
+  - platform: template
+    name: "Run Model"
+    on_press:
+      - lambda: |-
+          static uint8_t input[8 * 8 * 3] = {};
+          // Fill input with the data to classify
+          id(digit_model).run_inference(input, sizeof(input));
+```
+
+The model can also be freed to release its memory and loaded again:
+
+- `unload_model()` frees the model. It returns `false` when the model is busy.
+- `load_model()` loads it again. It returns `false` when the model did not load or is busy.
+- `is_model_loaded()` returns whether the model is loaded.
+
+While another task uses a model, `run_inference()`, `load_model()` and `unload_model()` do not make the main loop wait:
+they fail when called from it.
+
+## Output Processing
+
+The result is the index of the largest output value, divided by `scale_factor`. `output_processing` sets how the
+confidence is computed:
+
+- `argmax`: The largest output value. Use it when the model outputs scores or probabilities.
+- `softmax`: The probability of the winning class after a softmax. Use it when the model outputs logits.
+- `qat_quantized`: The largest output value, limited to the range `0` to `1`.
+- `auto_detect`: Chooses between the largest value and a softmax from the output values.
+
+## See Also
+
+- [ESP-DL documentation](https://docs.espressif.com/projects/esp-dl/en/latest/)
+- <APIRef text="espdl_runtime.h" path="espdl_runtime/espdl_runtime.h" />
