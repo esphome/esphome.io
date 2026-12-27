@@ -341,10 +341,13 @@ The `fujitsu_general` button platform has the following options:
     unit with a YAW1F remote ignores `yag`.
   - `yaa1fb8`: units with a YAA1FB8 remote. Each command is sent as the three messages this remote sends, with all
     five fan speeds. Supports [iFeel](#ifeel).
+  - `yap1f`: the YAP1F / YAP1FB remote family. ESPHome encodes the YAP1F IR frame natively for transmit only; commands
+    from the original remote are not decoded, swing control is not supported (only `off` is exposed), and no feature
+    switches are available.
 
 - **use_fahrenheit** (*Optional*, boolean): Show the setpoint in Fahrenheit on the air conditioner's own display,
   for every whole degree from 61 °F to 86 °F. This does not change the unit Home Assistant shows. Sent for every
-  model, but only tested with `yx1ff`. Defaults to `false`.
+  model except `yap1f` (not supported on `yap1f`), and only tested with `yx1ff`. Defaults to `false`.
 
 - **ifeel** (*Optional*, boolean): Send the temperature of `sensor` to the unit, so it regulates on that temperature
   instead of the one measured by its own sensor. Only for model `yaa1fb8`, and requires `sensor`. See
@@ -363,11 +366,19 @@ climate:
     model: yan
 ```
 
+```yaml
+# YAP1F example
+climate:
+  - platform: gree
+    name: "Workplace AC"
+    model: yap1f
+```
+
 Models `yx1ff`, `yac1fb9` and `yaa1fb8` also offer the `sleep` preset.
 
 The `yaa1fb8` model offers auto and five fan speeds (quiet, low, medium, middle and high), and vertical swing only.
 
-All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
+All GREE models except `yap1f` can receive commands from the original remote and update the climate state. The receiver validates the
 GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
 the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
 
@@ -416,7 +427,7 @@ The following additional features can be controlled with switches. Availability 
 | `yb1fa` | yes | yes | no | yes |
 | `yx1ff` | yes | no | no | no |
 
-The `generic`, `yag`, and `yaw1f` models have no feature switches; configuring one is a validation error.
+The `generic`, `yag`, `yaw1f`, and `yap1f` models have no feature switches; configuring one is a validation error.
 
 For models with supported GREE feature switches, received feature bits update the configured switches and are preserved
 when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`, and
