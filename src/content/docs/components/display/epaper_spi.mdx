@@ -60,6 +60,7 @@ Models listed under **Aliases** use identical driver settings, so either name ca
 | `GooDisplay-GDEY029Z95-2.9`   |                                           | Dalian Good Display | 2.9" 3-color e-paper (128x296, SSD1680)                                                                                                                                     | [Product page](https://www.good-display.com/product/527.html)                                                                     |
 | `GooDisplay-GDEY042T81-4.2`   |                                           | Dalian Good Display |                                                                                                                                                                             | [Product page](https://www.good-display.com/product/386.html)                                                                     |
 | `GooDisplay-GDEY0583T81-5.83` | `0583BN-T81-D2`                           | Dalian Good Display | 5.83" mono e-paper (648x480, UC8179). Seeed ships it with a 0583BN-T81-D2 sticker. Replaces the `waveshare_epaper` model `gdey0583t81`.                                     |                                                                                                                                   |
+| `LOLIN-EPD-2.13in-3c`         |                                           | Wemos/LOLIN         | 2.13" 3-color e-paper (122x250, SSD1680)                                                                                                                                    | [Product page](https://www.wemos.cc/en/latest/d1_mini_shield/epd_2_13_ssd1680.html)                                               |
 | `TTGO-T5-2.13in-B74`          | `GooDisplay-GDEY0213B74-2.13`             | LilyGO              | LilyGO TTGO T5 2.13" B74 board with the GDEY0213B74 panel. Pins are not predefined                                                                                          |                                                                                                                                   |
 | `Waveshare-1.54in-G`          |                                           | Waveshare           |                                                                                                                                                                             | [Product page](https://www.waveshare.com/1.54inch-e-paper-g.htm)                                                                  |
 | `Waveshare-1.54in-v2`         | `GooDisplay-GDEY0154D67-1.54`             | Waveshare           | 1.54" V2 mono e-paper (200x200, SSD1681)                                                                                                                                    | [Product page](https://www.waveshare.com/1.54inch-e-paper-module.htm)                                                             |
@@ -112,7 +113,7 @@ but can be overridden if needed.
 - **cs1_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The secondary CS pin for dual-CS displays (e.g. T133A01). Predefined for integrated boards that require it.
 - **dc_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The DC pin. Predefined for integrated boards.
 - **busy_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The BUSY pin, if used. Required for
-  `GooDisplay-GDEY029Z95-2.9`, `GooDisplay-GDEW029T5-2.9` and `Seeed-104990852`.
+  `GooDisplay-GDEY029Z95-2.9`, `GooDisplay-GDEW029T5-2.9`, `LOLIN-EPD-2.13in-3c` and `Seeed-104990852`.
 
   > [!NOTE]
   > Some displays use inverted busy pin polarity (LOW = busy, HIGH = idle). For these models, set `inverted: true`
@@ -120,7 +121,7 @@ but can be overridden if needed.
   > `Waveshare-2.13in-bv3`, `Waveshare-2.13in-G`, `Waveshare-2.13in-G-V1`, `Waveshare-7.5in-H`, `Waveshare-7.5in-V2`,
   > `GooDisplay-GDEW075T7-7.5`, `075BN-T7-D2`, `GooDisplay-GDEY0583T81-5.83`, `0583BN-T81-D2`, `inkplate6color`.
 
-- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The RESET pin, if used. Required for the SSD1681-based models (`SSD1681`, `Waveshare-1.54in-v2`, `GooDisplay-GDEY0154D67-1.54`), whose panels only wake from deep sleep on a hardware reset, and for `GooDisplay-GDEY029Z95-2.9`, `GooDisplay-GDEW029T5-2.9` and `Seeed-104990852`.
+- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The RESET pin, if used. Required for the SSD1681-based models (`SSD1681`, `Waveshare-1.54in-v2`, `GooDisplay-GDEY0154D67-1.54`), whose panels only wake from deep sleep on a hardware reset, and for `GooDisplay-GDEY029Z95-2.9`, `GooDisplay-GDEW029T5-2.9`, `LOLIN-EPD-2.13in-3c` and `Seeed-104990852`.
   Make sure you pull this pin high (by connecting it to 3.3V with a resistor) if not connected to a GPIO pin.
 - **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): An optional pin to enable the
   display, if required. A list of pins can be provided for displays that require multiple enable pins.
@@ -477,7 +478,7 @@ Panels with colored inks map each color to one of their inks. All models first c
 gray, meaning its largest and smallest RGB components differ by less than `50`. A gray is drawn black or white by its
 luma, as above (`Seeed-reTerminal-E1004` uses the plain average of the components instead).
 
-The 3-color (black, white and red) models, `inkplate2`, `WeAct-*-3c`, `Waveshare-2.13in-bv4`, `Waveshare-2.66in-b`,
+The 3-color (black, white and red) models, `inkplate2`, `LOLIN-EPD-2.13in-3c`, `WeAct-*-3c`, `Waveshare-2.13in-bv4`, `Waveshare-2.66in-b`,
 `Waveshare-7.5in-bV2-BWR` and `XSRUPB-7.5in-bwr`, draw any other color in whichever of black, white or red is nearest
 in RGB space. A color equally near red and white, such as yellow, draws white. Oranges and dark reds such as
 `(128, 0, 0)` therefore draw red, while a very dark red such as `(100, 0, 0)` draws black and a pale pink such as
