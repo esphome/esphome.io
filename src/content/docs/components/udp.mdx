@@ -48,11 +48,12 @@ udp:
   datagrams sent to the device's own address are no longer received. Outgoing `addresses` are unaffected.
 
 - **max_packet_size** (*Optional*, int): The largest received packet, in bytes, that is passed to `on_receive`. A
-  longer packet will be dropped, and a warning naming the sender logged, at most once a minute. Range `508` to `1472`,
-  defaults to `508`. Raise it to receive packets from other devices that send larger packets. A packet longer than
-  `1472` bytes does not fit one Ethernet or Wi-Fi frame and will be sent in fragments, which ESP32 devices using ESP-IDF
-  discard. The packets that ESPHome sends are never longer than `508` bytes. Setting it above `508` on any `udp:`
-  block reserves one buffer of that size, shared by all blocks.
+  longer packet will be dropped, and a warning naming the sender logged, at most once a minute. Range `508` to
+  `1472`, defaults to `508`. Raise it to receive packets from other devices that send larger packets. In a 1500-byte
+  Ethernet or Wi-Fi frame, a packet longer than `1472` bytes over IPv4, or `1452` bytes over IPv6, will be sent in
+  fragments, which ESP32 devices using ESP-IDF discard. The [Packet Transport Component](/components/packet_transport/)
+  never sends packets longer than `508` bytes. When any `udp:` block sets a value above `508`, one receive buffer of
+  the largest value set will be reserved and shared by all blocks.
 
 ## Reliability
 
