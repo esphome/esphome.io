@@ -586,6 +586,8 @@ on_...:
 >                     max_brightness: 90%
 >             - delay: 0.1s
 > ```
+>
+> To dim smoothly while a button is held, [`light.move`](#light-move-action) is simpler.
 
 ### `light.move` Action
 
@@ -603,11 +605,12 @@ on_...:
 **Configuration variables:**
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the light.
-- **direction** (**Required**, [templatable](/automations/templates), `UP` or `DOWN`): The direction of the move. In a
+- **direction** (**Required**, [templatable](/automations/templates/), `UP` or `DOWN`): The direction of the move. In a
   lambda, return `true` for `UP` and `false` for `DOWN`.
-- **duration** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates)): The time
-  the move takes to cross the **whole** range, from one limit to the other. A move over part of the range takes the
-  same share of this time. Defaults to `5s`. In a lambda, return the time in milliseconds.
+- **duration** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): The time
+  the move takes to cross the **whole** range from 0% to 100%, whatever the `brightness_limits`. A move over part of the
+  range takes the same share of this time: from 10% to 90% with `duration: 4s` takes 3.2 seconds. Defaults to `5s`. In a
+  lambda, return the time in milliseconds.
 - **brightness_limits** (*Optional*): Limits for the move.
   - **min_brightness** (*Optional*, percentage): The brightness to dim down to. Defaults to `1%`.
   - **max_brightness** (*Optional*, percentage): The brightness to brighten up to. Defaults to `100%`.
@@ -618,8 +621,8 @@ How a move behaves:
 - A move `UP` on a light that is off turns it on at `min_brightness`. `DOWN` on a light that is off does
   nothing.
 - With `min_brightness: 0%`, the light stays on while it dims and turns off when it reaches 0%.
-- As with a transition, the target is reported as the state at once. A [`light.stop`](#light-stop-action) reports the
-  value the light got to.
+- When the move starts, the light reports the limit it moves toward as its state, as it does for the end value of a
+  transition. A [`light.stop`](#light-stop-action) reports the value the light got to.
 - The color temperature stays where it is, also when the move takes over a running transition.
 - On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
 - On a [Home Assistant light](/components/light/homeassistant/), the brightness changes on the remote light only when
