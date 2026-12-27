@@ -4,7 +4,7 @@ import { readFile, stat, readdir } from "fs/promises";
 import { join, basename, dirname, extname } from "path";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
-import { needsAnchorTrailingSlash, withAnchorTrailingSlash } from "../src/lib/internal-links.mjs";
+import { needsTrailingSlash, withTrailingSlash } from "../src/lib/internal-links.mjs";
 
 import { collectPageAnchors } from "./heading-anchors.mjs";
 
@@ -349,15 +349,15 @@ async function checkInternalLinks(fname, content, anchorCache) {
       continue;
     }
 
-    // Keep the trailing slash before an anchor. Without it the site answers with a 301 to the
-    // slashed URL, so every reader following the link pays an extra round trip.
-    if (needsAnchorTrailingSlash(linkUrl)) {
+    // Keep the trailing slash at the end of the path, before any anchor. Without it the site answers
+    // with a 301 to the slashed URL, so every reader following the link pays an extra round trip.
+    if (needsTrailingSlash(linkUrl)) {
       addError(
         fname,
         lineno,
         col,
-        `Internal link '${linkUrl}' is missing the trailing slash before its anchor. ` +
-          `Use '${withAnchorTrailingSlash(linkUrl)}' instead.`,
+        `Internal link '${linkUrl}' is missing the trailing slash at the end of its path. ` +
+          `Use '${withTrailingSlash(linkUrl)}' instead.`,
       );
     }
 

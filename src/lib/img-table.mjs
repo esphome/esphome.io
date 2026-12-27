@@ -1,5 +1,5 @@
 import { badgeImagePath, badgeName } from "./badges.mjs";
-import { withAnchorTrailingSlash } from "./internal-links.mjs";
+import { withTrailingSlash } from "./internal-links.mjs";
 
 /**
  * Resolve an `ImgTable` image value to the URL used for its `<img>`.
@@ -34,7 +34,7 @@ export function resolveImagePath(image) {
  */
 export function resolveLinkPath(link) {
   if (link.includes("#")) {
-    return withAnchorTrailingSlash(link);
+    return withTrailingSlash(link);
   }
   return link.endsWith("/") ? link : `${link}/`;
 }
