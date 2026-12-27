@@ -7,8 +7,9 @@ import APIRef from '@components/APIRef.astro';
 
 The `espdl_runtime` component loads and runs [ESP-DL](https://github.com/espressif/esp-dl) models on
 [ESP32](/components/esp32/) microcontrollers. A model is a `.espdl` file, quantized and exported with
-[esp-ppq](https://github.com/espressif/esp-ppq). It requires ESP-IDF 5.4 or newer and supports the ESP32, ESP32-S2,
-ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-P4 and ESP32-S31.
+[esp-ppq](https://github.com/espressif/esp-ppq). It supports the ESP32, ESP32-S2, ESP32-S3, ESP32-C2, ESP32-C3,
+ESP32-C5, ESP32-C6, ESP32-P4 and ESP32-S31. It requires ESP-IDF 5.4 or newer, and ESP-IDF 6.1 or newer on the
+ESP32-S31.
 
 ```yaml
 # Example configuration entry
@@ -52,6 +53,22 @@ Add one list entry for each model.
 - A `github://`, `gitlab://` or `codeberg://` shorthand, such as
   `github://owner/repository/models/digit_esp32s3.espdl@main`.
 - An HTTP or HTTPS URL of a `.espdl` file, or of a JSON manifest whose `model` key names the file.
+- A mapping with a `type` key and the keys of that type:
+
+  - `type: local`: `path` (**Required**), the local file.
+  - `type: http`: `url` (**Required**), the URL of the model or the manifest.
+  - `type: git`: `url` (**Required**), the repository, and `file` (**Required**), the path of the model in it. `ref`,
+    `username`, `password` and `refresh` (how often to fetch the repository again, defaults to `1d`) are optional.
+
+```yaml
+espdl_runtime:
+  - id: digit_model
+    model:
+      type: git
+      url: https://github.com/owner/repository
+      file: models/digit_esp32s3.espdl
+      ref: main
+```
 
 The model is read when the configuration is validated and is built into the firmware. Reading a model from a
 filesystem on the device is not supported.
@@ -106,8 +123,8 @@ The model can also be freed to release its memory and loaded again:
 - `load_model()` loads it again. It returns `false` when the model did not load or is busy.
 - `is_model_loaded()` returns whether the model is loaded.
 
-While another task uses a model, `run_inference()`, `load_model()` and `unload_model()` do not make the main loop wait:
-they fail when called from it.
+While another task uses a model, `run_inference()` and `unload_model()` called from the main loop fail instead of
+waiting. So does `load_model()` when the model is not loaded. On a loaded model it returns `true` at once.
 
 ## Output Processing
 
