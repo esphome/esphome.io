@@ -137,8 +137,8 @@ motion:
             args: [axis]
 ```
 
-- **threshold** (*Optional*, float): How hard a tap must be, in g, in steps of 78.125 mg. At most `1.17g`. Defaults to
-  `0.7g`.
+- **threshold** (*Optional*, float): How hard a tap must be, in g, in steps of 78.125 mg. At most about `16g`, the
+  accelerometer's limit. Bosch recommends at most `1.17g`, and a higher value logs a warning. Defaults to `0.7g`.
 - **axes** (*Optional*, list of string): The one axis the chip watches for taps: `x`, `y` or `z`. Defaults to `z`.
 - **max_gesture_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The time window for the whole
   tap sequence. All taps of a double or triple tap must fall within it. A multiple of `5ms`; Bosch recommends `250ms`
@@ -155,7 +155,8 @@ The triggers receive `axis` (`uint8_t`, `0` to `2`, after `axis_map` and `transf
 (`bool`, always `false`, since the BMI270 does not report the side of a tap). A `tap` block needs a trigger or a tap
 binary sensor on the same BMI270. Tap binary sensors without a `tap` block use the defaults above.
 
-The `motion.set_tap_threshold` action changes the threshold while the device runs:
+The `motion.set_tap_threshold` action changes the threshold while the device runs. A value above about `16g` is
+limited to it:
 
 ```yaml
 button:
