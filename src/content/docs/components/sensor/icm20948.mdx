@@ -1,0 +1,47 @@
+---
+description: "Instructions for setting up ICM-20948 temperature and magnetic field sensors."
+title: "ICM-20948 Temperature and Magnetic Field Sensor"
+---
+
+The `icm20948` sensor platform reads the on-chip temperature sensor and the AK09916 magnetometer of a TDK InvenSense
+ICM-20948. This platform requires a [`motion`](/components/motion/) component to be configured with the `icm20948`
+platform, which reads the accelerometer and gyroscope and sets up the device. See that component for more
+information.
+
+The magnetometer is reached through the ICM-20948's I²C bypass, so it appears on the same
+[I²C Bus](/components/i2c/) at address `0x0C`. It is started only when a magnetic field sensor is configured, and is
+read at the `motion` component's update interval.
+
+```yaml
+# Example configuration entry
+motion:
+  - platform: icm20948
+
+sensor:
+  - platform: icm20948
+    type: temperature # Optional, temperature is the default type for this platform
+    name: "ICM-20948 Temperature"
+  - platform: icm20948
+    type: magnetic_field_x
+    name: "ICM-20948 Magnetic Field X"
+  - platform: icm20948
+    type: magnetic_field_y
+    name: "ICM-20948 Magnetic Field Y"
+  - platform: icm20948
+    type: magnetic_field_z
+    name: "ICM-20948 Magnetic Field Z"
+```
+
+## Configuration Variables
+
+- **icm20948_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `icm20948` motion
+  platform this sensor reads from. Needed only when more than one ICM-20948 is configured.
+- **type** (*Optional*, string): One of `temperature`, `magnetic_field_x`, `magnetic_field_y`, `magnetic_field_z`.
+  Defaults to `temperature`. The `magnetic_field_*` types report the field strength in microtesla (µT), in the axes
+  of the accelerometer.
+- All other options from [Sensor](/components/sensor/).
+
+## See Also
+
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- [ICM-20948 Accelerometer/Gyroscope platform](/components/motion/icm20948/)
