@@ -37,6 +37,7 @@ canbus:
 > [!NOTE]
 > The MCP2515 only provides two receive buffers which are read once per loop cycle.
 > This means, if more than two CAN frames arrive within a loop cycle (typically 16ms, possibly longer), frames are dropped.
+> Connecting the MCP2515 `INT` output to `interrupt_pin` wakes the loop as soon as a frame arrives, which shortens this gap.
 >
 > This limitation makes the MCP2515 unsuitable for moderate- to high-speed CAN buses, especially automotive ones.
 > Use the [esp32_can](/components/canbus/esp32_can/#esp32-can) component where possible.
@@ -45,6 +46,10 @@ canbus:
 
 - **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Is used to signal to a SPI device when it should
   listen for data on the SPI bus. Each SPI device has its own `CS` line. Sometimes also called `SS`.
+
+- **interrupt_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Internal GPIO input connected
+  to the MCP2515's active-low `INT` output. A received frame then wakes the main loop at once instead of waiting for
+  the next loop cycle. Recommended on a busy bus. If omitted, the MCP2515 is polled once per loop cycle.
 
 - **clock** (*Optional*, enum): The frequency of the clock crystal used on the MCP2515 device. One of `8MHZ`,
   `12MHZ`, `16MHZ` or `20MHZ`. Defaults to `8MHZ`.
