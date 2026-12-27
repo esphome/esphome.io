@@ -9,7 +9,7 @@ It supports two independent audio pipelines: media and announcement. Each pipeli
 
 Each pipeline maintains its own playlist with support for repeat (off, one, all) and shuffle modes. Volume and mute state are persisted to flash and restored on reboot.
 
-This platform only works on ESP32-based chips using the [ESP-IDF framework](/components/esp32#framework).
+This platform only works on ESP32-based chips using the [ESP-IDF framework](/components/esp32/#framework).
 
 > [!WARNING]
 > Audio and voice components consume a significant amount of resources (RAM, CPU) on the device.
@@ -61,7 +61,15 @@ media_player:
 - **on_mute** (*Optional*, [Automation](/automations)): An automation to perform when muted.
 - **on_unmute** (*Optional*, [Automation](/automations)): An automation to perform when unmuted.
 - **on_volume** (*Optional*, [Automation](/automations)): An automation to perform when the volume is changed.
-- All other options from [Media Player](/components/media_player#config-media_player)
+- **on_turn_off** (*Optional*, [Automation](/automations)): An automation to perform when media_player is turned off,
+  implements the `supports_turn_off_on` trait.
+- **on_turn_on** (*Optional*, [Automation](/automations)): An automation to perform when media_player is turned on,
+  implements the `supports_turn_off_on` trait.
+- All other options from [Media Player](/components/media_player/#config-media_player)
+
+Configuring `on_turn_on` or `on_turn_off` adds on/off support to this media player. It then starts as off, and any
+playback request turns it on. After playback ends it stays idle until it is turned off, for example by a Home Assistant
+automation after a period of inactivity. Turning it off stops all playback, including announcements.
 
 ### Announcement Volume
 
@@ -184,7 +192,7 @@ Configuration variables:
 
 ### Base Media Player Actions
 
-This platform supports all [media player actions](/components/media_player#media-player-actions) including `play`, `pause`, `stop`, `toggle`, `volume_set`, `volume_up`, `volume_down`, `mute`, `unmute`, `next`, `previous`, `repeat_off`, `repeat_one`, `repeat_all`, `shuffle`, `unshuffle`, and `clear_playlist`.
+This platform supports all [media player actions](/components/media_player/#media-player-actions) including `play`, `pause`, `stop`, `toggle`, `volume_set`, `volume_up`, `volume_down`, `mute`, `unmute`, `next`, `previous`, `repeat_off`, `repeat_one`, `repeat_all`, `shuffle`, `unshuffle`, and `clear_playlist`.
 
 When using the `media_player.play_media` action, the media URL is routed to the first source in the pipeline that can handle the URI prefix. For example, a URL starting with `audio-file://` is routed to an Audio File media source.
 

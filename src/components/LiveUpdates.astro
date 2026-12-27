@@ -1,0 +1,63 @@
+---
+// Adds the status pill and a box with the latest update to live posts on the
+// blog list. Preview.astro (starlight-blog) has no override hook, so this
+// patches the DOM client-side, like CrosspostBadges.astro. See
+// src/lib/live-updates.mjs.
+import { getCollection } from "astro:content";
+import { formatUpdateTime, getLiveUpdates } from "../lib/live-updates.mjs";
+
+// Drafts are left out in production, so an unpublished update never reaches
+// the page source.
+const livePosts = (
+  await getCollection(
+    "docs",
+    (entry) => entry.id.startsWith("blog/") && entry.data.live === true && !(import.meta.env.PROD && entry.data.draft),
+  )
+).map((entry) => {
+  // A live post with no updates yet still gets its pill, without the latest-update box.
+  const latest = getLiveUpdates(entry)[0];
+  return {
+    path: `/${entry.id}/`,
+    resolved: entry.data.status === "resolved",
+    latest: latest ? { when: formatUpdateTime(latest.time), title: latest.title ?? null, anchor: latest.anchor } : null,
+  };
+});
+---
+
+{livePosts.length > 0 && <script is:inline define:vars={{ livePosts }}>
+  const decorate = (link) => {
+    const post = livePosts.find((entry) => new URL(link.href).pathname === entry.path);
+    const header = link.parentElement;
+    if (!post || header.querySelector(".live-status")) return;
+
+    const status = document.createElement("p");
+    status.className = post.resolved ? "live-status live-status-resolved" : "live-status";
+    status.textContent = post.resolved ? "Resolved" : "Live updates";
+    header.prepend(status);
+    if (!post.latest) return;
+
+    const latest = document.createElement("a");
+    latest.className = "live-latest";
+    latest.href = `${post.path}#${post.latest.anchor}`;
+    const when = document.createElement("span");
+    when.className = "live-latest-when";
+    when.textContent = `${post.resolved ? "Final update" : "Latest update"} · ${post.latest.when}`;
+    latest.append(when);
+    if (post.latest.title) {
+      const title = document.createElement("span");
+      title.className = "live-latest-title";
+      title.textContent = post.latest.title;
+      latest.append(title);
+    }
+    header.append(latest);
+  };
+
+  const init = () => {
+    for (const link of document.querySelectorAll("article.sl-blog-preview > header > a.sl-blog-preview-link")) {
+      decorate(link);
+    }
+  };
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>}
