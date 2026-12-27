@@ -609,9 +609,9 @@ on_...:
 - **direction** (**Required**, [templatable](/automations/templates/), `UP` or `DOWN`): The direction of the move. In a
   lambda, return `true` for `UP` and `false` for `DOWN`.
 - **duration** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): The time
-  the move takes to cross the **whole** range from 0% to 100%, whatever the `brightness_limits`. A move over part of the
-  range takes the same share of this time: from 10% to 90% with `duration: 4s` takes 3.2 seconds. Defaults to `5s`. In a
-  lambda, return the time in milliseconds.
+  the move takes to cross the **whole** range: 0% to 100% whatever the `brightness_limits`, or the coldest to the
+  warmest color temperature. A move over part of the range takes the same share of this time: from 10% to 90% with
+  `duration: 4s` takes 3.2 seconds. Defaults to `5s`. In a lambda, return the time in milliseconds.
 - **brightness_limits** (*Optional*): Limits for a brightness move. Not allowed with `color_temperature`.
   - **min_brightness** (*Optional*, percentage): The brightness to dim down to. Defaults to `1%`.
   - **max_brightness** (*Optional*, percentage): The brightness to brighten up to. Defaults to `100%`.
@@ -629,13 +629,13 @@ How a move behaves:
 - With `min_brightness: 0%`, the light stays on while it dims and turns off when it reaches 0%.
 - When the move starts, the light reports the limit it moves toward as its state, as it does for the end value of a
   transition. A [`light.stop`](#light-stop-action) reports the value the light got to.
-- A color temperature move only runs while the light is on in a color mode with color temperature (such as white or
-  color temperature). Otherwise nothing happens.
+- A color temperature move only runs while the light is on in a color mode with color temperature:
+  `COLOR_TEMPERATURE`, `COLD_WARM_WHITE`, `RGB_COLOR_TEMPERATURE` or `RGB_COLD_WARM_WHITE`. Otherwise nothing happens.
 - The attribute that is not moving, brightness or color temperature, stays where it is, also when the move takes over
   a running transition.
 - On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
-- On a [Home Assistant light](/components/light/homeassistant/), the brightness changes on the remote light only when
-  the move stops or reaches its limit.
+- On a [Home Assistant light](/components/light/homeassistant/), the remote light changes only when the move stops or
+  reaches its limit.
 
 ### `light.stop` Action
 
