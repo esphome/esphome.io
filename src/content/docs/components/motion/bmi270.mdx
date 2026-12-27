@@ -70,11 +70,12 @@ sensor:
   `0x10`.
 
 - **interrupts** (*Optional*, dict): Routes advanced features to the BMI270's INT1 and INT2 pins, for example to wake
-  the ESP from deep sleep. Each key is a feature that has a [binary sensor](/components/binary_sensor/bmi270/) on this
-  BMI270, and its value is `pin1`, `pin2` or a list of both. A pin listed here must have `output_enabled: true`.
-  Features that are not listed still update their binary sensor: they are routed to a pin whose output is off, so they
-  do not need a wired pin. When both pins have `output_enabled: true`, every feature with a binary sensor must be
-  listed. See the [interrupt pins example](#interrupt-pins-example).
+  the ESP from deep sleep. Each key is a feature in use on this BMI270, through a
+  [binary sensor](/components/binary_sensor/bmi270/) or, for `tap`, a tap trigger, and its value is `pin1`, `pin2` or
+  a list of both. A pin listed here must have `output_enabled: true`. Features that are not listed still update their
+  binary sensors and triggers: they are routed to a pin whose output is off, so they do not need a wired pin. When both
+  pins have `output_enabled: true`, every feature in use must be listed. See the
+  [interrupt pins example](#interrupt-pins-example).
   Keys: `any_motion`, `no_motion`, `significant_motion`, `tap`. `tap` needs a tap trigger or a tap binary sensor on
   this BMI270, and covers single, double and triple taps.
 - **pin1** (*Optional*): Electrical settings of the INT1 pin. All options default to `false`.
@@ -139,7 +140,8 @@ motion:
 - **threshold** (*Optional*, float): How hard a tap must be, in g, in steps of 78.125 mg. At most about `16g`, the
   accelerometer's limit. Bosch recommends at most `1.17g`, and a higher value logs a warning. Defaults to `0.7g`.
 - **axes** (*Optional*, list of string): A list with one of `x`, `y` or `z`: the BMI270 watches a single axis for
-  taps, and a list with more than one is a configuration error. Defaults to `z`.
+  taps, and a list with more than one is a configuration error. This is the chip's own axis, before `axis_map` and
+  `transform_matrix`. Defaults to `z`.
 - **max_gesture_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The time window for the whole
   tap sequence. All taps of a double or triple tap must fall within it. A multiple of `5ms`; Bosch recommends `250ms`
   to `1000ms`. Defaults to `650ms`.
@@ -156,7 +158,7 @@ The triggers receive `axis` (`uint8_t`, `0` to `2`, after `axis_map` and `transf
 binary sensor on the same BMI270. Tap binary sensors without a `tap` block use the defaults above.
 
 The `motion.set_tap_threshold` action changes the threshold while the device runs. The motion component it targets
-needs a `tap` block. A value above about `16g` is limited to it.
+needs a `tap` block. A value above about `16g` is limited to it, and a negative value sets `0g`.
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The motion component.
 - **threshold** (**Required**, float): The new threshold, in g.
