@@ -45,6 +45,9 @@ st25r_spi:
   Defaults to `15`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to poll for a tag.
   Defaults to `1s`.
+- **on_iso_dep_tag** (*Optional*, [Automation](/automations/)): An automation to perform when a tag that supports
+  ISO-DEP (ISO 14443-4) is first read, while it can still be talked to. See
+  [`on_iso_dep_tag` Trigger](#on_iso_dep_tag-trigger).
 - **on_tag** (*Optional*, [Automation](/automations/)): An automation to perform when a tag is first read. See
   [`on_tag` Trigger](#on_tag-trigger).
 - **on_tag_removed** (*Optional*, [Automation](/automations/)): An automation to perform after a tag has not been
@@ -65,6 +68,40 @@ st25r_spi:
     then:
       - homeassistant.tag_scanned: !lambda 'return x;'
 ```
+
+## `on_iso_dep_tag` Trigger
+
+Smart cards, phones and some other tags support ISO-DEP (ISO 14443-4), which lets a reader exchange commands (APDUs)
+with an application on the tag. This automation is triggered once when such a tag is first read, before `on_tag`. The
+same `x` and `tag` are available.
+
+Inside it, and only there, call `send_apdu()` from a [lambda](/automations/templates/#config-lambda):
+
+```yaml
+st25r_spi:
+  id: nfc_reader
+  cs_pin: GPIOXX
+  on_iso_dep_tag:
+    then:
+      - lambda: |-
+          // SELECT the NDEF application
+          static constexpr uint8_t SELECT[] = {0x00, 0xA4, 0x04, 0x00, 0x07, 0xD2, 0x76,
+                                               0x00, 0x00, 0x85, 0x01, 0x01, 0x00};
+          uint8_t response[64];
+          size_t len = id(nfc_reader).send_apdu(SELECT, response);
+          if (len >= 2 && response[len - 2] == 0x90 && response[len - 1] == 0x00) {
+            ESP_LOGI("nfc", "%s has an NDEF application", x.c_str());
+          }
+```
+
+`send_apdu()` returns the length of the response, including its two status bytes, or `0` if the tag did not answer or
+the response does not fit the buffer. Long commands and responses are split into several frames automatically.
+
+> [!NOTE]
+> `send_apdu()` waits for the tag. Most answers take a few tens of milliseconds, but a tag that asks for more time is
+> given up to 5 seconds, and nothing else runs on the device while it waits.
+
+Phones usually present a new UID every time, so this automation can run again for a phone that has not moved.
 
 ## `on_tag_removed` Trigger
 
