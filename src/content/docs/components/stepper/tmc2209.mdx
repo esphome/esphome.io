@@ -346,19 +346,19 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **inverse_direction** (*Optional*, boolean, [templatable](/automations/templates)): Reverse the direction of the
+- **inverse_direction** (*Optional*, boolean, [templatable](/automations/templates/)): Reverse the direction of the
   motor.
 
-- **microsteps** (*Optional*, int, [templatable](/automations/templates)): The number of microsteps per full step.
+- **microsteps** (*Optional*, int, [templatable](/automations/templates/)): The number of microsteps per full step.
   One of `1`, `2`, `4`, `8`, `16`, `32`, `64`, `128` or `256`.
 
-- **interpolation** (*Optional*, boolean, [templatable](/automations/templates)): Interpolate each step to 256
+- **interpolation** (*Optional*, boolean, [templatable](/automations/templates/)): Interpolate each step to 256
   microsteps, for smoother and quieter movement at low microstep settings.
 
-- **enable_spreadcycle** (*Optional*, boolean, [templatable](/automations/templates)): `true` uses SpreadCycle
+- **enable_spreadcycle** (*Optional*, boolean, [templatable](/automations/templates/)): `true` uses SpreadCycle
   chopper mode, `false` uses StealthChop. StealthChop is quieter, SpreadCycle gives more torque at higher speeds.
 
-- **tpwm_threshold** (*Optional*, int, [templatable](/automations/templates)): The `TPWMTHRS` value, `0` to
+- **tpwm_threshold** (*Optional*, int, [templatable](/automations/templates/)): The `TPWMTHRS` value, `0` to
   `1048575`. When StealthChop is used, the driver switches to SpreadCycle above the speed set by this value. `0`
   disables the switch. See the datasheet for the conversion between this value and speed.
 
@@ -379,26 +379,26 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **run_current** (*Optional*, current, [templatable](/automations/templates)): The motor current while running,
+- **run_current** (*Optional*, current, [templatable](/automations/templates/)): The motor current while running,
   in A RMS. Cannot be used together with `irun`.
 
-- **irun** (*Optional*, int, [templatable](/automations/templates)): The run current as a raw driver value, `0` to
+- **irun** (*Optional*, int, [templatable](/automations/templates/)): The run current as a raw driver value, `0` to
   `31`. Cannot be used together with `run_current`.
 
-- **hold_current** (*Optional*, current, [templatable](/automations/templates)): The motor current at standstill,
+- **hold_current** (*Optional*, current, [templatable](/automations/templates/)): The motor current at standstill,
   in A RMS. Cannot be used together with `ihold`.
 
-- **ihold** (*Optional*, int, [templatable](/automations/templates)): The hold current as a raw driver value, `0`
+- **ihold** (*Optional*, int, [templatable](/automations/templates/)): The hold current as a raw driver value, `0`
   to `31`. Cannot be used together with `hold_current`.
 
-- **iholddelay** (*Optional*, int, [templatable](/automations/templates)): How gradually the current is lowered
+- **iholddelay** (*Optional*, int, [templatable](/automations/templates/)): How gradually the current is lowered
   from the run current to the hold current, `0` to `15`. `0` switches at once.
 
-- **tpowerdown** (*Optional*, int, [templatable](/automations/templates)): The delay after the motor stops before
+- **tpowerdown** (*Optional*, int, [templatable](/automations/templates/)): The delay after the motor stops before
   the current is lowered to the hold current, `0` to `255`. Each unit is $2^{18}$ clock cycles (about 22 ms at
   12 MHz). The driver default is `20`.
 
-- **standstill_mode** (*Optional*, enum, [templatable](/automations/templates)): What the driver does at standstill
+- **standstill_mode** (*Optional*, enum, [templatable](/automations/templates/)): What the driver does at standstill
   when the hold current is zero. Only works in StealthChop mode. One of:
 
   - `normal`: Normal operation.
@@ -423,10 +423,10 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **threshold** (*Optional*, int, [templatable](/automations/templates)): The `SGTHRS` value, `0` to `255`. A stall
+- **threshold** (*Optional*, int, [templatable](/automations/templates/)): The `SGTHRS` value, `0` to `255`. A stall
   is reported when the StallGuard result drops below twice this value, so a higher value detects a stall sooner.
 
-- **tcool_threshold** (*Optional*, int, [templatable](/automations/templates)): The `TCOOLTHRS` value, `0` to
+- **tcool_threshold** (*Optional*, int, [templatable](/automations/templates/)): The `TCOOLTHRS` value, `0` to
   `1048575`. StallGuard and CoolStep are active above the speed set by this value. A higher value means a lower
   speed. `0` disables both. See [Stall Detection](#stall-detection) for the conversion between this value and speed.
 
@@ -452,22 +452,22 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **semin** (*Optional*, int, [templatable](/automations/templates)): The lower StallGuard threshold for raising
+- **semin** (*Optional*, int, [templatable](/automations/templates/)): The lower StallGuard threshold for raising
   the current, `0` to `15`. The current is raised when the StallGuard result drops below `semin` × 32. `0` disables
   CoolStep, which is the power-up value.
 
-- **semax** (*Optional*, int, [templatable](/automations/templates)): The upper StallGuard threshold for lowering
+- **semax** (*Optional*, int, [templatable](/automations/templates/)): The upper StallGuard threshold for lowering
   the current, `0` to `15`. The current is lowered when the StallGuard result is at or above
   (`semin` + `semax` + 1) × 32.
 
-- **seup** (*Optional*, int, [templatable](/automations/templates)): The current increment step size, `0` to `3`,
+- **seup** (*Optional*, int, [templatable](/automations/templates/)): The current increment step size, `0` to `3`,
   for 1, 2, 4 or 8 current steps.
 
-- **sedn** (*Optional*, int, [templatable](/automations/templates)): How fast the current is lowered, `0` to `3`.
+- **sedn** (*Optional*, int, [templatable](/automations/templates/)): How fast the current is lowered, `0` to `3`.
   `0` lowers the current by one step for every 32 StallGuard measurements, `1` for every 8, `2` for every 2 and `3`
   for every measurement.
 
-- **seimin** (*Optional*, boolean, [templatable](/automations/templates)): The minimum current CoolStep lowers to.
+- **seimin** (*Optional*, boolean, [templatable](/automations/templates/)): The minimum current CoolStep lowers to.
   `false` for half of the run current, `true` for a quarter.
 
 ## `tmc2209.chopconf` Action
@@ -492,19 +492,19 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **toff** (*Optional*, int, [templatable](/automations/templates)): The chopper off time, `1` to `15`. The slow
+- **toff** (*Optional*, int, [templatable](/automations/templates/)): The chopper off time, `1` to `15`. The slow
   decay phase lasts 24 + 32 × `toff` clock cycles. `1` only works with `tbl` set to `2` or higher. This is checked
   when both are set to fixed values in the same action. Without an `enn_pin`, the driver is disabled by setting the
   off time to `0`. While the motor is disabled, the new value is stored and written on the next enable. The power-up
   value is `3`.
 
-- **tbl** (*Optional*, int, [templatable](/automations/templates)): The comparator blank time, `0` to `3`, for 16,
+- **tbl** (*Optional*, int, [templatable](/automations/templates/)): The comparator blank time, `0` to `3`, for 16,
   24, 32 or 40 clock cycles. The datasheet recommends `0` or `1` for most motors. The power-up value is `2`.
 
-- **hstrt** (*Optional*, int, [templatable](/automations/templates)): The hysteresis start value added to `hend`,
+- **hstrt** (*Optional*, int, [templatable](/automations/templates/)): The hysteresis start value added to `hend`,
   `0` to `7`, for 1 to 8. The power-up value is `5` (6).
 
-- **hend** (*Optional*, int, [templatable](/automations/templates)): The hysteresis end value, `0` to `15`, for -3
+- **hend** (*Optional*, int, [templatable](/automations/templates/)): The hysteresis end value, `0` to `15`, for -3
   to 12. The power-up value is `0` (-3). The sum of `hstrt` and `hend` (as the datasheet values) must not exceed 16.
   This is checked when both are set to fixed values in the same action.
 
@@ -527,29 +527,29 @@ Configuration variables:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the stepper.
 
-- **pwm_ofs** (*Optional*, int, [templatable](/automations/templates)): The PWM amplitude offset, `0` to `255`.
+- **pwm_ofs** (*Optional*, int, [templatable](/automations/templates/)): The PWM amplitude offset, `0` to `255`.
   With `pwm_autoscale`, this is the start value for the automatic tuning. The power-up value is `36`.
 
-- **pwm_grad** (*Optional*, int, [templatable](/automations/templates)): The velocity dependent PWM amplitude
+- **pwm_grad** (*Optional*, int, [templatable](/automations/templates/)): The velocity dependent PWM amplitude
   gradient, `0` to `255`. With `pwm_autograd`, this is the start value for the automatic tuning. The power-up value
   is `14`.
 
-- **pwm_freq** (*Optional*, int, [templatable](/automations/templates)): The PWM frequency, `0` to `3`, for 2/1024,
+- **pwm_freq** (*Optional*, int, [templatable](/automations/templates/)): The PWM frequency, `0` to `3`, for 2/1024,
   2/683, 2/512 or 2/410 of the clock frequency (about 23.4, 35.1, 46.9 or 58.5 kHz at 12 MHz). The power-up value
   is `1`.
 
-- **pwm_autoscale** (*Optional*, boolean, [templatable](/automations/templates)): Regulate the PWM amplitude to
+- **pwm_autoscale** (*Optional*, boolean, [templatable](/automations/templates/)): Regulate the PWM amplitude to
   the motor current automatically. When `false`, `pwm_ofs` and `pwm_grad` set the amplitude directly. The power-up
   value is `true`.
 
-- **pwm_autograd** (*Optional*, boolean, [templatable](/automations/templates)): Tune the PWM amplitude gradient
+- **pwm_autograd** (*Optional*, boolean, [templatable](/automations/templates/)): Tune the PWM amplitude gradient
   automatically. Requires `pwm_autoscale`. The power-up value is `true`.
 
-- **pwm_reg** (*Optional*, int, [templatable](/automations/templates)): The regulation loop gradient for
+- **pwm_reg** (*Optional*, int, [templatable](/automations/templates/)): The regulation loop gradient for
   `pwm_autoscale`, `1` to `15`. This is the maximum change of the PWM amplitude per half wave, from 0.5 for `1` to
   7.5 for `15`. A higher value adapts faster to load changes. The power-up value is `8`.
 
-- **pwm_lim** (*Optional*, int, [templatable](/automations/templates)): The limit for the PWM amplitude when
+- **pwm_lim** (*Optional*, int, [templatable](/automations/templates/)): The limit for the PWM amplitude when
   switching from SpreadCycle back to StealthChop, `0` to `15`, in units of 16. The power-up value is `12`.
 
 ## See Also

@@ -107,10 +107,10 @@ the other way round.
 
 ## Automations
 
-- **on_transmit** (*Optional*, [Automation](/automations)): An automation to perform before
+- **on_transmit** (*Optional*, [Automation](/automations/)): An automation to perform before
   data is sent. Useful if the radio / IR hardware needs to change state or power on.
 
-- **on_complete** (*Optional*, [Automation](/automations)): An automation to perform after
+- **on_complete** (*Optional*, [Automation](/automations/)): An automation to perform after
   data has been sent. Useful if the radio / IR hardware needs to change state or power off.
 
 ```yaml
@@ -146,8 +146,8 @@ on_...:
 - **repeat** (*Optional*): Defines the number of times the code is repeated when transmitted. By default, codes are
   sent only once.
 
-  - **times** (int, [templatable](/automations/templates)): The number of times to repeat the code.
-  - **wait_time** ([Time](/guides/configuration-types/#time), [templatable](/automations/templates)): The time to wait between repeats (in
+  - **times** (int, [templatable](/automations/templates/)): The number of times to repeat the code.
+  - **wait_time** ([Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): The time to wait between repeats (in
     µs as a result of a [lambda](/automations/templates/#config-lambda)).
 
 - **transmitter_id** (*Optional*, [ID](/guides/configuration-types/#id)): The remote transmitter to send the remote code with. Defaults to
@@ -177,30 +177,30 @@ on_...:
 
 #### Configuration variables
 
-- **source_address** (**Required**, int, [templatable](/automations/templates)): The source address to send the command from,
+- **source_address** (**Required**, int, [templatable](/automations/templates/)): The source address to send the command from,
   see received messages for more info. For indoor stations the last byte of the address
   represents the apartment number set by the dials on the back of the indoor station and is
   transmitted in hexadecimal format.
 
-- **destination_address** (**Required**, int, [templatable](/automations/templates)): The destination address to send the command to,
+- **destination_address** (**Required**, int, [templatable](/automations/templates/)): The destination address to send the command to,
   see received messages for more info.
 
-- **three_byte_address** (*Optional*, boolean, [templatable](/automations/templates)): The length of the source and destination address. `false`
+- **three_byte_address** (*Optional*, boolean, [templatable](/automations/templates/)): The length of the source and destination address. `false`
   means two bytes and `true` means three bytes. Please check the received messages to see which address length
   is used by your system. For example, `[XXXX > XXXX]` appears in the receiver log for two byte addresses and
   `[XXXXXX > XXXXXX]` for three byte addresses. Defaults to `false`.
 
-- **retransmission** (*Optional*, boolean, [templatable](/automations/templates)): Should only be `true` if this message has been transmitted
+- **retransmission** (*Optional*, boolean, [templatable](/automations/templates/)): Should only be `true` if this message has been transmitted
   before with the same `message_id`. Typically, messages are transmitted up to three times with a 1 second
   interval if no reply is received. Defaults to `false`.
 
-- **message_type** (**Required**, int, [templatable](/automations/templates)): The message type, see dumper output for more info.
+- **message_type** (**Required**, int, [templatable](/automations/templates/)): The message type, see dumper output for more info.
   The highest bit indicates a reply.
 
-- **message_id** (*Optional*, int, [templatable](/automations/templates)): The message ID, see dumper output for more info.
+- **message_id** (*Optional*, int, [templatable](/automations/templates/)): The message ID, see dumper output for more info.
   Defaults to a randomly generated ID if this message is not a reply or retransmission.
 
-- **data** (*Optional*, 0-7 bytes list, [templatable](/automations/templates)): The code to send.
+- **data** (*Optional*, 0-7 bytes list, [templatable](/automations/templates/)): The code to send.
   Usually you only need to copy this directly from the dumper output. Defaults to `[]`
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -225,9 +225,9 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send the command to, see dumper output for more details.
-- **data** (**Required**, list, [templatable](/automations/templates)): The command to send; a length of 2-35 bytes can be specified for one packet.
-- **carrier_frequency** (*Optional*, float, [templatable](/automations/templates)): Set a frequency to send the signal
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send the command to, see dumper output for more details.
+- **data** (**Required**, list, [templatable](/automations/templates/)): The command to send; a length of 2-35 bytes can be specified for one packet.
+- **carrier_frequency** (*Optional*, float, [templatable](/automations/templates/)): Set a frequency to send the signal
   with for infrared signals. Defaults to `38000Hz`.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -280,8 +280,8 @@ on_...:
 
 #### Configuration variables
 
-- **source** (**Required**, int, [templatable](/automations/templates)): The 8-bit source to send, e.g. 0x00=video,0x01=audio,..., see dumper output for more info.
-- **command** (**Required**, int, [templatable](/automations/templates)): The command to send, e.g. 0x01=num1, 0x0d=mute,..., see dumper output for more info.
+- **source** (**Required**, int, [templatable](/automations/templates/)): The 8-bit source to send, e.g. 0x00=video,0x01=audio,..., see dumper output for more info.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The command to send, e.g. 0x01=num1, 0x0d=mute,..., see dumper output for more info.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_brennenstuhl"></span>
@@ -298,7 +298,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, int, [templatable](/automations/templates)): The 24-bit code to send.
+- **code** (**Required**, int, [templatable](/automations/templates/)): The 24-bit code to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 > [!NOTE]
@@ -321,8 +321,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The 8-bit ID to send, see dumper output for more info.
-- **command** (*Optional*, int, [templatable](/automations/templates)): The command to send, see dumper output for more info. Defaults to `0x10`.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 8-bit ID to send, see dumper output for more info.
+- **command** (*Optional*, int, [templatable](/automations/templates/)): The command to send, see dumper output for more info. Defaults to `0x10`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_canalsat"></span>
@@ -345,11 +345,11 @@ on_...:
 
 #### Configuration variables
 
-- **device** (**Required**, int, [templatable](/automations/templates)): The device to send to, see dumper output for more details.
-- **address** (*Optional*, int, [templatable](/automations/templates)): The address (or sub-device) to send to, see dumper output for more details.
+- **device** (**Required**, int, [templatable](/automations/templates/)): The device to send to, see dumper output for more details.
+- **address** (*Optional*, int, [templatable](/automations/templates/)): The address (or sub-device) to send to, see dumper output for more details.
   Defaults to `0`.
 
-- **command** (**Required**, int, [templatable](/automations/templates)): The command to send.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The command to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_canalsatld"></span>
@@ -372,11 +372,11 @@ on_...:
 
 #### Configuration variables
 
-- **device** (**Required**, int, [templatable](/automations/templates)): The device to send to, see dumper output for more details.
-- **address** (*Optional*, int, [templatable](/automations/templates)): The address (or sub-device) to send to, see dumper output for more details.
+- **device** (**Required**, int, [templatable](/automations/templates/)): The device to send to, see dumper output for more details.
+- **address** (*Optional*, int, [templatable](/automations/templates/)): The address (or sub-device) to send to, see dumper output for more details.
   Defaults to `0`.
 
-- **command** (**Required**, int, [templatable](/automations/templates)): The command to send.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The command to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_coolix"></span>
@@ -394,10 +394,10 @@ on_...:
 
 #### Configuration variables
 
-- **first** (**Required**, uint32_t, [templatable](/automations/templates)): The first 24-bit Coolix code to send;
+- **first** (**Required**, uint32_t, [templatable](/automations/templates/)): The first 24-bit Coolix code to send;
   see dumper output for more info.
 
-- **second** (*Optional*, uint32_t, [templatable](/automations/templates)): The second 24-bit Coolix code to send;
+- **second** (*Optional*, uint32_t, [templatable](/automations/templates/)): The second 24-bit Coolix code to send;
   see dumper output for more info.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -419,8 +419,8 @@ on_...:
 
 #### Configuration Variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The device code, between 0 and 31 inclusive.
-- **command** (**Required**, int, [templatable](/automations/templates)): The function number, between 0 and 255
+- **address** (**Required**, int, [templatable](/automations/templates/)): The device code, between 0 and 31 inclusive.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The function number, between 0 and 255
   inclusive.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
@@ -444,8 +444,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (*Optional*, int, [templatable](/automations/templates)): The number of the receiver to target, between 1 and 16 inclusive. Defaults to `1`.
-- **command** (**Required**, int, [templatable](/automations/templates)): The command to send, between 0 and 63 inclusive.
+- **address** (*Optional*, int, [templatable](/automations/templates/)): The number of the receiver to target, between 1 and 16 inclusive. Defaults to `1`.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The command to send, between 0 and 63 inclusive.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 You can find a list of commands in the
@@ -468,10 +468,10 @@ on_...:
 
 #### Configuration variables
 
-- **id** (**Required**, int, [templatable](/automations/templates)): The 24-bit ID to send. Each remote has a unique one.
-- **channel** (**Required**, int, [templatable](/automations/templates)): The 8-bit channel to send, between 0 and 255 inclusive.
-- **button** (**Required**, int, [templatable](/automations/templates)): The 4-bit button to send, between 0 and 15 inclusive.
-- **check** (**Required**, int, [templatable](/automations/templates)): The 4-bit check to send. Includes an indication that a button is being held down.
+- **id** (**Required**, int, [templatable](/automations/templates/)): The 24-bit ID to send. Each remote has a unique one.
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The 8-bit channel to send, between 0 and 255 inclusive.
+- **button** (**Required**, int, [templatable](/automations/templates/)): The 4-bit button to send, between 0 and 15 inclusive.
+- **check** (**Required**, int, [templatable](/automations/templates/)): The 4-bit check to send. Includes an indication that a button is being held down.
   See dumper output for more info.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -493,7 +493,7 @@ on_...:
 
 Set `address` and either `data` or both `channel` and `command`.
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The 16-bit address to send, see dumper
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 16-bit address to send, see dumper
   output for more info. It is the 12-bit thermostat ID followed by a 4-bit pairing field. The pairing field is
   normally 0; setting bit 0 lets a receiver in pairing mode learn the ID.
 - **data** (*Optional*, int, [templatable](/automations/templates/)): The 4-bit data value to send. Range is `0` to
@@ -526,9 +526,9 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, int, [templatable](/automations/templates)): The 16-bit code to trigger on, e.g. 0x1200=power, 0x1215=fan++,
+- **code** (**Required**, int, [templatable](/automations/templates/)): The 16-bit code to trigger on, e.g. 0x1200=power, 0x1215=fan++,
   0x122a=swing..., see dumper output for more info.
-- **index** (*Optional*, int, [templatable](/automations/templates)): The 8-bit rolling index. Defaults to `0xFF`.
+- **index** (*Optional*, int, [templatable](/automations/templates/)): The 8-bit rolling index. Defaults to `0xFF`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 > [!NOTE]
@@ -550,7 +550,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, int, [templatable](/automations/templates)): The command to send. Known commands are:
+- **code** (**Required**, int, [templatable](/automations/templates/)): The command to send. Known commands are:
   - MENU = 0xaa55,
   - RETURN = 0x22dd,
   - UP = 0x0af5,
@@ -581,7 +581,7 @@ on_...:
 
 #### Configuration variables
 
-- **command** (**Required**, enum, [templatable](/automations/templates)): The Hob2Hood command to send,
+- **command** (**Required**, enum, [templatable](/automations/templates/)): The Hob2Hood command to send,
   see dumper output for more info.
   - `light_off`
   - `light_on`
@@ -606,7 +606,7 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The JVC code to send, see dumper output for more info.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The JVC code to send, see dumper output for more info.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_keeloq"></span>
@@ -644,14 +644,14 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The 28-bit address to send, see dumper output for more info.
-- **command** (*Optional*, int, [templatable](/automations/templates)): The 4-bit command/button code to send, see dumper output for more info. Defaults to `0x10`.
-- **code** (**Required**, int, [templatable](/automations/templates)): The 32-bit encrypted field to send.
-- **level** (*Optional*, boolean, [templatable](/automations/templates)): Low battery level status bit. Defaults to false.
-- **suffix** (*Optional*, int, [templatable](/automations/templates)): Extra bits sent after the 66-bit HCS301
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 28-bit address to send, see dumper output for more info.
+- **command** (*Optional*, int, [templatable](/automations/templates/)): The 4-bit command/button code to send, see dumper output for more info. Defaults to `0x10`.
+- **code** (**Required**, int, [templatable](/automations/templates/)): The 32-bit encrypted field to send.
+- **level** (*Optional*, boolean, [templatable](/automations/templates/)): Low battery level status bit. Defaults to false.
+- **suffix** (*Optional*, int, [templatable](/automations/templates/)): Extra bits sent after the 66-bit HCS301
   word, lowest bit first, in the same PWM coding. A fixed value that does not fit in **suffix_bits** fails
   validation; a lambda value is cut to the lowest **suffix_bits** bits at run time. Defaults to `0`.
-- **suffix_bits** (*Optional*, int, [templatable](/automations/templates)): How many suffix bits to send, from `0`
+- **suffix_bits** (*Optional*, int, [templatable](/automations/templates/)): How many suffix bits to send, from `0`
   to `16`; a lambda value above `16` is capped at `16`. Defaults to `0`, which sends only the 66-bit word.
 - **group** (*Optional*, int, [templatable](/automations/templates/)): The 8 group bits (channels 9 to 16) of a
   72-bit Jarolift TDEF frame, sent after the 64-bit word in place of the low battery and repeat bits. Channels 1
@@ -677,7 +677,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list, [templatable](/automations/templates)): The 8 or 13 byte Haier code to send.
+- **code** (**Required**, list, [templatable](/automations/templates/)): The 8 or 13 byte Haier code to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 ### `remote_transmitter.transmit_ira211` Action
@@ -722,8 +722,8 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The LG code to send, see dumper output for more info.
-- **nbits** (*Optional*, int, [templatable](/automations/templates)): The number of bits to send. Defaults to `28`.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The LG code to send, see dumper output for more info.
+- **nbits** (*Optional*, int, [templatable](/automations/templates/)): The number of bits to send. Defaults to `28`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_magiquest"></span>
@@ -775,7 +775,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list, [templatable](/automations/templates)): The 40-bit Midea code to send as a list of
+- **code** (**Required**, list, [templatable](/automations/templates/)): The 40-bit Midea code to send as a list of
   hex or integers.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -802,8 +802,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The 16-bit address to send, see dumper output for more details.
-- **command** (**Required**, int, [templatable](/automations/templates)): The 16-bit NEC command to send.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 16-bit address to send, see dumper output for more details.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The 16-bit NEC command to send.
 - **command_repeats** (*Optional*, int, [templatable](/automations/templates/)): How many times the command is
   signalled in one transmission, from `1` to `10`. The full frame goes out once; each further count adds an NEC
   repeat frame (the 9 ms header mark, a 2.25 ms space and one stop mark, every 108 ms), which is what a held button
@@ -828,13 +828,13 @@ on_...:
 
 #### Configuration variables
 
-- **device** (**Required**, int, [templatable](/automations/templates)): The Nexa device code to send, see dumper output for more info.
-- **state** (**Required**, int, [templatable](/automations/templates)): The Nexa state code to send (0-OFF, 1-ON, 2-DIMMER LEVEL), see dumper output for more
+- **device** (**Required**, int, [templatable](/automations/templates/)): The Nexa device code to send, see dumper output for more info.
+- **state** (**Required**, int, [templatable](/automations/templates/)): The Nexa state code to send (0-OFF, 1-ON, 2-DIMMER LEVEL), see dumper output for more
   info.
 
-- **group** (**Required**, int, [templatable](/automations/templates)): The Nexa group code to send, see dumper output for more info.
-- **channel** (**Required**, int, [templatable](/automations/templates)): The Nexa channel code to send, see dumper output for more info.
-- **level** (**Required**, int, [templatable](/automations/templates)): The Nexa level code to send, see dumper output for more info.
+- **group** (**Required**, int, [templatable](/automations/templates/)): The Nexa group code to send, see dumper output for more info.
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The Nexa channel code to send, see dumper output for more info.
+- **level** (**Required**, int, [templatable](/automations/templates/)): The Nexa level code to send, see dumper output for more info.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_nexus"></span>
@@ -855,16 +855,16 @@ on_...:
 
 #### Configuration variables
 
-- **channel** (**Required**, int, [templatable](/automations/templates)): The channel to send, 1 to 4.
-- **address** (**Required**, int, [templatable](/automations/templates)): The 8-bit address (sensor ID) to send, 0 to
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The channel to send, 1 to 4.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 8-bit address (sensor ID) to send, 0 to
   255. Each sensor has its own.
-- **temperature** (**Required**, float, [templatable](/automations/templates)): The temperature to send in °C, with a
+- **temperature** (**Required**, float, [templatable](/automations/templates/)): The temperature to send in °C, with a
   resolution of 0.1 °C, between -204.8 and 204.7.
-- **humidity** (**Required**, int, [templatable](/automations/templates)): The humidity to send in %. The field is
+- **humidity** (**Required**, int, [templatable](/automations/templates/)): The humidity to send in %. The field is
   8 bits wide, so values up to 255 are accepted.
-- **battery_level** (*Optional*, boolean, [templatable](/automations/templates)): The battery flag to send, `true` for
+- **battery_level** (*Optional*, boolean, [templatable](/automations/templates/)): The battery flag to send, `true` for
   a normal battery and `false` for a low one. Defaults to `true`.
-- **force_update** (*Optional*, boolean, [templatable](/automations/templates)): The forced transmission flag, `true`
+- **force_update** (*Optional*, boolean, [templatable](/automations/templates/)): The forced transmission flag, `true`
   when the sensor sends because its button was pressed. Defaults to `false`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action). Real sensors send each
   frame about ten times, so set `repeat` with a similar count for receivers that expect it.
@@ -883,7 +883,7 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The Onkyo RI code to send. Codes are 12 bits
+- **data** (**Required**, int, [templatable](/automations/templates/)): The Onkyo RI code to send. Codes are 12 bits
   wide, so the range is `0x000` to `0xFFF`. A lambda that returns a wider value is not transmitted and an error
   is logged. Codes differ between models, see the links below.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -951,7 +951,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list, [templatable](/automations/templates)): The 13- or 14-byte PD Pioneer code to send as a
+- **code** (**Required**, list, [templatable](/automations/templates/)): The 13- or 14-byte PD Pioneer code to send as a
   list of hex or integers. The fourth byte must be `0x01` (settings frame) or `0x02` (fan frame); the checksum byte is
   filled in for you, so 13 bytes are enough. See dumper output for more info.
 
@@ -974,8 +974,8 @@ on_...:
 
 #### Configuration variables
 
-- **rc_code_1** (**Required**, int, [templatable](/automations/templates)): The remote control code to send, see dumper output for more details.
-- **rc_code_2** (*Optional*, int, [templatable](/automations/templates)): The secondary remote control code to send; some codes are sent in
+- **rc_code_1** (**Required**, int, [templatable](/automations/templates/)): The remote control code to send, see dumper output for more details.
+- **rc_code_2** (*Optional*, int, [templatable](/automations/templates/)): The secondary remote control code to send; some codes are sent in
   two parts.
 
 - Note that `repeat` is still optional, however **Pioneer devices may require that a given code is
@@ -1002,7 +1002,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list of 13 or 14 bytes, [templatable](/automations/templates)): The frame to send. The
+- **code** (**Required**, list of 13 or 14 bytes, [templatable](/automations/templates/)): The frame to send. The
   checksum is computed from the first 13 bytes and stored in the 14th.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
@@ -1020,7 +1020,7 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, string, [templatable](/automations/templates)): The raw code to send specified as a string. Many remote control Pronto codes can be
+- **data** (**Required**, string, [templatable](/automations/templates/)): The raw code to send specified as a string. Many remote control Pronto codes can be
   found on [http://remotecentral.com](http://remotecentral.com)
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1045,11 +1045,11 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list, [templatable](/automations/templates)): The raw code to send as a list of integers.
+- **code** (**Required**, list, [templatable](/automations/templates/)): The raw code to send as a list of integers.
   Positive numbers represent a digital high signal and negative numbers a digital low signal.
   The number itself encodes how long the signal should last (in microseconds).
 
-- **carrier_frequency** (*Optional*, float, [templatable](/automations/templates)): Optionally set a frequency to send the signal
+- **carrier_frequency** (*Optional*, float, [templatable](/automations/templates/)): Optionally set a frequency to send the signal
   with for infrared signals. Defaults to `0Hz`.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1069,8 +1069,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send, see dumper output for more details.
-- **command** (**Required**, int, [templatable](/automations/templates)): The RC5 command to send.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send, see dumper output for more details.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The RC5 command to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 ### `remote_transmitter.transmit_rc5x` Action
@@ -1088,10 +1088,10 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send, see dumper output for more
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send, see dumper output for more
   details. Range is 0 to 0x1F.
-- **command** (**Required**, int, [templatable](/automations/templates)): The RC5X command to send. Range is 0 to 0x7F.
-- **extension** (**Required**, int, [templatable](/automations/templates)): The RC5X extension field to send. Range is 0
+- **command** (**Required**, int, [templatable](/automations/templates/)): The RC5X command to send. Range is 0 to 0x7F.
+- **extension** (**Required**, int, [templatable](/automations/templates/)): The RC5X extension field to send. Range is 0
   to 0x3F.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
@@ -1110,8 +1110,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send, see dumper output for more details.
-- **command** (**Required**, int, [templatable](/automations/templates)): The RC6 command to send.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send, see dumper output for more details.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The RC6 command to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_rc_switch_raw"></span>
@@ -1130,8 +1130,8 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, string, [templatable](/automations/templates)): The raw code to send, copy this from the dump output.
-- **protocol** (*Optional*, [templatable](/automations/templates)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
+- **code** (**Required**, string, [templatable](/automations/templates/)): The raw code to send, copy this from the dump output.
+- **protocol** (*Optional*, [templatable](/automations/templates/)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
   for more information.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1154,10 +1154,10 @@ on_...:
 
 #### Configuration variables
 
-- **group** (**Required**, string, [templatable](/automations/templates)): The group to send the command to.
-- **device** (**Required**, string, [templatable](/automations/templates)): The device in the group to send the command to.
-- **state** (**Required**, boolean, [templatable](/automations/templates)): The on/off state to send.
-- **protocol** (*Optional*, [templatable](/automations/templates)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
+- **group** (**Required**, string, [templatable](/automations/templates/)): The group to send the command to.
+- **device** (**Required**, string, [templatable](/automations/templates/)): The device in the group to send the command to.
+- **state** (**Required**, boolean, [templatable](/automations/templates/)): The on/off state to send.
+- **protocol** (*Optional*, [templatable](/automations/templates/)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
   for more information.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1180,10 +1180,10 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send the command to.
-- **channel** (**Required**, int, [templatable](/automations/templates)): The channel to send the command to.
-- **state** (**Required**, boolean, [templatable](/automations/templates)): The on/off state to send.
-- **protocol** (*Optional*, [templatable](/automations/templates)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send the command to.
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The channel to send the command to.
+- **state** (**Required**, boolean, [templatable](/automations/templates/)): The on/off state to send.
+- **protocol** (*Optional*, [templatable](/automations/templates/)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
   for more information.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1207,11 +1207,11 @@ on_...:
 
 #### Configuration variables
 
-- **family** (**Required**, string, [templatable](/automations/templates)): The family to send the command to. Range is `a` to `p`.
-- **group** (**Required**, int, [templatable](/automations/templates)): The group to send the command to. Range is 1 to 4.
-- **device** (**Required**, int, [templatable](/automations/templates)): The device to send the command to. Range is 1 to 4.
-- **state** (**Required**, boolean, [templatable](/automations/templates)): The on/off state to send.
-- **protocol** (*Optional*, [templatable](/automations/templates)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
+- **family** (**Required**, string, [templatable](/automations/templates/)): The family to send the command to. Range is `a` to `p`.
+- **group** (**Required**, int, [templatable](/automations/templates/)): The group to send the command to. Range is 1 to 4.
+- **device** (**Required**, int, [templatable](/automations/templates/)): The device to send the command to. Range is 1 to 4.
+- **state** (**Required**, boolean, [templatable](/automations/templates/)): The on/off state to send.
+- **protocol** (*Optional*, [templatable](/automations/templates/)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
   for more information.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1234,10 +1234,10 @@ on_...:
 
 #### Configuration variables
 
-- **group** (**Required**, string, [templatable](/automations/templates)): The group to send the command to. Range is `a` to `d`.
-- **device** (**Required**, int, [templatable](/automations/templates)): The device to send the command to. Range is 1 to 3.
-- **state** (**Required**, boolean, [templatable](/automations/templates)): The on/off state to send.
-- **protocol** (*Optional*, [templatable](/automations/templates)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
+- **group** (**Required**, string, [templatable](/automations/templates/)): The group to send the command to. Range is `a` to `d`.
+- **device** (**Required**, int, [templatable](/automations/templates/)): The device to send the command to. Range is 1 to 3.
+- **state** (**Required**, boolean, [templatable](/automations/templates/)): The on/off state to send.
+- **protocol** (*Optional*, [templatable](/automations/templates/)): The RC Switch protocol to use, see [RC Switch Protocol](#rc-switch-protocol)
   for more information.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1259,7 +1259,7 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The Roomba code to send, see dumper output for more info.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The Roomba code to send, see dumper output for more info.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 **Important:**
@@ -1289,8 +1289,8 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The data to send, see dumper output for more details.
-- **nbits** (*Optional*, int, [templatable](/automations/templates)): The number of bits to send. Defaults to `32`.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The data to send, see dumper output for more details.
+- **nbits** (*Optional*, int, [templatable](/automations/templates/)): The number of bits to send. Defaults to `32`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_samsung36"></span>
@@ -1309,8 +1309,8 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The address to send, see dumper output for more details.
-- **command** (**Required**, int, [templatable](/automations/templates)): The Samsung36 command to send, see dumper output for more details.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The address to send, see dumper output for more details.
+- **command** (**Required**, int, [templatable](/automations/templates/)): The Samsung36 command to send, see dumper output for more details.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_symphony"></span>
@@ -1332,9 +1332,9 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The Symphony code to send, see dumper output for more info.
-- **nbits** (**Required**, int, [templatable](/automations/templates)): The number of bits to send. Typical values: `8`, `12`, or `16`.
-- **command_repeats** (*Optional*, int, [templatable](/automations/templates)): Number of times to send the same frame in one transmission.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The Symphony code to send, see dumper output for more info.
+- **nbits** (**Required**, int, [templatable](/automations/templates/)): The number of bits to send. Typical values: `8`, `12`, or `16`.
+- **command_repeats** (*Optional*, int, [templatable](/automations/templates/)): Number of times to send the same frame in one transmission.
   Defaults to `2` to match typical handsets.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1354,8 +1354,8 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, int, [templatable](/automations/templates)): The Sony code to send, see dumper output for more info.
-- **nbits** (*Optional*, int, [templatable](/automations/templates)): The number of bits to send. Defaults to `12`.
+- **data** (**Required**, int, [templatable](/automations/templates/)): The Sony code to send, see dumper output for more info.
+- **nbits** (*Optional*, int, [templatable](/automations/templates/)): The number of bits to send. Defaults to `12`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_somfy_rts"></span>
@@ -1383,15 +1383,15 @@ on_...:
 
 #### Configuration variables
 
-- **address** (**Required**, int, [templatable](/automations/templates)): The 24-bit address ESPHome uses as a remote.
+- **address** (**Required**, int, [templatable](/automations/templates/)): The 24-bit address ESPHome uses as a remote.
   Pick any value and keep it.
-- **control** (**Required**, int, [templatable](/automations/templates)): The 4-bit command: `0x1` My (stop),
+- **control** (**Required**, int, [templatable](/automations/templates/)): The 4-bit command: `0x1` My (stop),
   `0x2` Up, `0x4` Down, `0x8` Prog. Combinations such as `0x3` (My and Up) are sent as given.
-- **key** (**Required**, int, [templatable](/automations/templates)): The 8-bit encryption key byte; `0xA0` works
+- **key** (**Required**, int, [templatable](/automations/templates/)): The 8-bit encryption key byte; `0xA0` works
   for most receivers.
-- **rolling_code** (**Required**, int, [templatable](/automations/templates)): The 16-bit rolling code. Each
+- **rolling_code** (**Required**, int, [templatable](/automations/templates/)): The 16-bit rolling code. Each
   command must use a higher code than the one before, or the receiver ignores it.
-- **control_in_key** (*Optional*, boolean, [templatable](/automations/templates)): Some remotes put the command in
+- **control_in_key** (*Optional*, boolean, [templatable](/automations/templates/)): Some remotes put the command in
   the low nibble of the key byte instead of the control nibble. Set this if the device does not react; the low
   nibble of `key` must then be `0`. Defaults to `false`.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1414,8 +1414,8 @@ on_...:
 
 #### Configuration variables
 
-- **rc_code_1** (**Required**, int, [templatable](/automations/templates)): The remote control code to send, see dumper output for more details.
-- **rc_code_2** (*Optional*, int, [templatable](/automations/templates)): The secondary remote control code to send; some codes are sent in
+- **rc_code_1** (**Required**, int, [templatable](/automations/templates/)): The remote control code to send, see dumper output for more details.
+- **rc_code_2** (*Optional*, int, [templatable](/automations/templates/)): The secondary remote control code to send; some codes are sent in
   two parts.
 
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
@@ -1435,7 +1435,7 @@ on_...:
 
 #### Configuration variables
 
-- **code** (**Required**, list, [templatable](/automations/templates)): The 14 byte Mirage code to send.
+- **code** (**Required**, list, [templatable](/automations/templates/)): The 14 byte Mirage code to send.
 - All other options from [Remote Transmitter Actions](#remote_transmitter-transmit_action).
 
 <span id="remote_transmitter-transmit_toto"></span>
@@ -1477,7 +1477,7 @@ on_...:
 - **transmitter_id** (*Optional*, [ID](/guides/configuration-types/#id)): The remote transmitter to set the pin value on. Defaults to
   the first one defined in the configuration.
 
-- **value** (**Required**, bool, [templatable](/automations/templates)): The output value of the pin.
+- **value** (**Required**, bool, [templatable](/automations/templates/)): The output value of the pin.
 
 ### RC Switch Protocol
 

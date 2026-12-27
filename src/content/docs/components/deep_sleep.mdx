@@ -57,7 +57,7 @@ deep_sleep:
 - **wakeup_pin_mode** (*Optional*): Only on ESP32/BK72xx. Specify how to handle waking up from a `wakeup_pin` if
   the wakeup pin is already in the state with which it would wake up when attempting to enter deep sleep.
   See [Wakeup Pin Mode](#deep_sleep-esp32_wakeup_pin_mode). Defaults to `IGNORE`
-- **on_wake** (*Optional*, [Automation](/automations)): An automation to run when the device boots after waking
+- **on_wake** (*Optional*, [Automation](/automations/)): An automation to run when the device boots after waking
   from deep sleep. Only on ESP32, ESP8266 and BK72xx. See [`on_wake` Trigger](#on_wake-trigger).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
@@ -69,7 +69,7 @@ Advanced features:
   - **pins** (**Required**, list): The pins to wake up on. Each entry is either a
     [Pin Schema](/guides/configuration-types/#pin-schema) directly, or a mapping of:
     - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin to wake up on.
-    - **on_wake** (*Optional*, [Automation](/automations)): An automation to run when this specific pin
+    - **on_wake** (*Optional*, [Automation](/automations/)): An automation to run when this specific pin
       woke the device from deep sleep. See [`on_wake` Trigger](#on_wake-trigger).
   - **mode** (**Required**): The mode to use for the wakeup source. Must be one of:
     - `ANY_LOW`: wake up when any selected pin is LOW (ESP32‑C5/C6/C61/H2/P4/S2/S3 only)
@@ -169,7 +169,7 @@ deep_sleep:
           - script.execute: cycle_view
 ```
 
-`on_wake` automations run after restored [global variables](/components/globals) have been loaded and
+`on_wake` automations run after restored [global variables](/components/globals/) have been loaded and
 before `on_boot` automations with a priority below 700 (which includes the default priority of 600).
 This means an `on_wake` automation can update a global variable that an `on_boot` automation then uses.
 
@@ -240,7 +240,7 @@ on_...:
 
 Configuration options:
 
-- **sleep_duration** (*Optional*, [templatable](/automations/templates), [Time](/guides/configuration-types/#time)): The time duration to stay in deep sleep mode. If a template is used, it should return a value in milliseconds.
+- **sleep_duration** (*Optional*, [templatable](/automations/templates/), [Time](/guides/configuration-types/#time)): The time duration to stay in deep sleep mode. If a template is used, it should return a value in milliseconds.
 - **until** (*Optional*, string): The time of day to wake up. Only on ESP32.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the time component to use for the `until` option. Only on ESP32.
 
@@ -301,7 +301,7 @@ on_...:
 On platforms with bootloader OTA rollback support enabled — the default on ESP32 with the `esp-idf` framework and on
 nRF52, see `enable_ota_rollback` for [ESP32](/components/esp32/#advanced-configuration) and
 [nRF52](/components/nrf52/#advanced-configuration) — firmware installed by an OTA update must be confirmed as working,
-otherwise the bootloader reverts to the previous version on the next reset. The [safe_mode](/components/safe_mode)
+otherwise the bootloader reverts to the previous version on the next reset. The [safe_mode](/components/safe_mode/)
 component confirms the new firmware once it considers the boot successful.
 
 Since ESPHome 2026.8.0, entering deep sleep counts as a successful boot: the firmware is confirmed automatically just
@@ -309,7 +309,7 @@ before the device goes to sleep. No configuration is needed, and a device that c
 confirmed still rolls back, as intended.
 
 If you want stricter rollback semantics, set `boot_is_good_on_shutdown: false` in the
-[safe_mode](/components/safe_mode) configuration. Then only `boot_is_good_after` elapsing or the
+[safe_mode](/components/safe_mode/) configuration. Then only `boot_is_good_after` elapsing or the
 `safe_mode.mark_successful` action confirms the firmware — an update that goes back to sleep before proving itself
 healthy is rolled back on the next wake. For example, new firmware with a bug that enters deep sleep before Wi-Fi or
 OTA ever comes up would be confirmed by that first sleep with the default behavior; with the option disabled and
@@ -321,7 +321,7 @@ bootloader reverts it instead.
 > never confirms the new firmware, so the bootloader rolls back **every** OTA update on the next wake — the update
 > silently uninstalls itself. On these versions, use one of the following workarounds:
 >
-> - Set `boot_is_good_after` in the [safe_mode](/components/safe_mode) configuration to a value shorter than the
+> - Set `boot_is_good_after` in the [safe_mode](/components/safe_mode/) configuration to a value shorter than the
 >   device's awake time, e.g. `boot_is_good_after: 10s`.
 > - Run the [`safe_mode.mark_successful`](/components/safe_mode/#safe_mode-mark_successful-action) action (available
 >   since ESPHome 2026.3.0) before entering deep sleep, for example in `on_boot`.
@@ -331,5 +331,5 @@ bootloader reverts it instead.
 ## See Also
 
 - [Shutdown Switch](/components/switch/shutdown/)
-- [Automation](/automations)
+- [Automation](/automations/)
 - <APIRef text="deep_sleep_component.h" path="deep_sleep/deep_sleep_component.h" />

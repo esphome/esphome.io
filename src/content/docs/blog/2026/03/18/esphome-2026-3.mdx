@@ -110,7 +110,7 @@ The RP2040/RP2350 platform takes a major step toward first-class support in this
 
 **New Capabilities:**
 
-- **BLE foundation** - New [rp2040_ble](/components/rp2040_ble) component initializes BTstack on Pico W/Pico 2 W boards, laying the groundwork for BLE scanning and Bluetooth proxy support with only ~17KB overhead ([#14603](https://github.com/esphome/esphome/pull/14603))
+- **BLE foundation** - New [rp2040_ble](/components/rp2040_ble/) component initializes BTstack on Pico W/Pico 2 W boards, laying the groundwork for BLE scanning and Bluetooth proxy support with only ~17KB overhead ([#14603](https://github.com/esphome/esphome/pull/14603))
 - **BOOTSEL upload via picotool** - `esphome upload` now detects RP2040 devices in BOOTSEL mode, uploads with real-time progress, and automatically starts log output after reboot ([#14483](https://github.com/esphome/esphome/pull/14483))
 - **HardFault crash handler** - See the [Crash Handlers](#crash-handlers-without-a-serial-cable) section below for details ([#14685](https://github.com/esphome/esphome/pull/14685), [#14716](https://github.com/esphome/esphome/pull/14716))
 - **Hardware UART with single pin** - RP2040 now supports configuring a hardware UART with only TX or only RX, useful for one-way serial protocols ([#14725](https://github.com/esphome/esphome/pull/14725))
@@ -160,7 +160,7 @@ The nRF52 platform gains critical OTA and debugging capabilities, thanks to [@to
 
 **BLE and Serial OTA:**
 
-- The new [zephyr_mcumgr](/components/ota/zephyr_mcumgr) component enables over-the-air updates via BLE or serial using the MCUmgr protocol ([#11932](https://github.com/esphome/esphome/pull/11932)). This is a major step forward for nRF52 devices which previously lacked wireless update support.
+- The new [zephyr_mcumgr](/components/ota/zephyr_mcumgr/) component enables over-the-air updates via BLE or serial using the MCUmgr protocol ([#11932](https://github.com/esphome/esphome/pull/11932)). This is a major step forward for nRF52 devices which previously lacked wireless update support.
 
 **Crash Debugging:**
 
@@ -323,19 +323,19 @@ This release adds support for several new sensor families.
 
 **SEN6x Environmental Sensor Node:**
 
-The new [sen6x](/components/sensor/sen6x) component supports Sensirion's entire SEN6x product family (SEN62, SEN63C, SEN65, SEN66, SEN68, SEN69C) with up to 7 measurement channels: PM1.0/2.5/4.0/10, temperature, humidity, NOx, VOC, CO2, and formaldehyde ([#12553](https://github.com/esphome/esphome/pull/12553)). Each sensor variant automatically exposes only its available channels.
+The new [sen6x](/components/sensor/sen6x/) component supports Sensirion's entire SEN6x product family (SEN62, SEN63C, SEN65, SEN66, SEN68, SEN69C) with up to 7 measurement channels: PM1.0/2.5/4.0/10, temperature, humidity, NOx, VOC, CO2, and formaldehyde ([#12553](https://github.com/esphome/esphome/pull/12553)). Each sensor variant automatically exposes only its available channels.
 
 **HDC302x Temperature & Humidity:**
 
-The new [hdc302x](/components/sensor/hdc302x) component adds support for Texas Instruments' high-precision HDC3020/3021/3022 sensors, including the IP67-rated HDC3022 with permanent PTFE dust and water protection ([#10160](https://github.com/esphome/esphome/pull/10160)).
+The new [hdc302x](/components/sensor/hdc302x/) component adds support for Texas Instruments' high-precision HDC3020/3021/3022 sensors, including the IP67-rated HDC3022 with permanent PTFE dust and water protection ([#10160](https://github.com/esphome/esphome/pull/10160)).
 
 **Dew Point Calculator:**
 
-The new [dew_point](/components/sensor/dew_point) component calculates the dew point from any existing temperature and humidity sensors, without requiring additional hardware ([#14441](https://github.com/esphome/esphome/pull/14441)).
+The new [dew_point](/components/sensor/dew_point/) component calculates the dew point from any existing temperature and humidity sensors, without requiring additional hardware ([#14441](https://github.com/esphome/esphome/pull/14441)).
 
 ## Serial Proxy (Experimental)
 
-The new [serial_proxy](/components/serial_proxy) component proxies UART communication to Home Assistant API clients over the network ([#13944](https://github.com/esphome/esphome/pull/13944)). This experimental component enables remote access to serial devices connected to ESPHome nodes, similar to how `zwave_proxy` bridges Z-Wave modems. Configure a UART bus and expose it as a named serial port with a specified type (TTL, RS232, RS485).
+The new [serial_proxy](/components/serial_proxy/) component proxies UART communication to Home Assistant API clients over the network ([#13944](https://github.com/esphome/esphome/pull/13944)). This experimental component enables remote access to serial devices connected to ESPHome nodes, similar to how `zwave_proxy` bridges Z-Wave modems. Configure a UART bus and expose it as a named serial port with a specified type (TTL, RS232, RS485).
 
 ## Display Support Expansion
 
@@ -362,17 +362,17 @@ Several new display models are now supported out of the box:
 
 ## New Media Player Architecture (speaker_source)
 
-The media player has been redesigned around a modular **source-based architecture** to support the upcoming [Sendspin](https://www.sendspin-audio.com/spec/) multi-room audio protocol, thanks to [@kahrendt](https://github.com/kahrendt). The new [speaker_source](/components/media_player/speaker_source) media player replaces the monolithic speaker media player with a flexible orchestrator that routes audio from pluggable [media_source](/components/media_source) components.
+The media player has been redesigned around a modular **source-based architecture** to support the upcoming [Sendspin](https://www.sendspin-audio.com/spec/) multi-room audio protocol, thanks to [@kahrendt](https://github.com/kahrendt). The new [speaker_source](/components/media_player/speaker_source/) media player replaces the monolithic speaker media player with a flexible orchestrator that routes audio from pluggable [media_source](/components/media_source/) components.
 
 **Key Features:**
 
-- **Pluggable media sources** - Audio sources are separate components that plug into the media player. This release includes the [audio_file](/components/media_source/audio_file) media source for embedded firmware files, with HTTP streams and Sendspin sources planned for future releases
+- **Pluggable media sources** - Audio sources are separate components that plug into the media player. This release includes the [audio_file](/components/media_source/audio_file/) media source for embedded firmware files, with HTTP streams and Sendspin sources planned for future releases
 - **Dual pipeline support** - Separate media and announcement pipelines with independent speakers, formats, and sources, allowing announcements to play alongside music
 - **Full playlist management** - Enqueue, next/previous track navigation, repeat (off/one/all), and shuffle with Fisher-Yates algorithm
 - **Volume persistence** - Volume and mute state are saved across reboots with configurable min/max/increment
 - **Expanded media player commands** - New `next`, `previous`, `repeat_all`, `shuffle`, `unshuffle`, `group_join`, and `clear_playlist` actions ([#12258](https://github.com/esphome/esphome/pull/12258))
 
-The [audio_file](/components/audio_file) component lets you embed audio files (local or from URLs) directly into firmware for instant playback without network access. Files are decoded directly from flash, saving two buffer copies compared to the previous approach.
+The [audio_file](/components/audio_file/) component lets you embed audio files (local or from URLs) directly into firmware for instant playback without network access. Files are decoded directly from flash, saving two buffer copies compared to the previous approach.
 
 ## Audio Playback Improvements
 

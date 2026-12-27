@@ -42,7 +42,7 @@ for use indoors to enable the location tracking of moving human targets.
   height={103}
 />
 
-The [UART](/components/uart) is required to be set up in your configuration for this sensor to work, `parity` and
+The [UART](/components/uart/) is required to be set up in your configuration for this sensor to work, `parity` and
 `stop_bits` **must be** respectively `NONE` and `1`. Use of hardware a UART is highly recommended in order to
 properly support the default 256000 baud rate of the LD2450 module.
 
@@ -55,7 +55,7 @@ ld2450:
 ### Configuration variables
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this [Ld2450](/components/sensor/ld2450/) component.
-- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart) to use.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart/) to use.
   Required if you have multiple UARTs configured.
 - **link_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long the radar can send no valid data
   frame before the component reports that the link to the radar is lost. Range is `1s` to `1h`. Defaults to `5s`.
@@ -64,7 +64,7 @@ ld2450:
   A long value only delays the detection. It does not turn it off: after `1h` without a frame the link is still
   reported lost.
 
-- **on_data** (*Optional*, [Automation](/automations)): An automation to perform
+- **on_data** (*Optional*, [Automation](/automations/)): An automation to perform
   after each report is received. All target values are guaranteed to be up-to-date and consistent.
 
 <span id="ld2450-binary-sensors"></span>
@@ -209,13 +209,13 @@ sensor:
 
 - **ld2450_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for the [Ld2450](/components/sensor/ld2450/) component.
 - **target_count** (*Optional*, int): Total targets detected, whether they are stationary or in motion.
-  All options from [Sensor](/components/sensor).
+  All options from [Sensor](/components/sensor/).
 
 - **still_target_count** (*Optional*, int): Count of stationary targets.
-  All options from [Sensor](/components/sensor).
+  All options from [Sensor](/components/sensor/).
 
 - **moving_target_count** (*Optional*, int): Count of moving targets.
-  All options from [Sensor](/components/sensor).
+  All options from [Sensor](/components/sensor/).
 
 - **target_N** (*Optional*): Details about the targets (N = 1 to 3). A maximum of 3 targets can be detected:
   `target_1`, `target_2`, `target_3`.
@@ -224,46 +224,46 @@ sensor:
 
       X-axis (negative for left side of the sensor, positive for right side of the sensor). The value is reported as
       the radar sends it. Zones and [polygon zones](#polygon-zones) accept `X` from -4860 to 4860 mm.
-      All options from [Sensor](/components/sensor).
+      All options from [Sensor](/components/sensor/).
 
   - **y** (*Optional*, int): Distance in `millimeter (mm)` of the target from the `ld2450` sensor in the Y
 
       direction (near/far). The value is reported as the radar sends it. Zones and
       [polygon zones](#polygon-zones) accept `Y` from 0 to 7560 mm. All options from
-      [Sensor](/components/sensor).
+      [Sensor](/components/sensor/).
 
   - **speed** (*Optional*, int): Speed of the moving target in `mm/s`.
 
-      All options from [Sensor](/components/sensor).
+      All options from [Sensor](/components/sensor/).
 
   - **angle** (*Optional*, float): Angle of the target in `degrees (°)`, with one decimal place.
 
       The angle is measured from the Y-axis, which points straight out from the `ld2450` sensor. It is positive for
       targets on the left side of the sensor and negative for targets on the right side. All options from
-      [Sensor](/components/sensor).
+      [Sensor](/components/sensor/).
 
   - **distance** (*Optional*, int): Straight-line distance in `millimeter (mm)` from the `ld2450` sensor to the
 
-      target, calculated from its X and Y coordinates. All options from [Sensor](/components/sensor).
+      target, calculated from its X and Y coordinates. All options from [Sensor](/components/sensor/).
 
   - **resolution** (*Optional*, int): The `ld2450` target detection range resolution in `millimeter (mm)`.
 
-      All options from [Sensor](/components/sensor).
+      All options from [Sensor](/components/sensor/).
 
 - **zone_N** (*Optional*): Target count details in the defined [zones](#number) (N = 1 to 3). A maximum of
   three zones: `zone_1`, `zone_2`, `zone_3`.
 
   - **target_count** (*Optional*, int): Total targets detected in the zone, whether they are stationary or in motion.
 
-      All options from [Sensor](/components/sensor).
+      All options from [Sensor](/components/sensor/).
 
   - **still_target_count** (*Optional*, int): Count of stationary targets in the zone. All options from
 
-      [Sensor](/components/sensor).
+      [Sensor](/components/sensor/).
 
   - **moving_target_count** (*Optional*, int): Count of moving targets in the zone. All options from
 
-      [Sensor](/components/sensor).
+      [Sensor](/components/sensor/).
 
 > [!NOTE]
 > By default, each of the [Sensor](/components/sensor/) components above includes the following
@@ -548,7 +548,7 @@ text_sensor:
 
   - **direction** (*Optional*): Direction of the target relative to the `ld2450` sensor. Possible values are:
 
-      `Stationary`, `Moving away`, `Approaching`, `NA`. All options from [Sensor](/components/sensor).
+      `Stationary`, `Moving away`, `Approaching`, `NA`. All options from [Sensor](/components/sensor/).
 
   - **xy** (*Optional*): Position of the target as `x,y` in `millimeter (mm)`, for example `-782,1713`, or `NA` when
     the target is not tracked. `x` and `y` are the radar's own values, always from the same radar frame. Filters
@@ -592,7 +592,7 @@ select:
 - **ld2450_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for the [Ld2450](/components/sensor/ld2450/) component.
 - **baud_rate** (*Optional*): Set the baud rate of the radar. Options are `9600`, `19200`, `38400`, `57600`,
   `115200`, `230400`, `256000` and `460800`. The select shows the `baud_rate` set in the
-  [UART Component](/components/uart) configuration.
+  [UART Component](/components/uart/) configuration.
 
   Picking an option sends the new rate to the radar and restarts it. It does not change the UART of the ESP, so the
   sensors stop working until you set the same `baud_rate` in the UART configuration and install it.
