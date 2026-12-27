@@ -70,7 +70,10 @@ Here is another example output for a Tuya ME-81H thermostat:
   Specify the pin reported in the config dump or leave empty otherwise.
   More about this on the [Tuya Developer Documentation](https://developer.tuya.com/docs/iot/tuya-cloud-universal-serial-port-access-protocol?id=K9hhi0xxtn9cb#title-7-Query%20working%20mode).
 
-- **send_only** (*Optional*, boolean): Set to true is the MCU never replies. Defaults to `false`.
+- **send_only** (*Optional*, boolean): Set to `true` if the MCU never replies to anything the module sends, for
+  example because its TX line is not connected to the module. No heartbeat is sent, the initialization is
+  skipped and each datapoint write is sent once, without waiting for a reply. Cannot be combined with
+  `mcu_watchdog`. Fans are then optimistic by default, and numbers require `datapoint_hidden`. Defaults to `false`.
 
 - **ignore_mcu_update_on_datapoints** (*Optional*, list): A list of datapoints to ignore MCU updates for. Useful for
   certain broken/erratic hardware and debugging.
