@@ -38,7 +38,8 @@ sensor:
   With `samples` above 1, the average is not rounded, so the value can have decimals (for example `1693.875`).
   See [Different ESP32-ADC behavior since 2021.11](#adc-raw). Defaults to `false`.
 - **samples** (*Optional*, int): The number of ADC readings to take per sensor update, from 1 to 255.
-  Cannot be above 1 when `attenuation` is `auto`. Defaults to `1`.
+  Cannot be above 1 when `attenuation` is `auto`. On the ESP32, if every reading of an update fails, the sensor
+  publishes `NAN` (unknown). Defaults to `1`.
 - **sampling_mode** (*Optional*): Sampling method to use when multiple samples are taken.
 
   - `avg` (default): Average of all samples. The average is not rounded to a whole ADC step.
