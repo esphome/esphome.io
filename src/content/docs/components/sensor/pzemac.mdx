@@ -96,10 +96,12 @@ sensor:
 - **modbus_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the Modbus hub.
 
 Incomplete or implausible measurement frames (for example, a frequency outside 45–65 Hz) are discarded in full.
+An energy value above 9999.99 kWh is discarded on its own, and the other readings of that frame are still published.
 Rejected replies and Modbus exceptions do not produce replacement readings. Failed measurements set a component
 warning, which is cleared upon receipt of a valid frame. Without new updates, the last published values may remain
 visible. To show a sensor as unknown when the meter stops answering, add a
-[timeout filter](/components/sensor/filter/timeout/) to it.
+[timeout filter](/components/sensor/filter/timeout/) to it. Set its timeout to several times `update_interval`, so
+that a single rejected reply does not trigger it.
 
 ### `pzemac.reset_energy` Action
 
