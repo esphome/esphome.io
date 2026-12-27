@@ -45,10 +45,11 @@ http_request:
   watchdog could reboot the device while a request waits on a slow server. When the ESP32 platform
   `watchdog_timeout` is `0s`, the task watchdog is off, no default is set and this option cannot be used. On
   LibreTiny this defaults to three times `timeout` plus 26 seconds, which leaves time for a DNS lookup that does not
-  answer and a send that stalls, and never less than 10 seconds, the hardware watchdog of these chips. On BK72xx and
-  LN882x it can be at most `65535ms`. On RP2040 there is no default. **Do not raise this value unless you are
-  experiencing device reboots due to watchdog timeouts;** doing so may prevent the device from rebooting due to a
-  legitimate problem. **Only available on ESP32, RP2040 and LibreTiny (BK72xx, RTL87xx and LN882x)**.
+  answer and a send that stalls. A smaller value never makes the watchdog shorter than the 10 seconds of these chips'
+  hardware watchdog. On BK72xx and LN882x it can be at most `65535ms`. On RP2040 there is no default. **Do not raise
+  this value unless you are experiencing device reboots due to watchdog timeouts;** doing so may prevent the device
+  from rebooting due to a legitimate problem.
+  **Only available on ESP32, RP2040 and LibreTiny (BK72xx, RTL87xx and LN882x)**.
 
 **For the ESP32:**
 
