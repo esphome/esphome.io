@@ -26,15 +26,12 @@ export function resolveImagePath(image) {
 /**
  * Resolve an `ImgTable` link value to the URL used for its `<a href>`.
  *
- * Entries are authored without the trailing slash as often as with it, so it is added here. A
- * link that carries an anchor needs the slash before the `#`, not after the anchor.
+ * Entries are authored without the trailing slash as often as with it, so it is added here, by the
+ * same rule the linter applies (see `internal-links.mjs`).
  *
  * @param {string} link
  * @returns {string}
  */
 export function resolveLinkPath(link) {
-  if (link.includes("#")) {
-    return withTrailingSlash(link);
-  }
-  return link.endsWith("/") ? link : `${link}/`;
+  return withTrailingSlash(link);
 }
