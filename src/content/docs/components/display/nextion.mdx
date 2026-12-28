@@ -144,7 +144,8 @@ display:
   one the setup was waiting for, the setup is treated as complete and `on_setup` runs. An answer that comes after its
   command was removed can be taken as the answer to the next query, which then gets the wrong value. After a page
   change that keeps the display busy for longer than 1 s, a few values can be wrong for several seconds before this
-  corrects itself.
+  corrects itself. A waveform update that waits while the display sends nothing at all, for example while it builds a
+  page, is kept for up to 5 s before the 1 s rule applies.
 
   When set, on ESP8266 a command also waits until the display has sent nothing for 5 ms, because the software serial
   port cannot receive while it sends. While the display sends without such a pause, commands are held, and after
