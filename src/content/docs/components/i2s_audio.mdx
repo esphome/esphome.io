@@ -46,11 +46,15 @@ A full duplex bus must meet these requirements, which are checked when the confi
 Because the output channel is set up only once, a speaker on a full duplex bus only accepts audio that matches its
 configured `sample_rate` and number of channels (`channel: stereo` takes two channel audio, `mono`, `left` and `right`
 take one channel audio) and whose bits per sample is the configured `bits_per_sample` or wider. Wider samples are
-narrowed to the configured width. A stream that does not match is rejected and a message is logged. Put a
-[Resampler Speaker](/components/speaker/resampler/) in front of the speaker to convert the sample rate and to widen the
-samples when the bus uses more bits than the source. A resampler does not change the number of channels, so a speaker
-with `channel: mono`, `left` or `right` also needs a [Mixer Speaker](/components/speaker/mixer/) with `num_channels: 1`;
-see the [mono example](#mono-full-duplex-example) below.
+narrowed to the configured width. Components that send audio to the speaker, such as a
+[Mixer Speaker](/components/speaker/mixer/) or a [Sendspin Media Source](/components/media_source/sendspin/) `formats`
+entry, are checked against this sample rate and number of channels when the configuration is validated, so a mixer
+with `num_channels: 2` in front of a mono speaker is refused there instead of failing at playback. A stream that still
+does not match is rejected and a message is logged. Put a [Resampler Speaker](/components/speaker/resampler/) in front
+of the speaker to convert the sample rate and to widen the samples when the bus uses more bits than the source.
+A resampler does not change the number of channels, so a speaker with `channel: mono`, `left` or `right` also needs a
+[Mixer Speaker](/components/speaker/mixer/) with `num_channels: 1`; see the
+[mono example](#mono-full-duplex-example) below.
 
 More than one speaker can use a full duplex bus, for example a media speaker and an announcement speaker that a
 [Router Speaker](/components/speaker/router/) switches between. They share the one output channel, so only one of them
