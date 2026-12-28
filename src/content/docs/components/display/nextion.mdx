@@ -109,8 +109,10 @@ display:
   removed. This helps prevent stale commands from being executed after delays. Set to ``0`` to disable age-based
   removal (commands are only limited by queue size). With a `command_spacing` above `0ms`, at most 16 commands are
   unanswered at a time, and a command still unanswered 3 s after it was sent is removed together with the older ones,
-  also when this is set to `0`. A command not yet sent is not removed this way. An answer that comes more than 3 s
-  late can go to the next query.
+  also when this is set to `0`. This waits until no answer from the display is left to read. A command not yet sent
+  is not removed this way. When the lost answer was for a setup command, the setup then ends and `on_setup` runs. An
+  answer that comes after its command was removed can be taken as the answer to the next query, which then gets the
+  wrong value.
   **Note:** Very low values (e.g., \<50ms) may cause commands
   to be dropped before transmission due to ESPHome's loop timing (~16ms). Recommended minimum is 100ms when enabled.
   Range: 0-65535. Defaults to ``8000`` (8 seconds).
