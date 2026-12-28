@@ -36,7 +36,8 @@ canbus:
 
 > [!NOTE]
 > The MCP2515 only provides two receive buffers. If a third CAN frame arrives before they are read, frames are dropped.
-> To read them in time, the main loop runs continuously while frames arrive.
+> While frames keep arriving, the main loop runs continuously to read them in time, but a burst of more than two
+> frames after a quiet period can still lose frames.
 >
 > This limitation makes the MCP2515 unsuitable for moderate- to high-speed CAN buses, especially automotive ones.
 > Use the [esp32_can](/components/canbus/esp32_can/#esp32-can) component where possible.
