@@ -28,6 +28,10 @@ Send audio to `loopback_speaker`. Audio sent directly to `i2s_speaker` bypasses 
 If you use a [mixer](/components/speaker/mixer/), set its `output_speaker` to `loopback_speaker` to capture
 both announcements and music.
 
+On a chip with two cores, the microphone task runs on core 1. If you use it with Micro Wake Word, set
+[`task_core: 0`](/components/micro_wake_word/#configuration-variables) there. Otherwise playback audio can get lost
+when two sounds start at the same time.
+
 ## Configuration Variables
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID to use for playback.
@@ -38,6 +42,9 @@ both announcements and music.
 
   - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID to use as a microphone source.
   - All options from [Base Microphone Configuration](/components/microphone/#config-microphone).
+
+- **task_stack_in_psram** (*Optional*, boolean): Whether to put the 8 KiB stack of the microphone task in PSRAM
+  instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Defaults to `false`.
 
 The virtual microphone uses the output speaker's playback timestamps. It averages the two channels of stereo audio.
 It reports silence during gaps in playback and when the output speaker is muted or its volume is zero.
