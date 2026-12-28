@@ -137,19 +137,22 @@ media_source:
 
 ## Buffer Size
 
-The Sendspin server is told that two thirds of `buffer_size` is free for audio, and the player asks it to keep at
-least 500 ms of audio buffered ahead. When the configuration is compiled, a warning is printed for each advertised
-format whose 500 ms of uncompressed audio does not fit in those two thirds, with the smallest `buffer_size` that
-fits. Playback may stutter with a smaller buffer. The check uses the uncompressed size, which is exact for `pcm` and
-the largest case for `flac`; `opus` is much smaller and is not checked. For example, at stereo:
+The player tells the Sendspin server how much audio it can hold and asks it to keep at least 500 ms buffered ahead.
+The space it reports is two thirds of `buffer_size`, the rest covering what each audio chunk costs beyond its audio.
+For large buffers it is less than that: incoming messages are stored in a ring buffer, and the reported space is
+capped at the largest message one slot of that ring can hold, which is about half the ring. When the configuration is
+compiled, a warning is printed for each advertised format whose 500 ms of uncompressed audio does not fit in the
+reported space, with the smallest `buffer_size` that fits. Playback may stutter with a smaller buffer. The check uses
+the uncompressed size, which is exact for `pcm` and the largest case for `flac`; `opus` is much smaller and is not
+checked. For example, at stereo:
 
 | Format                 | Smallest `buffer_size` |
 | ---------------------- | ---------------------- |
 | `48000` Hz, 16-bit     | `144000`               |
 | `96000` Hz, 24-bit     | `432000`               |
-| `192000` Hz, 24-bit    | `864000`               |
+| `192000` Hz, 24-bit    | `915065`               |
 
-The default of `1000000` fits every format.
+The default of `1000000` fits every format. At that size the player reports `623808` bytes.
 
 ## Actions
 
