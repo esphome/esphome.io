@@ -50,7 +50,8 @@ The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
 - **coding_rate** (*Optional*, enum): Coding rate, can be `CR_4_5`, `CR_4_6`, `CR_4_7` or `CR_4_8`. Defaults to
   `CR_4_5`.
 - **preamble_size** (*Optional*, int): Length of the preamble in symbols, from 6 to 65535. Defaults to `8`. A
-  setup in which a 255-byte packet would take longer to send than the radio allows is refused.
+  setup in which a 255-byte packet would take more than about 425 s to send is refused. That time depends on
+  `preamble_size`, `spreading_factor`, `bandwidth` and `coding_rate` together.
 - **crc_enable** (*Optional*, boolean): Adds a checksum to sent packets. Received packets with a wrong checksum are
   dropped. Defaults to `true`.
 - **sync_word** (*Optional*, int): The LoRa sync word, one byte. Use `0x12` for private networks. LoRaWAN uses
