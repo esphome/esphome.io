@@ -145,7 +145,8 @@ on_...:
 - **request_headers** (*Optional*, mapping): Map of HTTP headers. Values are [templatable](/automations/templates).
 - **collect_headers** (*Optional*, list of strings): List of the names of HTTP headers to collect from the response.
 - **capture_response** (*Optional*, boolean): when set to `true`, the response data will be captured and placed into
-  the `body` variable as a `std::string` for use in [lambdas](/automations/templates/#config-lambda). Defaults to `false`.
+  the `body` variable for use in [lambdas](/automations/templates/#config-lambda) in `on_response`. See
+  [`on_response` Trigger](#http_request-on_response) for its type. Defaults to `false`.
 
 - **max_response_buffer_size** (*Optional*, integer): The maximum buffer size to be used to store the response.
   Defaults to `1 kB`.
@@ -209,8 +210,20 @@ The following variables are available for use in [lambdas](/automations/template
 
 - `response` as a pointer to `HttpContainer` object which contains `content_length`, `status_code` and `  duration_ms``.
 - `std::string get_response_header(const std::string &header_name)` to read response headers (only headers with names specified in the `collect_headers` are available).
-- `body` as `std::string` which contains the response body when `capture_response`
-  (see [`http_request.get` Action](#http_request-get-action)) is set to `true`.
+- `body`, which contains the response body when `capture_response`
+  (see [`http_request.get` Action](#http_request-get-action)) is set to `true`. Its type depends on the actions in
+  `on_response`:
+  - With no action that waits, such as `delay`, `wait_until`, `script.wait` or a nested `http_request` action,
+    `body` is a read-only `const StringRef &` that points into the receive buffer, so the body is not copied.
+    It supports read-only uses such as `c_str()`, `size()`, `find()`, `substr()`, `==` and
+    `json::parse_json(body, ...)`. The body is freed when `on_response` returns.
+  - With an action that waits, `body` is a `std::string &` to the automation's own copy of the body, and a change
+    to it reaches the later actions.
+
+> [!NOTE]
+> To change the body, or keep it after `on_response` returns (for example in a `set_timeout` or `defer` lambda),
+> copy it into a `std::string` first and use the copy: `std::string copy = body;`. Capturing `body` itself in such a
+> lambda reads freed memory.
 
 > [!NOTE]
 > The `status_code` should be checked before using the `body` variable. A successful response will usually have
