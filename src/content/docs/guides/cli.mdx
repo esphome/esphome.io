@@ -316,13 +316,17 @@ esphome upload --factory my-device.yaml
 Needs a configuration, since the three images come from the build: compile the firmware first, or the upload stops
 with "--factory needs the app image; compile the firmware first". Can't be combined with `--bootloader`,
 `--partition-table` or `--file`. A serial upload already flashes the complete image, so `--factory` is ignored for
-a serial `--device`. A configuration that signs OTA images outside the build
+a serial `--device`.
+
+A configuration that signs OTA images outside the build
 ([`signed_ota_verification`](/components/esp32/#signed-ota-verification) without a `signing_key`) is refused,
-because the build's app image would be unsigned; send the bootloader and the partition table with `--bootloader`
-and `--partition-table`, then the signed app with `--file`. With `verification_keys` configured the device also
-verifies the bootloader over OTA, so the unsigned build bootloader that `--bootloader` would send is rejected
-there: sign and 4 KiB-pad the bootloader and the app, then send the bootloader with `--bootloader --file`, the
-partition table with `--partition-table` and the app with `--file`.
+because the build's app image would be unsigned. Send the images one at a time instead:
+
+- **Without `verification_keys`**: send the bootloader with `--bootloader`, the partition table with
+  `--partition-table`, then the signed app with `--file`.
+- **With `verification_keys`**: the device also verifies the bootloader over OTA, so the unsigned build bootloader is
+  rejected. Sign and 4 KiB-pad the bootloader and the app, then send the bootloader with `--bootloader --file`, the
+  partition table with `--partition-table` and the app with `--file`.
 
 
 **`--prompt-ota-key`**
