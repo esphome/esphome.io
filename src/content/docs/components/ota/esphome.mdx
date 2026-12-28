@@ -470,13 +470,13 @@ ota:
 ```
 
 The option has to be in the firmware the device runs, so the first install with it sends the full image. From then
-on, every `esphome upload` or `esphome run` over the network keeps the image it installed in **delta_base**, and the
-next upload sends a patch made from it.
+on, every successful `esphome upload` or `esphome run` over the network (also through the
+[web server](/components/ota/web_server/) platform) keeps the image it installed in **delta_base**. When that file
+exists, the next upload over this platform sends a patch made from it, with no extra option.
 
-The upload makes the patch, checks that it rebuilds the new image, and sends it. Making a patch needs the optional
-`detools` Python package (`pip install detools`), which ESPHome does not install: it is published only as source and
-needs a C compiler. Without it, the full image is sent. The Device Builder and the Home Assistant add-on run the same
-commands, so their installs send patches only where `detools` has been added.
+The upload makes the patch, checks that it rebuilds the new image, and sends it. Making a patch uses the `bsdiff4`
+and `heatshrink2` Python packages, which are installed with ESPHome, so the Device Builder, the Docker image and the
+Home Assistant add-on send patches too. If no patch can be made from the saved image, the full image is sent.
 
 The device compares the patch with the SHA-256 of its running firmware before it writes anything. A patch made from
 other firmware is refused, and a patch that fails to apply leaves the running firmware and the boot partition as they
@@ -484,14 +484,15 @@ were. Either way the upload sends the full image in the same run. This happens, 
 last updated from another machine or by an [update entity](/components/update/http_request/).
 
 To make the patch from a particular image instead, pass it with `--delta-from`. A patch asked for this way is not
-replaced by the full image when the device refuses it; the upload fails instead.
+replaced by the full image when it cannot be made or the device refuses it; the upload fails instead.
 
 ```
 esphome upload --delta-from previous.ota.bin name-of-your-config.yaml
 ```
 
-`--delta-from` only works for network uploads over this platform. It is refused for serial uploads and the
-[web server](/components/ota/web_server/) platform.
+`--delta-from` only works for app uploads over the network with this platform and `allow_delta: true`. It is
+refused for serial uploads, the [web server](/components/ota/web_server/) platform, `--partition-table`,
+`--bootloader`, `--factory` and uploads without the device's configuration.
 
 To publish patches for devices that update themselves, see
 [Delta Patches](/components/update/http_request/#delta-patches) on the HTTP Request update page.
