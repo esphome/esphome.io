@@ -72,9 +72,9 @@ lambda variables describing the received packet:
   - `info.des_addr` — `uint8_t[6]` destination MAC address (will be `FF:FF:FF:FF:FF:FF` for broadcasts, and all
     zeros on the ESP8266, whose SDK does not report it).
   - `info.rx_ctrl` — pointer to low-level reception details. On the ESP32 this is the SDK's `wifi_pkt_rx_ctrl_t`
-    structure, with fields such as `info.rx_ctrl->rssi` (signal strength in dBm). On the ESP8266 it is a small
-    ESPHome structure with only `rssi` and `timestamp`; `rssi` is always `0` there and the other `wifi_pkt_rx_ctrl_t`
-    fields do not exist.
+    structure, but only `info.rx_ctrl->rssi` (signal strength in dBm) and `info.rx_ctrl->timestamp` (microseconds) are
+    filled in; all other fields read as `0`. On the ESP8266 it is a small ESPHome structure with only `rssi` and
+    `timestamp`; `rssi` is always `0` there and the other `wifi_pkt_rx_ctrl_t` fields do not exist.
 - `data`: A `const uint8_t *` pointer to the received payload.
 - `size`: A `uint16_t` giving the length of the payload in bytes.
 
