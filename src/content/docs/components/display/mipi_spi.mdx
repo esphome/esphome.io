@@ -269,7 +269,7 @@ Three modes are available:
 While the panel is in `sleep` or transitioning, draw calls are suppressed so no SPI traffic is generated. After waking, all panel parameters (inversion, brightness, etc.) are restored automatically.
 
 > [!NOTE]
-> Panel power modes are only supported by controllers listed below. Using `mipi_spi.set_power_mode` on an unsupported display will raise a configuration error. Backlight control and touch behaviour are **not** managed by this action — control them separately if needed.
+> Panel power modes are only supported by controllers listed below. Using `mipi_spi.set_power_mode` or `mipi_spi.is_power_mode` on an unsupported display raises a configuration error. Backlight control and touch behaviour are **not** managed by this action — control them separately if needed.
 
 **Supported controllers:** ST77922 (ES3C35P, ES3C35P-NS)
 
@@ -303,6 +303,12 @@ button:
       - mipi_spi.set_power_mode:
           id: lcd
           mode: "on"
+      - wait_until:
+          condition:
+            mipi_spi.is_power_mode:
+              id: lcd
+              mode: "on"
+      - component.update: lcd
   - platform: template
     name: Is asleep?
     on_press:
@@ -316,7 +322,7 @@ button:
 ```
 
 > [!NOTE]
-> The action is asynchronous. If you need to redraw the display after waking from `sleep`, allow for the controller's wake delay (120 ms for ST77922) before issuing further commands.
+> The action requests a transition asynchronously. Use `wait_until` with `mipi_spi.is_power_mode` to wait for the panel to reach `on` before redrawing. For an LVGL display, invalidate the active screen after the wait so LVGL redraws it.
 
 ## LCD Backlights
 
