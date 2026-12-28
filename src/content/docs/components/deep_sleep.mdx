@@ -55,7 +55,7 @@ deep_sleep:
   LOW signals.
   On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/), and it does not
   end a sleep started by `deep_sleep.enter` with a `sleep_duration`.
-  See [Wakeup Pin on nRF52](#deep_sleep-nrf52_wakeup_pin).
+  See [Wakeup Pin on nRF52](#wakeup-pin-on-nrf52).
   If you want to specify multiple wake-up pins (BK72xx only) specify them under `wakeup_pin` using a list of entries consisting of:
   - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema))
   - **wakeup_pin_mode** (*Optional*) see below
@@ -97,7 +97,7 @@ with which it would wake up when the deep sleep should start? There are three wa
 - `IGNORE` (Default): Ignore the fact that we will immediately exit the deep sleep mode because the wakeup
   pin is already active.
 
-- `KEEP_AWAKE`  : Keep the ESP32 awake while the wakeup pin is still active. Or in other words: defer the
+- `KEEP_AWAKE`  : Keep the device awake while the wakeup pin is still active. Or in other words: defer the
   activation of the deep sleep until the wakeup pin is no longer active.
 
 - `INVERT_WAKEUP`  : When deep sleep was set up to wake up on a HIGH signal, but the wakeup pin is already HIGH,
@@ -123,19 +123,17 @@ deep_sleep:
       wakeup_pin_mode: INVERT_WAKEUP # flips the trigger level after each wake
 ```
 
-<span id="deep_sleep-nrf52_wakeup_pin"></span>
-
 ## Wakeup Pin on nRF52
 
-Without a `sleep_duration`, the nRF52 switches itself off. It starts again from the beginning when the `wakeup_pin`
-becomes active, when USB power is connected, or after a reset.
+Without a `sleep_duration` and without [Zigbee](/components/zigbee/), the nRF52 switches itself off. It starts
+again from the beginning when the `wakeup_pin` becomes active, when USB power is connected, or after a reset.
 
 ```yaml
 # Example configuration for a button that connects the pin to ground
 deep_sleep:
   run_duration: 5min
   wakeup_pin:
-    number: P0.06
+    number: P0.06  # the pin of your button
     inverted: true
     mode:
       input: true
