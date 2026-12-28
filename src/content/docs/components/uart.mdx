@@ -321,12 +321,7 @@ Below are the methods to read current settings and modify them dynamically:
 ```
 
 - **Modifying Settings at Runtime:** You can change certain UART parameters during runtime.
-  After setting new values, invoke `load_settings()` (ESP8266, ESP32, nRF52 and LibreTiny) to apply these changes.
-  On LibreTiny, `load_settings()` is only built when the configuration contains a component that uses it, such as
-  [Serial Proxy](/components/serial_proxy/); without one, the lambda below does not compile there. It applies the
-  baud rate, data bits, parity and stop bits of a hardware UART, on the pins chosen at boot; a software serial port
-  keeps its settings. On RTL87xx, 5 or 6 data bits are sent as 7 on RTL8710B and as 8 on RTL8720C. LN882x changes
-  only the baud rate and keeps 8N1:
+  After setting new values, invoke `load_settings()` (ESP8266, ESP32, nRF52 and LibreTiny) to apply these changes:
 
 ```yaml
     select:
@@ -359,6 +354,13 @@ Below are the methods to read current settings and modify them dynamically:
                 id(my_uart).load_settings();
               }
 ```
+
+> [!NOTE]
+> On LibreTiny, `load_settings()` is only built when the configuration contains a component that uses it, such as
+> [Serial Proxy](/components/serial_proxy/); without one, the lambda above does not compile there. It applies the
+> baud rate, data bits, parity and stop bits of a hardware UART, on the pins chosen at boot; a software serial port
+> keeps its settings. On RTL87xx, 5 or 6 data bits are sent as 7 on RTL8710B and as 8 on RTL8720C. LN882x changes
+> only the baud rate and keeps 8N1.
 
   Available methods for runtime changes:
 
