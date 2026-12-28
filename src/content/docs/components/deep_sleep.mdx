@@ -51,14 +51,16 @@ deep_sleep:
   to wakeup from a touch event, [Binary Sensor](/components/binary_sensor/esp32_touch/#binary-sensor) must be configured properly.
 
 - **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) / list): Only on
-  ESP32/BK72xx/nRF52. A single pin to wake up to once in deep sleep mode. Use the inverted property to wake up to LOW signals.
+  ESP32/BK72xx/nRF52. A single pin to wake up to once in deep sleep mode. Use the inverted property to wake up to
+  LOW signals.
   On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/).
   See [Wakeup Pin on nRF52](#deep_sleep-nrf52_wakeup_pin).
   If you want to specify multiple wake-up pins (BK72xx only) specify them under `wakeup_pin` using a list of entries consisting of:
   - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema))
   - **wakeup_pin_mode** (*Optional*) see below
-- **wakeup_pin_mode** (*Optional*): Only on ESP32/BK72xx/nRF52. Specify how to handle waking up from a `wakeup_pin` if
-  the wakeup pin is already in the state with which it would wake up when attempting to enter deep sleep.
+- **wakeup_pin_mode** (*Optional*): Only on ESP32/BK72xx/nRF52. Specify how to handle waking up from a
+  `wakeup_pin` if the wakeup pin is already in the state with which it would wake up when attempting to enter deep
+  sleep.
   See [Wakeup Pin Mode](#deep_sleep-esp32_wakeup_pin_mode). Defaults to `IGNORE`
 - **on_wake** (*Optional*, [Automation](/automations)): An automation to run when the device boots after waking
   from deep sleep. Only on ESP32, ESP8266 and BK72xx. See [`on_wake` Trigger](#on_wake-trigger).
@@ -88,7 +90,8 @@ Advanced features:
 
 On the ESP32, you have the option of waking up on any RTC pin, and on the BK72xx and nRF52 on a GPIO pin. However,
 there's one scenario that you need to tell ESPHome how to handle: What if the wakeup pin is already in the state
-with which it would wake up when the deep sleep should start? There are three ways of handling this using the `wakeup_pin_mode` option:
+with which it would wake up when the deep sleep should start? There are three ways of handling this using the
+`wakeup_pin_mode` option:
 
 - `IGNORE` (Default): Ignore the fact that we will immediately exit the deep sleep mode because the wakeup
   pin is already active.
