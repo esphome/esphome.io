@@ -38,9 +38,8 @@ text_sensor:
   connected devices. Connects and disconnects of devices are handled at once; the rescan finds devices whose events
   were missed and hubs that were connected or removed without a device behind them. Defaults to `60s`.
 - **max_devices** (*Optional*, int): The number of devices tracked at the same time, hubs included, from 1 to 16.
-  Each one reserves about 100 bytes of RAM. Every connected device takes a host channel of the USB controller
-  (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4), so more than 8 is only useful on the ESP32-P4.
-  Defaults to `8`.
+  Each one reserves about 100 bytes of RAM. The host channels of the USB controller also limit how many devices can
+  be connected (see the note at the end of this page). Defaults to `8`.
 
 ## Sensor
 
@@ -85,7 +84,8 @@ logged.
 > [!NOTE]
 > The component lists the devices that the USB Host of ESP-IDF has enumerated. A device that fails enumeration,
 > for example because no host channel is free, is not listed. Every connected device takes one host channel of
-> the USB controller (8 on the ESP32-S2 and ESP32-S3, 16 on the ESP32-P4) and a hub takes two.
+> the USB controller and a hub takes two. The number of channels depends on the chip: for example 8 on the ESP32-S2
+> and ESP32-S3, and 16 on the ESP32-P4.
 > Components that use a device take more channels while they have its endpoints open, for example during audio
 > playback. Use **host_channels** to see how many are in use.
 
