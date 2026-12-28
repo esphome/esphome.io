@@ -5,19 +5,19 @@ title: "USB Storage"
 
 import APIRef from '@components/APIRef.astro';
 
-The `usb_storage` storage platform provides a [storage device](/components/storage/) on a USB stick, a USB disk or a
-USB card reader (USB mass storage). A [filesystem](/components/filesystem/), such as
+The `usb_host` storage platform provides a [storage device](/components/storage/) on a USB stick, a USB disk or a USB
+card reader (USB mass storage). A [filesystem](/components/filesystem/), such as
 [FAT](/components/filesystem/fatfs/), stores files on it.
 
 It needs ESP-IDF 6 and an ESP32 with a USB host port: an ESP32-S2, ESP32-S3, ESP32-S31, ESP32-P4 or ESP32-H4. The
-component uses the [USB Host](/components/usb_host/) component and loads it by itself.
+[USB Host](/components/usb_host/) component is loaded automatically.
 
 The device is set up after it is plugged in, and it can be unplugged and plugged in again at any time.
 
 ```yaml
 # Example configuration entry
 storage:
-  - platform: usb_storage
+  - platform: usb_host
 ```
 
 ## Configuration Variables
@@ -40,7 +40,7 @@ uses the first storage device that is plugged in.
 
 ```yaml
 storage:
-  - platform: usb_storage
+  - platform: usb_host
     id: usb_stick
 
 filesystem:
@@ -65,11 +65,11 @@ usb_host:
   enable_hubs: true
 
 storage:
-  - platform: usb_storage
+  - platform: usb_host
     id: music_stick
     vid: 0x1234
     pid: 0x5678
-  - platform: usb_storage
+  - platform: usb_host
     id: log_stick
     vid: 0x4321
     pid: 0x8765
@@ -89,6 +89,7 @@ storage:
   that stops answering this can take more than 5 seconds before it fails, and half a second for each attempt to set
   the device up.
 - In a card reader, a removed card is noticed at the next read or write.
+- Media that is write protected, such as a card with its lock switch on, can only be read.
 - The component shows a warning while reads or writes fail.
 - Wait until the last file is closed before unplugging, otherwise data can be lost.
 
@@ -97,4 +98,4 @@ storage:
 - [USB Host](/components/usb_host/)
 - [Filesystem Component](/components/filesystem/)
 - [SD Card (SPI)](/components/storage/sd_spi/)
-- <APIRef text="usb_storage.h" path="usb_storage/usb_storage.h" />
+- <APIRef text="usb_storage.h" path="usb_host/storage/usb_storage.h" />
