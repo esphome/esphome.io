@@ -112,7 +112,8 @@ display:
   also when this is set to `0`. The removal waits until all answers received from the display have been read. A
   command not yet sent is not removed this way. If the removed command was the last one the setup was waiting for,
   the setup is treated as complete and `on_setup` runs. An answer that comes after its command was removed can be
-  taken as the answer to the next query, which then gets the wrong value.
+  taken as the answer to the next query, which then gets the wrong value. After a page change that keeps the display
+  busy for longer than 1 s, a few values can be wrong for several seconds before this corrects itself.
   **Note:** Very low values (e.g., \<50ms) may cause commands
   to be dropped before transmission due to ESPHome's loop timing (~16ms). Recommended minimum is 100ms when enabled.
   Range: 0-65535. Defaults to ``8000`` (8 seconds).
