@@ -39,8 +39,9 @@ bridge:
   A pause inside a frame longer than 1.5 characters (longer than three quarters of the 50 ms for a UART with packets)
   can end the frame early.
 - A [Virtual UART](/components/virtual_uart/) hands over each block it receives as one frame, with no frame gap.
-  While a block goes out, one more block waits behind it if both fit in 256 bytes; a block longer than 256 bytes,
-  or one that does not fit, is dropped with a warning.
+  When the other end is a Virtual UART too, the block is passed straight on. Otherwise, while a block goes out, one
+  more block waits behind it if both fit in 256 bytes; a block longer than 256 bytes, or one that does not fit, is
+  dropped with a warning.
 - A block that starts a frame is sent once the destination line has been quiet for a frame gap.
 - A frame longer than 256 bytes goes out in blocks and can pause between them.
 - Bytes for a side that is not connected, or that takes nothing for one second, are dropped with a warning.
