@@ -89,11 +89,16 @@ Image Settings:
 - **resolution** (*Optional*, enum): The resolution the camera will capture images at. Higher
   resolutions require more memory, if there's not enough memory you will see an error during startup.
 
+  - `96x96` (1:1)
+  - `128x128` (1:1)
   - `160x120` (QQVGA, 4:3)
   - `176x144` (QCIF, 11:9)
   - `240x176` (HQVGA, 15:11)
+  - `240x240` (1:1)
   - `320x240` (QVGA, 4:3)
+  - `320x320` (1:1)
   - `400x296` (CIF, 50:37)
+  - `480x320` (HVGA, 3:2)
   - `640x480` (VGA, 4:3, default)
   - `800x600` (SVGA, 4:3)
   - `1024x768` (XGA, 4:3)
@@ -299,11 +304,13 @@ esp32_camera:
 | OV3660, OV5640     | Pixels of the `resolution`                      | The `resolution`       | Scaled down to the frame, so it also zooms in |
 | SC101IOT, SC030IOT | Pixels of the whole sensor, 1280x720 or 640x480 | The `resolution`       | `width` and `height` must be the `resolution` |
 
-A window that reaches past the edge is clamped to it. Because the window is counted in pixels of the `resolution`, set
+A window that reaches past the edge is clamped to it. A warning is logged at configuration time when `offset_x + width`
+or `offset_y + height` is larger than the `resolution`. Because the window is counted in pixels of the `resolution`, set
 it again when you change the `resolution`. The OV3660 and OV5640 only scale down: a window that covers fewer sensor
 pixels than the frame has is rejected, so pick a larger window or a lower `resolution`. On the SC101IOT and SC030IOT a
-window whose size is not the `resolution` is rejected. Other sensors cannot read out a window: setting one fails, and a
-`window` in the configuration is skipped with a warning at startup.
+window whose size is not the `resolution` is rejected. Their window is counted in pixels of the whole sensor, so any
+offset other than `0` also logs the warning; it can be ignored as long as the window fits on the sensor. Other sensors
+cannot read out a window: setting one fails, and a `window` in the configuration is skipped with a warning at startup.
 
 A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda,
 clears the window, so set it again afterwards. If a window cannot be applied, the previous one stays in place.
