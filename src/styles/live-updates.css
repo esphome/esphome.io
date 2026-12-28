@@ -1,0 +1,152 @@
+/*
+ * Live blog posts: the status pill, the note and timeline at the end of the
+ * post, and the latest-update box on the blog list. See
+ * src/lib/live-updates.mjs. The design matches home-assistant.io and
+ * music-assistant.io, with Starlight's colors so it works in light and dark
+ * mode.
+ */
+
+.live-status {
+  align-items: center;
+  background: var(--sl-color-white);
+  border-radius: 999px;
+  color: var(--sl-color-black);
+  display: inline-flex;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  gap: 0.4rem;
+  line-height: 1;
+  margin: 0 0 0.75rem;
+  padding: 0.35rem 0.7rem;
+}
+
+.live-status::before {
+  background: #ffd502;
+  border-radius: 50%;
+  content: "";
+  height: 0.5rem;
+  width: 0.5rem;
+}
+
+/* On the blog list, the pill sits on its own line above the title. */
+.sl-blog-preview-header > .live-status {
+  display: flex;
+  margin: 0;
+  width: fit-content;
+}
+
+.live-status-resolved::before {
+  background: #528c77;
+}
+
+.live-notice {
+  background: var(--sl-color-gray-6);
+  border-radius: 0.75rem;
+  margin-block: 1rem 1.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.live-notice p {
+  margin: 0;
+}
+
+.live-timeline {
+  margin-top: 1rem;
+  position: relative;
+}
+
+.live-timeline::before {
+  background: var(--sl-color-gray-5);
+  content: "";
+  inset-block: 0.5rem 0;
+  inset-inline-start: 4px;
+  position: absolute;
+  width: 1px;
+}
+
+.live-update {
+  padding-inline-start: 1.75rem;
+  position: relative;
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+}
+
+.live-update + .live-update {
+  margin-top: 1.75rem;
+}
+
+.live-update::before {
+  background: var(--sl-color-gray-3);
+  border-radius: 50%;
+  content: "";
+  height: 9px;
+  inset-inline-start: 0;
+  position: absolute;
+  top: 0.45rem;
+  width: 9px;
+}
+
+.live-update:first-child::before {
+  background: var(--sl-color-white);
+}
+
+.live-update-when {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.live-update-when time {
+  color: var(--sl-color-white);
+  font-weight: 700;
+}
+
+.live-update-link {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+}
+
+.live-update-card {
+  background: var(--sl-color-gray-7, var(--sl-color-black));
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.live-update-card > :first-child {
+  margin-top: 0;
+}
+
+.live-update-card > :last-child {
+  margin-bottom: 0;
+}
+
+.live-update-card .live-update-title {
+  font-size: var(--sl-text-lg);
+}
+
+/* The latest-update box on the blog list. */
+.live-latest {
+  background: var(--sl-color-gray-6);
+  margin-top: 0.25rem;
+  border-radius: 0.625rem;
+  color: var(--sl-color-white);
+  display: block;
+  padding: 0.625rem 0.875rem;
+  text-decoration: none;
+}
+
+.live-latest:hover {
+  color: var(--sl-color-white);
+}
+
+.live-latest-when {
+  display: block;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+}
+
+.live-latest-title {
+  font-weight: 600;
+}

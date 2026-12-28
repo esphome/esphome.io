@@ -179,7 +179,7 @@ nrf52:
 Zephyr has no board definition for this Feather, so ESPHome builds it on the Zephyr board `nrf52dk/nrf52832`,
 which has its console UART on the same pins.
 
-- The nRF52832 needs sdk-nrf **2.9.2** or newer, the default. An older version is rejected, and so is
+- The nRF52832 needs sdk-nrf **2.9.2** or newer (the default is 2.9.3). An older version is rejected, and so is
   `toolchain: platformio`.
 - The nRF52832 has no USB. Logs go to UART0 (TX `P0.06`, RX `P0.08`) at 115200 baud, which reaches the PC
   through the board's USB serial chip; `USB_CDC` is rejected.
@@ -517,14 +517,15 @@ nrf52:
 # Example configuration entry
 nrf52:
   framework:
-    version: 2.9.2
+    version: 2.9.3
 ```
 
 ### Configuration variables
 
 - **version** (*Optional*, string): The nrf-sdk version. One of:
   - `2.6.1`  : Legacy
-  - `2.9.2`  : Stable (default)
+  - `2.9.2`  : Stable
+  - `2.9.3`  : Stable (default)
   - `3.2.0`  : Experimental (no Zigbee support)
   - `3.4.1`  : Required for the nRF54LM20 and its default there
 
