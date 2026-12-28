@@ -288,6 +288,27 @@ wifi_password: my_super_secret_password
 
 The secrets file must consist only of a flat mapping of keys to scalar values.
 
+#### Where the Secrets File Is
+
+`!secret` looks for its file in this order:
+
+1. In an included file, the `secrets.yaml` in that file's folder, if there is one.
+1. The main configuration's secrets file: the `secrets.yaml` in the main configuration's folder.
+
+To keep the secrets outside the configuration folder, set the `ESPHOME_SECRETS_FILE` environment variable to the path
+of a secrets file. It is then used in place of the `secrets.yaml` in the main configuration's folder. This suits a
+Docker or Kubernetes secret, or a file that a secrets manager writes to a private location when the container starts,
+and it lets you keep the configuration folder in git without any secrets in it. The ESPHome Device Builder reads and
+saves the same file in its secrets editor.
+
+```bash
+docker run -v "$PWD":/config -v /run/esphome-secrets:/run/secrets \
+  -e ESPHOME_SECRETS_FILE=/run/secrets/esphome.yaml ghcr.io/esphome/esphome
+```
+
+A relative path is taken from the folder ESPHome is started in. If the file does not exist, ESPHome stops with an
+error naming it.
+
 ### Substitutions
 
 The `substitutions:` feature allows you to define reusable values that can be referenced throughout your configuration.
