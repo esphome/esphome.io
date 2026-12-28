@@ -40,7 +40,7 @@ The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
 - **busy_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Busy pin.
 - **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): SPI chip select pin.
 - **irq_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to the radio's
-  interrupt output.
+  interrupt output. It must be a pin of the microcontroller itself, and not GPIO16 on the ESP8266.
 - **rst_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): Reset pin.
 - **frequency** (**Required**, frequency): Frequency of the transceiver, from 150 MHz to 960 MHz.
 - **bandwidth** (*Optional*, enum): Bandwidth can be `62_5kHz`, `125_0kHz`, `250_0kHz` or `500_0kHz`. Defaults to
@@ -49,7 +49,8 @@ The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
   takes longer to send. Defaults to `7`.
 - **coding_rate** (*Optional*, enum): Coding rate, can be `CR_4_5`, `CR_4_6`, `CR_4_7` or `CR_4_8`. Defaults to
   `CR_4_5`.
-- **preamble_size** (*Optional*, int): Length of the preamble in symbols, at least 6. Defaults to `8`.
+- **preamble_size** (*Optional*, int): Length of the preamble in symbols, from 6 to 65535. Defaults to `8`. A
+  setup in which a 255-byte packet would take longer to send than the radio allows is refused.
 - **crc_enable** (*Optional*, boolean): Adds a checksum to sent packets. Received packets with a wrong checksum are
   dropped. Defaults to `true`.
 - **sync_word** (*Optional*, int): The LoRa sync word, one byte. Use `0x12` for private networks. LoRaWAN uses
@@ -63,7 +64,7 @@ The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
   be set to `NONE`. Values can be `1_6V`, `1_7V`, `1_8V`, `2_2V`, `2_4V`, `2_7V`, `3_0V`, `3_3V` or `NONE`. Defaults to
   `NONE`.
 - **tcxo_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The time the radio waits for the TCXO to
-  start, at most 500 ms. Defaults to `5ms`.
+  start, from 31 µs to 500 ms. Only used when `tcxo_voltage` is set. Defaults to `5ms`.
 - **rf_switch** (*Optional*): Which of the radio's own outputs are high in each mode, for boards on which the radio
   controls the antenna switch. Each option takes one output or a list, from `DIO5`, `DIO6`, `DIO7`, `DIO8` and `DIO10`.
   `rx` must be given, and `tx` or `tx_hp` as described below; an empty list means all outputs are low. In any other
@@ -79,7 +80,8 @@ The pins, `tcxo_voltage` and `rf_switch` above are those of the T1000-E.
 - **on_packet** (*Optional*, [Automation](/automations/)): An automation to perform when a packet has been received. See
   [`on_packet`](#on_packet).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
-- **spi_id**, **data_rate** and **spi_mode** (*Optional*): See the [SPI Bus](/components/spi/).
+- **spi_id**, **data_rate** and **spi_mode** (*Optional*): See the [SPI Bus](/components/spi/). The bus needs both
+  `mosi_pin` and `miso_pin`. Defaults to `8MHz` and `mode0`.
 
 ## `on_packet`
 
@@ -94,12 +96,14 @@ lr1110:
   on_packet:
     then:
       - lambda: |-
-          char hex[256];  // Size appropriately for your data
+          char hex[format_hex_size(255)];
           ESP_LOGD("lambda", "packet %s", format_hex_to(hex, x));
           ESP_LOGD("lambda", "rssi %.1f snr %.1f", rssi, snr);
 ```
 
 ## Actions
+
+The actions take an optional `id` of the LR1110 to use, needed when there is more than one.
 
 ### `lr1110.send_packet` Action
 
@@ -113,6 +117,8 @@ on_...:
       data: [0xC5, 0x51, 0x78, 0x82, 0xB7, 0xF9, 0x9C, 0x5C]
 ```
 
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The LR1110 to send with. Needed when there is more than
+  one.
 - **data** (**Required**, string or list, [templatable](/automations/templates/)): The packet to send, 1 to 255 bytes,
   as a string in quotes or a list of bytes.
 
