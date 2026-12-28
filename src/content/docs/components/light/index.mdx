@@ -630,6 +630,8 @@ How a move behaves:
 - On a light that shows color and white together, a brightness move that takes over a color temperature fade brings
   the white channels back to full by its end. A `light.stop` before that makes them jump there.
 - On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
+- Effects that set the light themselves, such as `pulse`, `strobe` and `flicker`, replace a running move at their next
+  step, as they do with a transition. Stop such an effect first with `effect: none`.
 - On a [Home Assistant light](/components/light/homeassistant/), the brightness changes on the remote light only when
   the move stops or reaches its limit.
 
