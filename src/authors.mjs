@@ -35,4 +35,10 @@ export const authors = {
     picture: "https://avatars.githubusercontent.com/swoboda1337?size=64",
     url: "https://github.com/swoboda1337",
   },
+  marcel: {
+    name: "Marcel van der Veldt",
+    title: "Lead of Ecosystem",
+    picture: "https://avatars.githubusercontent.com/marcelveldt?size=64",
+    url: "https://github.com/marcelveldt",
+  },
 };
