@@ -42,6 +42,10 @@ media_player:
   order of preference. Each entry is one of `flac`, `opus`, or `pcm`, and a codec may only be listed
   once. The list must include `flac` or `pcm`. Defaults to `[flac, opus, pcm]`, or `[flac, pcm]` when
   `sample_rate` is not `48000`, since `opus` only supports 48 kHz audio.
+- **num_channels** (*Optional*, positive integer): The number of audio channels advertised to the
+  Sendspin server. Either `1` (mono) or `2` (stereo). Set to `1` for devices with a single speaker, so
+  the server sends a mono mix of both channels. Without it, such a device plays only the left channel
+  of a stereo stream. By default, both stereo and mono are advertised, with stereo preferred.
 - **buffer_size** (*Optional*, positive integer): The size of the audio buffer in bytes. Must be at
   least `25000`. Defaults to `1000000`.
 - **fixed_delay** (*Optional*, [Time](/guides/configuration-types/#time)): A constant, known playback
