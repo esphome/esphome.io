@@ -44,7 +44,7 @@ media_player:
 - **channels** (*Optional*, list of integers): The channel counts advertised to the Sendspin server, in order of
   preference. Each entry is `1` (mono) or `2` (stereo), and may only be listed once. If not set, Sendspin offers
   `[2, 1]` without the counts the speaker of the [Speaker Source Media Player](/components/media_player/speaker_source/)
-  pipeline cannot play, so a stereo-only speaker gets `[2]`. If set, every count must be one the speaker can play,
+  pipeline cannot play, so a stereo-only speaker gets `[2]`. If set, every count must be one that the speaker can play,
   otherwise the configuration is refused.
 - **codecs** (*Optional*, list of strings): The audio codecs advertised to the Sendspin server, in
   order of preference. Each entry is one of `flac`, `opus`, or `pcm`, and a codec may only be listed
@@ -75,8 +75,6 @@ media_player:
   buffer. One of `psram` or `internal`. Allocating in `internal` can reduce playback stuttering
   at the start of a stream on devices with slower PSRAM at the cost of using more internal RAM.
   Has minimal benefit on the ESP32-S3. Defaults to `psram`.
-- **sample_rate** (*Optional*, positive integer): **Deprecated**, use `formats` instead. Removed in 2027.7.0.
-- **bits_per_sample** (*Optional*, positive integer): **Deprecated**, use `formats` instead. Removed in 2027.7.0.
 - All other options from [Media Source](/components/media_source/).
 
 > [!TIP]
@@ -139,12 +137,12 @@ media_source:
 
 The player tells the Sendspin server how much audio it can hold and asks it to keep at least 500 ms buffered ahead.
 The space it reports is two thirds of `buffer_size`, the rest covering what each audio chunk costs beyond its audio.
-For large buffers it is less than that: incoming messages are stored in a ring buffer, and the reported space is
-capped at the largest message one slot of that ring can hold, which is about half the ring. When the configuration is
-compiled, a warning is printed for each advertised format whose 500 ms of uncompressed audio does not fit in the
-reported space, with the smallest `buffer_size` that fits. Playback may stutter with a smaller buffer. The check uses
-the uncompressed size, which is exact for `pcm` and the largest case for `flac`; `opus` is much smaller and is not
-checked. For example, at stereo:
+From a `buffer_size` of about `609000` it reports somewhat less, as one incoming message cannot be larger than about
+half of the buffer that stores the incoming messages: about 62% of `buffer_size` at the default size. When the
+configuration is compiled, a warning is printed for each advertised format whose 500 ms of uncompressed audio does not
+fit in the reported space, with the smallest `buffer_size` that fits. Playback may stutter with a smaller buffer. The
+check uses the uncompressed size, which is exact for `pcm` and the largest case for `flac`; `opus` is much smaller and
+is not checked. For example, at stereo:
 
 | Format                 | Smallest `buffer_size` |
 | ---------------------- | ---------------------- |
