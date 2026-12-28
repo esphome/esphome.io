@@ -87,6 +87,9 @@ When all connections are in use, a new client takes the place of the one that ha
 client is closed, which the log notes. A client whose bytes wait for their turn is closed only when all the
 others wait too. The client that has the turn is never closed this way, nor is the last
 client while its reply is still being sent. If no client can be closed, the new client is closed instead.
+A connection that is dead but not yet noticed as dead still holds its place, so when every place is taken, a client
+that reconnects can replace a healthy one, which then reconnects at once. Set `max_connections` one larger than the
+number of clients to avoid this.
 
 With `timeout`, every connection is timed on its own: a client with no byte in either direction for that long is
 closed, and the other clients stay connected. Bytes that wait for their turn count as traffic, and so does a turn
