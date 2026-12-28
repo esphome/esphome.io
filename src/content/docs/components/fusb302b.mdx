@@ -72,7 +72,8 @@ the sink may ask for any voltage. With `pps: true`, the component chooses the su
 
 1. A fixed supply with exactly `request_voltage` is used first.
 2. Otherwise the first PPS range that contains `request_voltage` is used, at the maximum current of that range.
-3. Otherwise the rule above applies: the highest fixed supply that does not exceed `request_voltage`.
+3. Otherwise the rule above applies: the highest fixed supply that does not exceed `request_voltage`, and a
+   warning is logged.
 
 A PPS source expects a new request at least every 10 seconds and ends the contract if none comes, so the component
 repeats the request every 8 seconds while a PPS contract is active. These repeats do not update the sensors and
@@ -81,6 +82,12 @@ once until a repeat gets through again. A rejected repeat triggers it each time.
 
 If a new voltage is requested during a PPS contract and the source does not answer, the component keeps the PPS
 contract and triggers [`on_request_failed`](#on_request_failed-trigger).
+
+When the source sends new capabilities that no longer cover the PPS contract, the component stops repeating the
+request. If the request for the new capabilities fails, the source has left the PPS contract, so the component
+triggers [`on_request_failed`](#on_request_failed-trigger) and requests 5 V instead. If no 5 V contract follows
+either, the sensors report 5 V Type-C default power (`0.50A @ 5V`), and both
+[`on_request_failed`](#on_request_failed-trigger) and [`on_power_ready`](#on_power_ready-trigger) are triggered.
 
 A source that only supports USB PD 2.0 offers no PPS, and the component uses rule 3. The same happens after a restart
 of the ESP32 when the source still holds a PD 2.0 contract from an older firmware, until the source is plugged in
@@ -165,7 +172,8 @@ This automation is triggered each time power negotiation is finished:
 
 The `voltage` sensor is updated before the automation runs, so use it to check which of the two applies. When a
 [`fusb302b.request_voltage`](#fusb302b-request_voltage-action) request fails while a contract is already in place,
-that contract stays valid and only [`on_request_failed`](#on_request_failed-trigger) is triggered.
+that contract stays valid and only [`on_request_failed`](#on_request_failed-trigger) is triggered. The exception is
+a PPS contract that the source no longer offers, see [PPS](#pps).
 
 ```yaml
 sensor:
@@ -196,12 +204,14 @@ This automation is triggered when a voltage request ends without a new contract:
   that runs after the component failed at boot.
 - After the first negotiation, for example after a [`fusb302b.request_voltage`](#fusb302b-request_voltage-action)
   action, the source does not send its capabilities when the component asks for them, even after a soft reset.
+  During a PPS contract no soft reset is sent, so the contract is not left without its repeated requests.
 - During a PPS contract, the repeated request is lost or rejected. See [PPS](#pps).
 
-A contract that is already in place stays valid. When the first request after attach fails, the component stays at
-5 V and [`on_power_ready`](#on_power_ready-trigger) is triggered as well. It is not triggered when the source does
-not support Power Delivery, or when a request is cut short because communication with the FUSB302B fails: that
-triggers [`on_error`](#on_error-trigger) instead.
+A contract that is already in place stays valid, unless it is a PPS contract that the source no longer offers (see
+[PPS](#pps)). When the first request after attach fails, the component stays at 5 V and
+[`on_power_ready`](#on_power_ready-trigger) is triggered as well. It is not triggered when the source does not support
+Power Delivery, or when a request is cut short because communication with the FUSB302B fails: that triggers
+[`on_error`](#on_error-trigger) instead.
 
 ```yaml
 fusb302b:
