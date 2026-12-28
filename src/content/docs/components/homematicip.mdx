@@ -12,9 +12,11 @@ it pairs the devices with the QR code on their label, and needs neither of these
 
 These devices are supported:
 
-| Device                                                                                                                | Model                 |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| [Bosch Smart Home Light Control](https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/) | `bosch-light-control` |
+| Device                                          | Model                 |
+| ----------------------------------------------- | --------------------- |
+| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` |
+
+[light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 
 ## Radio
 
@@ -55,8 +57,8 @@ packet_interface:
 The [packet interface](/components/packet_interface/sx126x/) must not have any layers, such as `addressing`, as the
 devices do not know them.
 
-The band may be used for only 1 % of the time. The component keeps to this limit, counted since its start. When it is
-reached, commands are not carried out, with a warning in the log.
+The band may be used for only 1 % of the time, so the component sends for at most 36 seconds in any hour. A restart
+begins a new count. When the limit is reached, commands are not carried out, with a warning in the log.
 
 ## Example Configuration
 
@@ -161,8 +163,8 @@ switch:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
   is more than one.
-- All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state** and
-  **initial_state** have no effect, as the device keeps its state itself.
+- All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
+  and **initial_state** have no effect, as the device keeps its state itself.
 
 ## See Also
 
