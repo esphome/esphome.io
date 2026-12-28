@@ -16,8 +16,8 @@ password and keyboard-interactive authentication are never offered.
 
 The component is available on the ESP32 with the ESP-IDF framework, except the ESP32-C2. It uses the
 [wolfSSH](https://github.com/wolfSSL/wolfssh) and [wolfSSL](https://github.com/wolfSSL/wolfssl) libraries, which add
-about 200 KB of flash. Only the code for the configured key types is built. The first build downloads the release
-sources of both libraries from GitHub, so it needs `git` and network access.
+about 210 to 290 KB of flash, depending on the chip. Only the code for the configured key types is built. The first
+build downloads the release sources of both libraries from GitHub, so it needs `git` and network access.
 
 > [!NOTE]
 > A session is an interactive terminal on the UART. Running a command (`ssh <device address> <command>`) and
@@ -33,6 +33,8 @@ sources of both libraries from GitHub, so it needs `git` and network access.
 > [!NOTE]
 > Baud rate, data bits, parity and stop bits are set on the UART bus. They are not options of this component, and
 > the terminal size an SSH client sends is not passed on.
+> At 115200 baud and faster, UART output can be lost while Wi-Fi stalls; a larger `rx_buffer_size` on the UART bus
+> helps (8192 at 115200 baud).
 
 The example assumes a [UART bus](/components/uart/) with the id `uart_bus` is configured.
 
