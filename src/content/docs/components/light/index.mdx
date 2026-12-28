@@ -591,8 +591,9 @@ on_...:
 
 ### `light.move` Action
 
-This [Action](/automations/actions/#all-actions) changes the brightness or color temperature of a light at a constant
-speed until it reaches its limit or a [`light.stop`](#light-stop-action) action runs. Use it for hold-to-dim buttons.
+This [Action](/automations/actions/#all-actions) changes the brightness or color temperature of a light that supports it
+at a constant speed until it reaches its limit or a [`light.stop`](#light-stop-action) action runs. Use it for
+hold-to-dim buttons.
 
 ```yaml
 on_...:
@@ -646,6 +647,8 @@ How a move behaves:
   reaches its limit.
 - Effects that set the light themselves, such as `pulse`, `strobe` and `flicker`, replace a running move at their next
   step, as they do with a transition. Stop such an effect first with `effect: none`.
+- An effect started during a move to 0% can leave the light on at 0% when the effect ends. It then stays dark until the
+  next command.
 
 ### `light.stop` Action
 
