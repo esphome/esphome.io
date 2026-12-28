@@ -36,7 +36,10 @@ HUB75 displays are RGB LED matrix panels that use parallel row updating to creat
 
 **Supported Panel Types:**
 
-- "Two scan" panels (1/16 and 1/32 scan rates)
+- Standard two-scan panels (e.g., 1/8, 1/16, and 1/32 scan rates)
+- Four-scan panels via `scan_wiring` presets, and custom four- or eight-scan panels via `scan_rate`,
+  `scan_segment_width`, and `scan_flags`
+- Panels with binary (ABCDE), SM5368, or direct row decoders
 - Panels with various driver chips (FM6124, FM6126A, ICN2038S, MBI5124, DP3246, etc.)
 
 ## Pin Connections
@@ -62,7 +65,11 @@ HUB75 panels use a standard connector with the following pins:
 | GND       | Ground               | N/A            |
 
 > [!NOTE]
-> The E pin is only required for 1/32 scan panels (panels with 32 or 64 rows). It can be omitted for 1/16 scan panels.
+> Which address pins (`a_pin`–`e_pin`) are required depends on `row_decoder` and the panel's scan rate (number of row
+> addresses). For the default `BINARY` row decoder, `e_pin` is only required for panels with more than 16 row addresses
+> (such as 64-row 1/32 scan panels), and unused higher address pins can be omitted. `SM5368` uses `a_pin` (row clock),
+> `b_pin` (BK), and `c_pin` (row data) only. `DIRECT` uses `a_pin`–`b_pin` (2 row addresses) or `a_pin`–`d_pin` (4 row
+> addresses).
 
 > [!TIP]
 > Use a [board preset](#board-presets) to automatically configure pins for common hardware, or specify all pins manually if using custom wiring.
@@ -143,7 +150,7 @@ display:
     b_pin: GPIO19
     c_pin: GPIO5
     d_pin: GPIO17
-    e_pin: GPIO18  # Optional, omit for 1/16 scan panels
+    e_pin: GPIO18  # Optional, omit if not required for your scan rate / row decoder
     lat_pin: GPIO4
     oe_pin: GPIO15
     clk_pin: GPIO16
@@ -183,13 +190,48 @@ For creating larger displays by chaining multiple panels:
 ### Panel Hardware (Optional)
 
 - **scan_wiring** (*Optional*, enum): Panel scan wiring pattern. Defaults to `STANDARD_TWO_SCAN`. One of:
-  - `STANDARD_TWO_SCAN` - Standard 1/16 or 1/32 scan (most common)
-  - `SCAN_1_4_16PX_HIGH` - 1/4 scan for 16px high panels
-  - `SCAN_1_8_32PX_HIGH` - 1/8 scan for 32px high panels
-  - `SCAN_1_8_32PX_FULL` - 1/8 scan for 32px high panels where the segment width is the full length of the panel
-  - `SCAN_1_8_40PX_HIGH` - 1/8 scan for 40px high panels
-  - `SCAN_1_8_64PX_HIGH` - 1/8 scan for 64px high panels
+  - `STANDARD_TWO_SCAN` - Standard two-scan (`panel_height / 2` row addresses, e.g., 1/8, 1/16, or 1/32 scan; most
+    common)
+  - `SCAN_1_4_16PX_FULL` - 1/4 scan for 16px-high panels (full-width segments)
+  - `SCAN_1_8_32PX_INTERLEAVED` - 1/8 scan for 32px-high panels (interleaved segments, 16px wide on 64×32 panels)
+  - `SCAN_1_8_32PX_FULL` - 1/8 scan for 32px-high panels (full-width segments, e.g., P4-1921)
+  - `SCAN_1_10_40PX_FULL` - 1/10 scan for 40px-high panels (full-width segments)
+  - `SCAN_1_16_64PX_BITSWAP` - 1/16 scan for 64px-high panels (full-width segments, 8-row blocks bit-swapped)
 
+  > [!WARNING]
+  > The legacy `scan_wiring` names are deprecated and will be removed in ESPHome 2027.6.0. Update existing
+  > configurations to the new names:
+  >
+  > - `SCAN_1_4_16PX_HIGH` → `SCAN_1_4_16PX_FULL`
+  > - `SCAN_1_8_32PX_HIGH` → `SCAN_1_8_32PX_INTERLEAVED`
+  > - `SCAN_1_8_40PX_HIGH` → `SCAN_1_10_40PX_FULL`
+  > - `SCAN_1_8_64PX_HIGH` → `SCAN_1_16_64PX_BITSWAP`
+
+- **scan_rate** (*Optional*, int): Number of row addresses (`1`–`255`), as printed on the panel PCB (for example `8S` =
+  `8`). By default, derived from `panel_height` and `scan_wiring` (`panel_height / 2` for `STANDARD_TWO_SCAN`, or
+  `panel_height / 4` for the other `scan_wiring` presets). Must be `panel_height / 2`, `panel_height / 4` (four-scan),
+  or `panel_height / 8` (eight-scan). Use with `scan_wiring: STANDARD_TWO_SCAN` to describe a four- or eight-scan panel
+  that no `scan_wiring` preset covers. If set alongside another `scan_wiring`, it must match that preset's scan rate.
+- **scan_segment_width** (*Optional*, int): Width in pixels (`1`–`65535`) of each segment of the shift chain on four-
+  and eight-scan panels. Must divide `panel_width` evenly (common values: `1`, `4`, `8`, `16`, `32`). Only valid on
+  four- and eight-scan panels. Defaults to the `scan_wiring` preset's segment width, or `panel_width`.
+- **scan_flags** (*Optional*, list of enum): Fine-tuning flags for four- and eight-scan panel coordinate remapping.
+  Only valid (when non-empty) on four- and eight-scan panels. Any combination of:
+  - `REVERSE_SLOTS` - Reverse the slot order (on four-scan panels, swaps the two slots)
+  - `ALTERNATE_SEGMENTS` - Also reverse the slot order on every odd segment (requires `scan_segment_width` smaller
+    than `panel_width`)
+  - `REVERSE_EVEN_SLOTS` - Reverse pixel order within slots 0 and 2 (on four-scan panels, the first slot of each
+    segment)
+  - `REVERSE_ODD_SLOTS` - Reverse pixel order within slots 1 and 3 (on four-scan panels, the second slot of each
+    segment)
+  - `REVERSE_BLOCK_ROWS` - Reverse row order within each row block
+- **row_decoder** (*Optional*, enum): Row decoder / row addressing mode controlling how row-select pins are driven.
+  Defaults to `BINARY`. One of:
+  - `BINARY` - Standard binary row addressing using address pins A–E (default; supports up to 32 row addresses)
+  - `SM5368` - SM5368-style shift-register row selection using `a_pin` (row clock), `b_pin` (BK), and `c_pin` (row
+    data); only `a_pin`–`c_pin` are required
+  - `DIRECT` - Direct row drivers with one active-low pin per row address (`a_pin`–`b_pin` for 2 row addresses, or
+    `a_pin`–`d_pin` for 4 row addresses); only valid for panels with 2 or 4 row addresses
 - **shift_driver** (*Optional*, enum): LED shift register driver chip type. Defaults to `GENERIC`. One of:
   - `GENERIC` - Standard shift register (default)
   - `FM6124` - FM6124 driver
@@ -220,14 +262,30 @@ For creating larger displays by chaining multiple panels:
 - **r2_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Red data pin for bottom half.
 - **g2_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Green data pin for bottom half.
 - **b2_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Blue data pin for bottom half.
-- **a_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 0.
-- **b_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 1.
-- **c_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 2.
-- **d_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 3.
-- **e_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 4. Required for 1/32 scan panels (32+ rows), omit for 1/16 scan panels.
 - **lat_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Latch/strobe pin.
 - **oe_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Output enable pin.
 - **clk_pin** ([Pin Schema](/guides/configuration-types/#pin-schema)): Clock pin.
+
+**Address pins (required as needed by `row_decoder` and scan rate when `board` is not specified):**
+
+Unused address pins can be omitted.
+
+- **a_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 0 (`BINARY`), row clock
+  (`SM5368`), or row 0 select (`DIRECT`).
+- **b_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 1 (`BINARY`), BK
+  (`SM5368`), or row 1 select (`DIRECT`).
+- **c_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 2 (`BINARY`), row data
+  (`SM5368`), or row 2 select (`DIRECT`).
+- **d_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 3 (`BINARY`), or row 3
+  select (`DIRECT`).
+- **e_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): Row address bit 4 (`BINARY`). Required
+  for `BINARY` panels with more than 16 row addresses (e.g., 64-row 1/32 scan panels).
+
+> [!NOTE]
+> With `row_decoder: BINARY`, the required address pins depend on the panel's scan rate (number of row addresses):
+> none for 1, `a_pin` for 2, `a_pin`–`b_pin` for 3–4, `a_pin`–`c_pin` for 5–8, `a_pin`–`d_pin` for 9–16, and
+> `a_pin`–`e_pin` for 17–32. `SM5368` requires `a_pin`–`c_pin`. `DIRECT` requires `a_pin`–`b_pin` for 2 row addresses or
+> `a_pin`–`d_pin` for 4 row addresses.
 
 ### Advanced Timing (Optional)
 
@@ -390,7 +448,7 @@ display:
     b_pin: GPIO19
     c_pin: GPIO5
     d_pin: GPIO17
-    e_pin: GPIO18  # Required for 1/32 scan panels
+    e_pin: GPIO18  # Optional, required for 1/32 scan (e.g., 64-row) panels
     lat_pin: GPIO4
     oe_pin: GPIO15
     clk_pin: GPIO16
@@ -412,6 +470,38 @@ display:
     latch_blanking: 2
     lambda: |-
       it.fill(Color(255, 0, 0));  # Red background
+```
+
+### Custom Four- or Eight-Scan Panel
+
+For four- or eight-scan panels not covered by a `scan_wiring` preset, keep `scan_wiring: STANDARD_TWO_SCAN` (the
+default) and specify `scan_rate`, `scan_segment_width`, and `scan_flags`:
+
+```yaml
+display:
+  - platform: hub75
+    id: matrix_display
+    board: adafruit-matrix-portal-s3
+    panel_width: 64
+    panel_height: 32
+    # Eight-scan panel: 4 row addresses (panel_height / 8)
+    scan_rate: 4
+    scan_segment_width: 16
+    scan_flags:
+      - REVERSE_SLOTS
+```
+
+### SM5368 Row Decoder Panel
+
+```yaml
+display:
+  - platform: hub75
+    id: matrix_display
+    board: adafruit-matrix-portal-s3
+    panel_width: 64
+    panel_height: 32
+    scan_wiring: SCAN_1_8_32PX_FULL
+    row_decoder: SM5368
 ```
 
 ### 2×2 Grid Layout
@@ -436,10 +526,14 @@ display:
 - **ESP32 support**: This component works with ESP32, ESP32-S2, ESP32-S3, and ESP32-P4. It does NOT work with ESP32-C3, ESP32-C2, ESP32-C6, or ESP32-H2.
 - **Memory limitations**: The DMA buffer can consume significant RAM. Larger displays or longer panel chains may not fit in available memory. ESP32-S3 with PSRAM is recommended for large installations.
 - **Board presets**: Using a board preset is the easiest way to get started. It automatically configures all pins correctly for popular hardware.
-- **Pin configuration**: If not using a board preset, all pins (except `e_pin`) must be specified manually. There are no default pin values.
+- **Pin configuration**: If not using a board preset, all RGB data pins, control pins, and the address pins required by
+  your `row_decoder` and scan rate must be specified manually. There are no default pin values.
 - **Driver compatibility**: Different panels use different shift register chips. If colors appear wrong or the display doesn't work, try different `shift_driver` settings. FM6126A/ICN2038S is very common in modern panels.
 - **Power supply**: Always use a dedicated power supply for the panels. LED matrices can draw significant current (multiple amps for larger displays).
-- **E pin requirement**: The E pin is required for 1/32 scan panels (32 or 64 rows). It can be omitted for 1/16 scan panels (16 rows).
+- **Address pin requirements**: Required address pins depend on `row_decoder` and the panel's scan rate. With
+  `row_decoder: BINARY`, `e_pin` is required for panels with more than 16 row addresses (such as 64-row 1/32 scan
+  panels), and unused higher address pins can be omitted. `SM5368` only requires `a_pin`–`c_pin`; `DIRECT` requires
+  `a_pin`–`b_pin` (2 row addresses) or `a_pin`–`d_pin` (4 row addresses).
 - **Clock phase**: MBI5124 driver requires `clock_phase: true` to function correctly.
 
 ## See Also
