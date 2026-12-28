@@ -255,6 +255,50 @@ dimensions:
 
 When using the `CUSTOM` model with rotation, if the chip does not support hardware transform use `transform: disabled` to disable hardware transform and ensure software rotation.
 
+## Panel Power Modes
+
+The `mipi_spi.set_power_mode` action puts the display panel into a low-power state and restores it. Three modes are available:
+
+| Mode | Description |
+|------|-------------|
+| `on` | Panel fully active; display contents are visible and the panel accepts write commands. |
+| `display_off` | The panel stops showing content (DISPLAYOFF command) but remains awake. It can be woken to `on` without a long delay. Use this when the display should be blank but responsive. |
+| `sleep` | The panel enters MIPI sleep (SLEEPIN command). After waking, a controller-specific delay applies before the panel is ready again (120 ms for ST77922). Use this for the deepest power saving while content is already in the framebuffer. |
+
+While the panel is in `sleep` or transitioning, draw calls are suppressed so no SPI traffic is generated. After waking, all panel parameters (inversion, brightness, etc.) are restored automatically.
+
+> [!NOTE]
+> Panel power modes are only supported by controllers listed below. Using `mipi_spi.set_power_mode` on an unsupported display will raise a configuration error. Backlight control and touch behaviour are **not** managed by this action — control them separately if needed.
+
+**Supported controllers:** ST77922 (ES3C35P, ES3C35P-NS)
+
+### Actions
+
+- **`mipi_spi.set_power_mode`** (*action*):
+  - **id** (**Required**, [ID](/guides/configuration-types/#id-configuration-types)) of the `mipi_spi` display component.
+  - **mode** (**Required**): One of `"on"`, `display_off`, or `sleep`.
+
+### Example
+
+```yaml
+button:
+  - platform: template
+    name: Sleep display
+    on_press:
+      - mipi_spi.set_power_mode:
+          id: lcd
+          mode: sleep
+  - platform: template
+    name: Wake display
+    on_press:
+      - mipi_spi.set_power_mode:
+          id: lcd
+          mode: "on"
+```
+
+> [!NOTE]
+> The action is asynchronous. If you need to redraw the display after waking from `sleep`, allow for the controller's wake delay (120 ms for ST77922) before issuing further commands.
+
 ## LCD Backlights
 
 Many displays have an integrated backlight, which may need to be turned on for the display to show. This backlight is not controlled
