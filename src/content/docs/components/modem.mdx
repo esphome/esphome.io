@@ -122,7 +122,8 @@ on_...:
 
 ### `modem.disable` Action
 
-Disconnects the modem and turns its radio off.
+Disconnects the modem and turns its radio off. It does not press the [`power_key`](#powering-the-modem). If the key has
+just switched the modem on, the radio is turned off once the modem answers, after `boot_time`.
 
 ```yaml
 on_...:
@@ -217,26 +218,27 @@ The component first checks whether the modem answers, so a modem that is already
 the modem kept its power) is never pressed. When it gets no answer, it presses the key for `switch_on_time` and
 sends nothing for `boot_time`, then checks again. Every third press in a row without an answer is preceded by a
 hold of `switch_off_time`, which switches off a modem that is on but has stopped answering, so the next press
-starts it afresh. Later presses wait longer, like the checks do, up to a minute apart, and each is preceded by a check,
-so a modem that was only slow to start is not pressed again. A press is shorter than the hold that switches the modem
-off. `modem.disable` does not use the key; a modem the key has just switched on has its radio turned off once it
-answers, after `boot_time`.
+starts it afresh. Later presses wait longer, up to a minute apart, and each is preceded by a check, so a modem that
+was only slow to start is not pressed again.
+
+`power_key` takes a pin, or a mapping with these options:
 
 - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin, active while the key is
   held. Most boards drive the key through a transistor, so the pin is high while the key is held; set
   `inverted: true` where the pin drives the key directly.
 - **switch_on_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
   the modem on, from `10ms` to `5s`. Must be shorter than `switch_off_time` and, for a model in the table below,
-  than the shortest hold that switches it off in its hardware design guide.
+  than the shortest hold that switches it off in its hardware design guide. Defaults to the model's value in the
+  table below; required for `GENERIC`.
 - **switch_off_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
-  the modem off, from `100ms` to `10s`.
+  the modem off, from `100ms` to `10s`. Defaults to the model's value in the table below; required for `GENERIC`.
 - **boot_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long nothing is sent to the modem after
-  it is switched on, from `1s` to `60s`. Some modems that receive data while they start stay silent until they are switched
-  off.
+  it is switched on, from `1s` to `60s`. Some modems that receive data while they start stay silent until they are
+  switched off. Defaults to the model's value in the table below; required for `GENERIC`.
 
-The times default to the model's, from its hardware design guide (for `SIM7670`, the A7670 series guide). A module
-can behave differently from its guide; if the modem does not start, or switches off when it should start, set the
-times in the configuration. For `GENERIC` all three are required.
+The defaults come from each model's hardware design guide (for `SIM7670`, the A7670 series guide). A module can
+behave differently from its guide; if the modem does not start, or switches off when it should start, set the times
+in the configuration.
 
 | Model | `switch_on_time` | `switch_off_time` | `boot_time` |
 | --- | --- | --- | --- |
