@@ -215,11 +215,12 @@ modem:
 ```
 
 The component first checks whether the modem answers, so a modem that is already on (the ESP32 restarted while
-the modem kept its power) is never pressed. When it gets no answer, it presses the key for `switch_on_time` and
-sends nothing for `boot_time`, then checks again. Every third press in a row without an answer is preceded by a
+the modem kept its power) is never pressed. When a check gets no answer, it presses the key for `switch_on_time` and
+sends nothing for `boot_time`, then checks again. Every fourth press in a row without an answer is preceded by a
 hold of `switch_off_time`, which switches off a modem that is on but has stopped answering, so the next press
-starts it afresh. Later presses wait longer, up to a minute apart, and each is preceded by a check, so a modem that
-was only slow to start is not pressed again.
+starts it afresh. The hold waits for the fourth check because a modem left stuck by a restart of the ESP32 can need
+that many checks to answer. Checks wait longer each time, up to a minute apart, and a press only follows a check
+that got no answer.
 
 `power_key` takes a pin, or a mapping with these options:
 
@@ -231,7 +232,8 @@ was only slow to start is not pressed again.
   than the shortest hold that switches it off in its hardware design guide. Defaults to the model's value in the
   table below; required for `GENERIC`.
 - **switch_off_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the key is held to switch
-  the modem off, from `100ms` to `10s`. Defaults to the model's value in the table below; required for `GENERIC`.
+  the modem off, from `100ms` to `10s`. For a model in the table below, at least the shortest hold that switches it
+  off in its hardware design guide. Defaults to the model's value in the table below; required for `GENERIC`.
 - **boot_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long nothing is sent to the modem after
   it is switched on, from `1s` to `60s`. Some modems that receive data while they start stay silent until they are
   switched off. Defaults to the model's value in the table below; required for `GENERIC`.
