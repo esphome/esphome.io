@@ -632,6 +632,8 @@ How a move behaves:
   transition. A [`light.stop`](#light-stop-action) reports the value the light got to.
 - A color temperature move only runs while the light is on in a color mode with color temperature:
   `COLOR_TEMPERATURE`, `COLD_WARM_WHITE`, `RGB_COLOR_TEMPERATURE` or `RGB_COLD_WARM_WHITE`. Otherwise nothing happens.
+- A color temperature move needs to know the light's range. On `cwww` and `rgbww` lights, set
+  `cold_white_color_temperature` and `warm_white_color_temperature`. Without them the move only logs a warning.
 - The attribute that is not moving, brightness or color temperature, stays where it is, also when the move takes over
   a running transition.
 - A move toward a limit the light is already at changes nothing: a running move of the same attribute stops there, and
