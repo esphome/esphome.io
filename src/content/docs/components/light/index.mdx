@@ -637,7 +637,8 @@ How a move behaves:
 - A move toward a limit the light is already at changes nothing: a running move of the same attribute stops there, and
   a fade that does not change that attribute goes on to its end.
 - On a light that shows color and white together, a brightness move that takes over a color temperature fade brings
-  the white channels back to full by its end. A `light.stop` before that makes them jump there.
+  the white channels back to full by its end. A `light.stop` before that holds them where they are. They then stay at
+  that level, also at full brightness, until `light.turn_on` sets a color temperature or the white levels.
 - On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
 - On a [Home Assistant light](/components/light/homeassistant/), the remote light changes only when the move stops or
   reaches its limit.
