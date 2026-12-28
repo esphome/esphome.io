@@ -415,13 +415,16 @@ cover:
 High logging levels and slow `on_frame` handlers can delay reading received frames. Frames continue to arrive while
 the main loop is busy, and the receive queue can overflow if it is not drained fast enough.
 
-The CAN bus component logs each received frame at `DEBUG` level and its payload as a hexadecimal message at `VERBOSE`
-level. Reducing the `canbus` log level can help on a busy bus. For example:
+The CAN bus component logs each received and sent frame, with its payload as a hexadecimal message, at `VERBOSE`
+level. These lines are not shown at the default `DEBUG` level, because logging every frame on a busy bus can stall
+the main loop. To see them while debugging, build with the `VERBOSE` level and raise only the `canbus` tag:
 
 ```yaml
 logger:
+  level: VERBOSE
+  initial_level: DEBUG
   logs:
-    canbus: INFO
+    canbus: VERBOSE
 ```
 
 With ESP32 hardware UART logging, messages are written to the ESP-IDF UART driver's transmit buffer. When the buffer
