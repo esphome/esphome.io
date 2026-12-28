@@ -54,7 +54,7 @@ camera_encoder:
 
 - **quality** (*Optional*, int): Sets JPEG compression quality, from `1` to `100`. Defaults to `80`.
 
-- **chroma_subsampling** (*Optional*, string): How much color detail is kept: `"4:4:4"` (all of it, for sharp colored
+- **chroma_subsampling** (*Optional*, enum): How much color detail is kept: `"4:4:4"` (all of it, for sharp colored
   text), `"4:2:2"` or `"4:2:0"` (smallest images). The quotes are required, because YAML reads the value as a number
   without them. Defaults to `"4:2:0"`. Grayscale images are always encoded as grayscale.
 
@@ -63,7 +63,7 @@ camera_encoder:
 
 - **buffer_expand_size** (*Optional*, int): Number of bytes to expand the output buffer by when an image does not
   fit, from `0` to `2097152`. With `0` the buffer does not grow, and an image that does not fit is dropped.
-  Defaults to `32768`.
+  The buffer grows to at most 4 bytes per pixel of the image. Defaults to `32768`.
 
 Frames in the RGB565 format are first copied to a second buffer, because the codec expects the two bytes of each pixel
 in the other order. This takes as much memory as one frame, and more time than the encoding itself. Grayscale and
