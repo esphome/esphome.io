@@ -382,8 +382,8 @@ change the climate state.
 The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, `yaa1fb8`, and `yag1fb3` models use the common GREE
 state fields while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and
 otherwise unused fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
-The `yaa1fb8` and `yag1fb3` remotes send three messages per command: the receiver reads the fan speed from the second,
-and on `yag1fb3` decodes low target temperatures (8 to 15 °C) from the third.
+The `yaa1fb8` and `yag1fb3` remotes send three messages per command, and the receiver reads the fan speed from the
+second. The third is fixed on `yaa1fb8` and ignored; on `yag1fb3` it carries target temperatures from 8 to 15 °C.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
@@ -429,7 +429,9 @@ The `generic`, `yag`, and `yaw1f` models have no feature switches; configuring o
 
 For models with supported GREE feature switches, received feature bits update the configured switches and are preserved
 when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`,
-`yaa1fb8`, and `yag1fb3`, switch states are restored at startup.
+`yaa1fb8`, and `yag1fb3`, switch states are restored at startup but not sent then: the unit gets them with the next
+climate or switch change. On every model, a switch changed before the climate is set up, for example by an early
+`on_boot` automation, sends nothing.
 
 On `yb1fa` and `yx1ff`, feature switches do not restore a saved state or transmit IR during startup. They initially
 publish the protocol default state and are synchronized by the first valid frame received from the physical remote.
