@@ -1,0 +1,405 @@
+---
+description: "Download a TensorFlow Lite Micro model into PSRAM while it is needed, run it and free the memory again."
+title: "TFLite HTTP Runtime"
+---
+
+The `tflite_http_runtime` component runs a TensorFlow Lite model that is not stored in the firmware. The device
+downloads it over HTTP(S) into [PSRAM](/components/psram/), runs it on one or more inputs and frees all of its memory
+again. Nothing is written to flash.
+
+Use it for a model that is needed now and then, such as a meter reading once an hour, or for several models that do not
+fit in memory together. A model that runs all the time belongs in flash, with the
+[TFLite Micro Runtime](/components/tflite_micro_runtime/).
+
+A model does nothing by itself. It is run by [another component](#running-it-from-a-component), or by the
+[`run` action](#tflite_http_runtimerun-action).
+
+```yaml
+psram:
+  mode: octal  # ESP32-S3 only: octal or quad, as your board has it
+
+http_request:
+
+tflite_http_runtime:
+  - id: updown
+    url: https://github.com/nliaudat/meternet/blob/main/models/updown_uint8.tflite
+  - id: reader
+    url: https://github.com/nliaudat/meternet/blob/main/models/reader_uint8.tflite
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the model.
+- **url** (**Required**, string): The HTTP(S) address of the `.tflite` file. The link of a GitHub file page is converted
+  to the address of the file. The server has to send a `Content-Length` header.
+- **file** (*Optional*, string): A copy of the same model on the computer that builds the firmware. Without it, the
+  build downloads the model from `url`.
+- **tensor_arena_size** (*Optional*, bytes): Where the device starts measuring the memory the model needs. Only needed
+  when the build cannot estimate it.
+- **on_result** (*Optional*, [Automation](/automations/)): Actions to run after each inference, while the
+  [outputs](#reading-the-outputs) can be read. Actions that wait, such as `delay`, are not allowed here.
+- **http_request_id** (*Optional*, [ID](/guides/configuration-types/#id)): The
+  [HTTP Request](/components/http_request/) component to download with.
+
+## Running It from a Component
+
+A component takes the ID of the model in its own configuration, implements `ModelListener` and calls `run()`. This one
+reads the digits of a picture one after the other, with a single download:
+
+```yaml
+digit_reader:
+  model_id: digits
+
+tflite_http_runtime:
+  - id: digits
+    url: https://example.com/digits.tflite
+```
+
+```python
+# digit_reader/__init__.py
+import esphome.codegen as cg
+from esphome.components.tflite_http_runtime import TFLiteHttpRuntime
+import esphome.config_validation as cv
+from esphome.const import CONF_ID
+
+DEPENDENCIES = ["tflite_http_runtime"]
+
+DigitReader = cg.esphome_ns.namespace("digit_reader").class_("DigitReader", cg.Component)
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.declare_id(DigitReader),
+        cv.Required("model_id"): cv.use_id(TFLiteHttpRuntime),
+    }
+).extend(cv.COMPONENT_SCHEMA)
+
+
+async def to_code(config):
+    model = await cg.get_variable(config["model_id"])
+    var = cg.new_Pvariable(config[CONF_ID], model)
+    await cg.register_component(var, config)
+```
+
+```cpp
+// digit_reader/digit_reader.h
+#pragma once
+
+#include <span>
+#include <vector>
+#include "esphome/components/tflite_http_runtime/tflite_http_runtime.h"
+#include "esphome/core/component.h"
+#include "esphome/core/log.h"
+
+namespace esphome::digit_reader {
+
+class DigitReader final : public Component, public tflite_http_runtime::ModelListener {
+ public:
+  explicit DigitReader(tflite_http_runtime::TFLiteHttpRuntime *model) : model_(model) {}
+
+  /// Start a reading; returns at once. The zones must stay valid until it ends.
+  bool read(const std::vector<std::span<const uint8_t>> &zones) {
+    if (this->model_->is_running())
+      return false;
+    this->zones_ = zones;
+    this->next_ = 0;
+    return this->model_->run(this);
+  }
+
+  // The model is loaded and waits for an input
+  std::span<const uint8_t> get_model_input() override {
+    if (this->next_ >= this->zones_.size())
+      return {};
+    return this->zones_[this->next_];
+  }
+
+  // The outputs can be read here; return true while there is another input
+  bool on_model_result() override {
+    for (size_t i = 0; i < this->model_->output_count(); i++) {
+      const TfLiteTensor *output = this->model_->output_tensor(i);
+      ESP_LOGD("digit_reader", "Zone %zu, output %zu: %zu bytes", this->next_, i, output->bytes);
+    }
+    return ++this->next_ < this->zones_.size();
+  }
+
+  // All memory is free again: the place to start another model
+  void on_model_end(bool succeeded) override {
+    if (!succeeded)
+      ESP_LOGW("digit_reader", "The reading failed at zone %zu", this->next_);
+  }
+
+ protected:
+  tflite_http_runtime::TFLiteHttpRuntime *model_;
+  std::vector<std::span<const uint8_t>> zones_;
+  size_t next_{0};
+};
+
+}  // namespace esphome::digit_reader
+```
+
+`run()` does not block, and has to be called on the main loop. It returns `false`, without calling the listener, when
+this model is already running or the run cannot be started. Otherwise the main loop calls the listener:
+
+| Method | When | What to do |
+|---|---|---|
+| `get_model_input()` | The model is loaded, and again after each `true` from `on_model_result()`. | Return the input. |
+| `on_model_result()` | An inference succeeded. | Read the outputs. Return `true` to run another input. |
+| `on_model_end(succeeded)` | Once, when all memory is free. | Handle a failure, or start another model. |
+
+- The input is exactly the bytes of the input tensor. It must stay valid until its result or the end. An empty input
+  ends the run as failed.
+- `get_model_spec()` gives the input width, height, channels and type from the first `get_model_input()` on, so a
+  component can prepare its inputs there.
+- `set_input_pipeline()` and `set_output_decoder()` take the pipeline and the decoder of a model kind. The input is
+  then what that pipeline expects, such as an RGB888 frame.
+- The listener must exist until `on_model_end()`.
+
+## Reading the Outputs
+
+`output_count()` is the number of outputs and `output_tensor(index)` is one of them, as a `const TfLiteTensor *`. They
+are only valid in `on_model_result()` and `on_result`. `tflite_output_processor::read_tensor_value(tensor, index,
+&value)` reads one value as a `float`, whatever the type of the tensor.
+
+## `tflite_http_runtime.run` Action
+
+Runs the model on one input. The next action starts when the memory is free again, so a list of these actions runs
+several models one after the other.
+
+```yaml
+button:
+  - platform: template
+    name: "Run Model"
+    on_press:
+      - tflite_http_runtime.run:
+          id: updown
+          data: |-
+            static const uint8_t PICTURE[48 * 320 * 3] = {};  // a black picture
+            return {PICTURE, sizeof(PICTURE)};
+      - logger.log: "The memory is free again"
+```
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The model to run. Required with several models.
+- **data** (**Required**, [lambda](/automations/templates/#config-lambda)): Returns the input as a
+  `std::span<const uint8_t>`. It is called when the model is loaded.
+- **on_error** (*Optional*, [Action](/automations/actions/#all-actions)): Actions to run after a failed run, once its
+  memory is free. The log gives the reason. The actions after `run` follow as well, unless `on_error` stops the script.
+
+## Memory of a Run
+
+| Step | Allocated or freed |
+|---|---|
+| Startup | Nothing |
+| Download | The model, with the size the server announces, and a task with a 10 KB stack in internal RAM |
+| Load | The tensor arena, with the size measured on the device |
+| After the last result is read, or an error | The interpreter, the arena, the model and the task are freed |
+
+The model and the arena are only ever placed in PSRAM; if they do not fit, the run fails. These are the models of
+[meternet](https://github.com/nliaudat/meternet) as an example. The arena is a lower bound calculated from the model
+file:
+
+| Model | Input | Model size | Arena, at least |
+|---|---|---|---|
+| `updown` | 48 x 320 | 38 KB | 0.5 MB |
+| `reader` | 48 x 320 | 631 KB | 1.0 MB |
+| `finder` | 256 x 256 | 343 KB | 2.4 MB |
+
+Each block needs one contiguous piece of free PSRAM. While it measures, the device briefly uses a somewhat larger arena.
+
+## Changing the Model
+
+The build reads the model to compile in its operators and to record its checksum. When the file at the URL changes, its
+runs fail until you build and install the firmware again. Link to a fixed commit or release instead of a branch to avoid
+this.
+
+## Example: Read a Water Meter with Automations
+
+This needs no component of its own. It reads a water meter from a fixed [camera](/components/esp32_camera/). `updown`
+tells whether the counter is upside down, then `reader` reads its digits. Set the `crop_` values to the rectangle of the
+counter in the picture. `camera_decoder` keeps the decoded picture, so both models see the same one.
+
+```yaml
+substitutions:
+  crop_x: "160"
+  crop_y: "200"
+  crop_w: "320"
+  crop_h: "48"
+
+camera_decoder:
+  id: jpeg
+  output_type: RGB888
+
+globals:
+  - id: want_picture
+    type: bool
+  - id: upside_down
+    type: bool
+  - id: counter  # the input of both models, only allocated during a reading
+    type: RAMUniquePtr<uint8_t[]>
+
+text_sensor:
+  - platform: template
+    id: meter_reading
+    name: "Meter Reading"
+
+interval:
+  - interval: 1h
+    then:
+      - lambda: |-
+          id(want_picture) = true;
+          id(my_camera)->request_image(esphome::camera::IDLE);
+
+esp32_camera:
+  # The settings of your camera board go here
+  id: my_camera
+  resolution: 640x480
+  on_image:
+    - if:
+        condition:
+          lambda: |-
+            if (!id(want_picture) || id(read_meter)->is_running())
+              return false;
+            id(want_picture) = false;
+            esphome::camera::CameraImageSpec spec{};
+            return id(jpeg)->decode(image.data, image.length, &spec) == esphome::camera::DECODER_ERROR_SUCCESS &&
+                   spec.width == 640 && spec.height == 480;
+        then:
+          - script.execute: read_meter
+
+script:
+  - id: read_meter
+    then:
+      - lambda: |-
+          id(upside_down) = false;
+          id(counter) = RAMAllocator<uint8_t>().make_unique_array_for_overwrite(320 * 48 * 3);
+      - script.execute: cut_counter
+      - tflite_http_runtime.run:
+          id: updown
+          data: return {id(counter).get(), 320 * 48 * 3};
+          on_error:
+            - script.execute: stop_reading
+      - script.execute: cut_counter  # again, now the right way up
+      - tflite_http_runtime.run:
+          id: reader
+          data: return {id(counter).get(), 320 * 48 * 3};
+      - lambda: id(counter).reset();
+
+  - id: stop_reading
+    then:
+      - script.stop: read_meter
+      - lambda: id(counter).reset();
+
+  - id: cut_counter
+    then:
+      - lambda: |-
+          // Both models take a 320 x 48 RGB picture of the counter
+          const int width = 320, height = 48;
+          auto *picture = id(jpeg)->get_output_buffer();
+          uint8_t *data = id(counter).get();
+          if (picture == nullptr || data == nullptr)
+            return;
+          const uint8_t *pixels = picture->get_data_buffer();
+          for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+              int from_x = x * ${crop_w} / width;
+              int from_y = y * ${crop_h} / height;
+              if (id(upside_down)) {
+                from_x = ${crop_w} - 1 - from_x;
+                from_y = ${crop_h} - 1 - from_y;
+              }
+              memcpy(data, pixels + ((${crop_y} + from_y) * 640 + ${crop_x} + from_x) * 3, 3);
+              data += 3;
+            }
+          }
+
+tflite_http_runtime:
+  - id: updown
+    url: https://github.com/nliaudat/meternet/blob/main/models/updown_uint8.tflite
+    on_result:
+      - lambda: |-
+          float score = 0;
+          esphome::tflite_output_processor::read_tensor_value(id(updown)->output_tensor(0), 0, &score);
+          id(upside_down) = score > 0;
+
+  - id: reader
+    url: https://github.com/nliaudat/meternet/blob/main/models/reader_uint8.tflite
+    on_result:
+      - lambda: |-
+          const TfLiteTensor *output = id(reader)->output_tensor(0);
+          auto read = [output](int index) {
+            float value = -INFINITY;
+            esphome::tflite_output_processor::read_tensor_value(output, index, &value);
+            return value;
+          };
+          // Each of the 10 slots holds 100 wheel positions in tenths of a digit, then "no wheel"
+          const int slots = 10, no_wheel = 100;
+          int position[slots];
+          int wheels = 0;
+          for (; wheels < slots; wheels++) {
+            const int slot = wheels * (no_wheel + 1);
+            const float empty = read(slot + no_wheel);
+            float best = -INFINITY, sum = 1;
+            for (int i = 0; i < no_wheel; i++) {
+              const float value = read(slot + i);
+              sum += expf(value - empty);
+              if (value > best) {
+                best = value;
+                position[wheels] = i;
+              }
+            }
+            if (1 / sum >= 0.9f)
+              break;
+          }
+          if (wheels == 0) {
+            ESP_LOGW("meter", "No counter in the picture");
+            return;
+          }
+          // The last wheel is rounded down; a wheel in front of it only turns while all after it are at 9
+          std::string digits(wheels, '0');
+          const int last = position[wheels - 1];
+          digits[wheels - 1] = '0' + (last + 1) / 10 % 10;
+          float carry = last + 1 >= 100 ? 0 : std::max(last / 10.0f - 9, 0.0f);
+          for (int i = wheels - 2; i >= 0; i--) {
+            const int digit = ((int) floorf(position[i] / 10.0f - carry + 0.5f) + 10) % 10;
+            digits[i] = '0' + digit;
+            if (digit != 9)
+              carry = 0;
+          }
+          id(meter_reading)->publish_state(digits);
+```
+
+The models are not always right: compare a new reading with the last one before you rely on it. If the camera moves, the
+crop has to be set again.
+
+## Example: A Small Model Decides When to Run a Large One
+
+A classifier in flash can look at every frame with [`tflite_camera`](/components/tflite_camera/), and start the reading
+above only when it is sure enough. Replace the `interval:` of that example with:
+
+```yaml
+tflite_camera:
+  - id: watcher
+    camera_id: my_camera
+    model: "models/watcher.tflite"
+    min_interval: 5s
+    decoder_id: watcher_result
+    on_result:
+      - lambda: |-
+          const auto &result = id(watcher_result)->result();
+          if (result.value == 1 && result.confidence > 0.8f && !id(read_meter)->is_running()) {
+            id(want_picture) = true;
+            id(my_camera)->request_image(esphome::camera::IDLE);
+          }
+```
+
+`watcher` stays in memory all the time, so the downloaded models have to fit in the PSRAM that is left. While one model
+runs, the others wait or skip a frame.
+
+> [!WARNING]
+> [`micro_wake_word`](/components/micro_wake_word/) has its own interpreter and does not take part in this order. Stop
+> it with `micro_wake_word.stop` before a run, and start it again afterwards.
+
+## See Also
+
+- [TFLite Micro Runtime](/components/tflite_micro_runtime/)
+- [TFLite Camera](/components/tflite_camera/)
+- [HTTP Request](/components/http_request/)
+- [PSRAM](/components/psram/)
