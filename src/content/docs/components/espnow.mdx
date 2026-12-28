@@ -75,7 +75,9 @@ lambda variables describing the received packet:
     structure, but only `info.rx_ctrl->rssi` (signal strength in dBm) and `info.rx_ctrl->timestamp` (microseconds) are
     filled in; all other fields read as `0`. On the ESP8266 it is a small ESPHome structure with only `rssi` and
     `timestamp`; `rssi` is always `0` there and the other `wifi_pkt_rx_ctrl_t` fields do not exist.
-- `data`: A `const uint8_t *` pointer to the received payload.
+- `data`: A `const uint8_t *` pointer to the received payload. It is only valid until the first `delay` or other action
+  that waits; after that it may hold a newer packet. Copy the bytes you need before the wait, for example into a
+  [global variable](/components/globals).
 - `size`: A `uint16_t` giving the length of the payload in bytes.
 
 These variables are only valid for the duration of the synchronous part of the automation. If the automation
