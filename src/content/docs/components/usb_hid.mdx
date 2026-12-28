@@ -47,7 +47,7 @@ uses at least two, a hub also uses channels, and the ESP32-S2 and ESP32-S3 have 
 Not supported:
 
 - Media keys, such as volume and play. They are not part of the boot protocol.
-- Lighting the Caps Lock, Num Lock and Scroll Lock indicators.
+- Scroll Lock and its indicator.
 - Game controllers, touch screens, drawing tablets and other HID devices.
 
 > [!NOTE]
@@ -128,8 +128,9 @@ key_collector:
           args: [x.c_str()]
 ```
 
-Characters follow the US keyboard layout, with Shift but without Caps Lock and Num Lock: the numeric keypad always sends
-digits. Keys pressed together with Control, Alt or GUI send no character. Enter sends `\r`, Backspace sends `\b` and Tab
+Characters follow the US keyboard layout, with Shift, Caps Lock and Num Lock. Num Lock is on after a restart; without it,
+the digits and the point of the numeric keypad send no character. All keyboards share Caps Lock and Num Lock, and show
+them with their indicators. Keys pressed together with Control, Alt or GUI send no character. Enter sends `\r`, Backspace sends `\b` and Tab
 sends `\t`.
 
 ## See Also
