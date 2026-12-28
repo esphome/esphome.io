@@ -109,10 +109,10 @@ display:
   removed. This helps prevent stale commands from being executed after delays. Set to ``0`` to disable age-based
   removal (commands are only limited by queue size). With a `command_spacing` above `0ms`, at most 16 commands are
   unanswered at a time, and a command still unanswered 3 s after it was sent is removed together with the older ones,
-  also when this is set to `0`. This waits until no answer from the display is left to read. A command not yet sent
-  is not removed this way. When the lost answer was for a setup command, the setup then ends and `on_setup` runs. An
-  answer that comes after its command was removed can be taken as the answer to the next query, which then gets the
-  wrong value.
+  also when this is set to `0`. The removal waits until all answers received from the display have been read. A
+  command not yet sent is not removed this way. If the removed command was the last one the setup was waiting for,
+  the setup is treated as complete and `on_setup` runs. An answer that comes after its command was removed can be
+  taken as the answer to the next query, which then gets the wrong value.
   **Note:** Very low values (e.g., \<50ms) may cause commands
   to be dropped before transmission due to ESPHome's loop timing (~16ms). Recommended minimum is 100ms when enabled.
   Range: 0-65535. Defaults to ``8000`` (8 seconds).
@@ -139,7 +139,8 @@ display:
 
 - **command_spacing** (*Optional*, [Time](/guides/configuration-types#time)): Sets the minimum time between commands sent to the Nextion display.
   A higher value can help prevent buffer overflows but will result in slower interface updates.
-  Range is `0-255ms`. Defaults to `0ms` (disabled).
+  Range is `0-255ms`. Defaults to `0ms` (disabled). Above `0ms`, it also limits the unanswered commands and removes
+  lost ones, see `max_queue_age`.
 
 - **max_commands_per_loop** (*Optional*, integer): Limits the number of commands processed per loop cycle.
   This helps prevent stack overflows when a large number of commands are queued.
