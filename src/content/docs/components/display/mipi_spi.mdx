@@ -279,6 +279,14 @@ While the panel is in `sleep` or transitioning, draw calls are suppressed so no 
   - **id** (**Required**, [ID](/guides/configuration-types/#id)) of the `mipi_spi` display component.
   - **mode** (**Required**): One of `"on"`, `display_off`, or `sleep`.
 
+### Conditions
+
+- **`mipi_spi.is_power_mode`** (*condition*):
+  - **id** (**Required**, [ID](/guides/configuration-types/#id)) of the `mipi_spi` display component.
+  - **mode** (**Required**): One of `"on"`, `display_off`, or `sleep`.
+
+  Returns `true` when the panel is in the given mode and no power-mode transition is in progress.
+
 ### Example
 
 ```yaml
@@ -295,6 +303,16 @@ button:
       - mipi_spi.set_power_mode:
           id: lcd
           mode: "on"
+  - platform: template
+    name: Is asleep?
+    on_press:
+      - if:
+          condition:
+            mipi_spi.is_power_mode:
+              id: lcd
+              mode: sleep
+          then:
+            - logger.log: "Display is asleep"
 ```
 
 > [!NOTE]
