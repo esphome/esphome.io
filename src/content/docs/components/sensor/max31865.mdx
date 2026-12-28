@@ -53,6 +53,7 @@ sensor:
 - **rtd_nominal_resistance** (**Required**, float): Nominal resistance of the RTD at 0°C. PT100 is 100 Ω, PT1000 is 1000 Ω.
 - **mains_filter** (*Optional*, string): The mains power frequency to reject (`50 Hz` or `60 Hz`  ). Defaults to `60 Hz`.
 - **rtd_wires** (*Optional*, int): The number of RTD wires. Be sure to solder board jumpers to match! Defaults to `4`.
+- **fault_detection** (*Optional*, boolean): Run the MAX31865's automatic fault detection cycle before each conversion. Set to `false` to skip the cycle and start the conversion directly (after a short VBIAS settle delay). Disable this if the sensor never completes the cycle and reports `Fault detection incomplete` (some clone boards do this). Defaults to `true`.
 - **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [SPI Component](/components/spi) if you want to use multiple SPI buses.
 - All other options from [Sensor](/components/sensor).
 
