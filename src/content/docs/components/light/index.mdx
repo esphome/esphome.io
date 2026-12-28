@@ -591,8 +591,9 @@ on_...:
 
 ### `light.move` Action
 
-This [Action](/automations/actions/#all-actions) changes the brightness of a light at a constant speed until it reaches
-its limit or a [`light.stop`](#light-stop-action) action runs. Use it for hold-to-dim buttons.
+This [Action](/automations/actions/#all-actions) changes the brightness of a light that supports brightness at a
+constant speed until it reaches its limit or a [`light.stop`](#light-stop-action) action runs. Use it for hold-to-dim
+buttons.
 
 ```yaml
 on_...:
@@ -632,6 +633,8 @@ How a move behaves:
 - On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
 - Effects that set the light themselves, such as `pulse`, `strobe` and `flicker`, replace a running move at their next
   step, as they do with a transition. Stop such an effect first with `effect: none`.
+- An effect started during a move to 0% can leave the light on at 0% when the effect ends. It then stays dark until the
+  next command.
 - On a [Home Assistant light](/components/light/homeassistant/), the brightness changes on the remote light only when
   the move stops or reaches its limit.
 
