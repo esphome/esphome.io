@@ -303,11 +303,12 @@ reboot the device before the next one starts. Before the first write, every imag
 the app must start with the ESP32 image header, and the partition table must have the right size and a matching
 checksum. If a later step fails, the log names the steps already written; this order keeps the device bootable after
 each step. The device must be running a firmware with `allow_partition_access: true` configured on the
-[ESPHome OTA platform](/components/ota/esphome/#updating-the-partition-table-on-esp32), and the same power risks as
-a [bootloader update](/components/ota/esphome/#updating-the-bootloader-on-esp32) apply. This rebuilds a device over
-Wi-Fi the way a USB flash writes the bootloader and the partition table together with the app; existing NVS data is
-retained when the new partition layout leaves the `nvs` partition in place, so unlike a USB `erase_flash` it is not
-a factory reset.
+[ESPHome OTA platform](/components/ota/esphome/#updating-the-partition-table-on-esp32). Losing power or resetting
+the device during the bootloader or the partition table step can leave it needing a serial flash, as for a
+[bootloader update](/components/ota/esphome/#updating-the-bootloader-on-esp32), so use a stable power supply.
+This rebuilds a device over Wi-Fi the way a USB flash writes the bootloader and the partition table together with the
+app; existing NVS data is retained when the new partition layout leaves the `nvs` partition in place, so unlike a USB
+`erase_flash` it is not a factory reset.
 
 ```shell
 esphome upload --factory my-device.yaml
