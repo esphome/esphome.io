@@ -251,12 +251,14 @@ Only on `ESP32`:
 
 ### Light
 
-[Lights](/components/light/#config-light) are implemented as `on_off_light`, `dimmable_light`, or `color_dimmable_light` using
-on_off, level control, and color control clusters. Zigbee cannot handle multiple brightness channels, so setting color or color
-temperature on lights with both white and rgb channels (rgbw, rgbct, rgbww) is only supported if color_interlock is set.
-Additionally, only color temperature or color is supported by zigbee. Cold/warm white is only supported if min/max mired is given
-and combined lights (rgbct or rgbww) can only work in one mode or the other. Support for rgbw lights is very limited as the white
-channel cannot be controlled independently. Lights support both directions including reporting and names and effects are currently
+[Lights](/components/light/#config-light) are implemented as `on_off_light`, `dimmable_light`, or
+`color_dimmable_light` using on_off, level control, and color control clusters. Zigbee cannot handle multiple
+brightness channels, so setting color or color temperature on lights with both white and rgb channels
+(rgbw, rgbct, rgbww) is only supported if color_interlock is set.
+Both RGB and color-temperature controls are exposed when supported, but only one mode can be active at a time.
+Cold/warm-white lights require `cold_white_color_temperature` and `warm_white_color_temperature` to expose
+color-temperature control. For rgbw lights, the white channel cannot be controlled independently.
+Lights can be controlled over Zigbee and report state changes. Names and effects are currently
 not exposed. Note that Z2M does not detect all features and does not setup reporting automatically.
 
 ## See Also
