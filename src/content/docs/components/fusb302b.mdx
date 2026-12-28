@@ -24,7 +24,7 @@ fusb302b:
 
 - **interrupt_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): The GPIO pin connected to the `INT_N`
   output of the FUSB302B. `INT_N` is an open-drain output; the internal pull-up of the pin is enabled by default.
-- **request_voltage** (**Required**, float): The voltage to request from the source, from `5` to `20` V. Without
+- **request_voltage** (**Required**, voltage): The voltage to request from the source, from `5` to `20` V. Without
   `pps`, only whole volts are allowed. With `pps: true`, steps of 0.1 V are allowed too, for example `7.4V`. See
   [Power Negotiation](#power-negotiation).
 - **pps** (*Optional*, boolean): Use the Programmable Power Supply (PPS) of a USB PD 3.0 source for voltages that no
@@ -77,8 +77,9 @@ the sink may ask for any voltage. With `pps: true`, the component chooses the su
 
 A PPS source expects a new request at least every 10 seconds and ends the contract if none comes, so the component
 repeats the request every 8 seconds while a PPS contract is active. These repeats do not update the sensors and
-trigger no automation. If repeats are lost in a row, [`on_request_failed`](#on_request_failed-trigger) is triggered
-once until a repeat gets through again. A rejected repeat triggers it each time.
+trigger no automation. The first repeat that gets no answer triggers [`on_request_failed`](#on_request_failed-trigger),
+and the component then repeats the request every second, keeping the PPS contract. Further lost repeats do not
+trigger it again until a repeat gets through. A rejected repeat triggers it each time.
 
 If a new voltage is requested during a PPS contract and the source does not answer, the component keeps the PPS
 contract and triggers [`on_request_failed`](#on_request_failed-trigger).
@@ -89,9 +90,9 @@ triggers [`on_request_failed`](#on_request_failed-trigger) and requests 5 V inst
 either, the sensors report 5 V Type-C default power (`0.50A @ 5V`), and both
 [`on_request_failed`](#on_request_failed-trigger) and [`on_power_ready`](#on_power_ready-trigger) are triggered.
 
-A source that only supports USB PD 2.0 offers no PPS, and the component uses rule 3. The same happens after a restart
-of the ESP32 when the source still holds a PD 2.0 contract from an older firmware, until the source is plugged in
-again.
+A source that only supports USB PD 2.0 offers no PPS, and the component uses rule 3. The same happens when the source
+still holds a PD 2.0 contract made by an ESPHome version without USB PD 3.0 support, for example right after an OTA
+update: the source keeps using PD 2.0 until it is plugged in again.
 
 ```yaml
 fusb302b:
