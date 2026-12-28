@@ -107,13 +107,8 @@ display:
 
 - **max_queue_age** (*Optional*, [Time](/guides/configuration-types#time)): Maximum age in milliseconds for queued commands before they are automatically
   removed. This helps prevent stale commands from being executed after delays. Set to ``0`` to disable age-based
-  removal (commands are only limited by queue size). With a `command_spacing` above `0ms`, at most 16 commands are
-  unanswered at a time, and a command still unanswered 1 s after it was sent is removed together with the older ones,
-  also when this is set to `0`. The removal waits until all answers received from the display have been read. A
-  command not yet sent is not removed this way. If the removed command was the last one the setup was waiting for,
-  the setup is treated as complete and `on_setup` runs. An answer that comes after its command was removed can be
-  taken as the answer to the next query, which then gets the wrong value. After a page change that keeps the display
-  busy for longer than 1 s, a few values can be wrong for several seconds before this corrects itself.
+  removal (commands are only limited by queue size). With a `command_spacing` above `0ms`, unanswered commands are
+  also removed after 1 s, even when this is set to `0`; see `command_spacing`.
   **Note:** Very low values (e.g., \<50ms) may cause commands
   to be dropped before transmission due to ESPHome's loop timing (~16ms). Recommended minimum is 100ms when enabled.
   Range: 0-65535. Defaults to ``8000`` (8 seconds).
@@ -140,9 +135,20 @@ display:
 
 - **command_spacing** (*Optional*, [Time](/guides/configuration-types#time)): Sets the minimum time between commands sent to the Nextion display.
   A higher value can help prevent buffer overflows but will result in slower interface updates.
-  Range is `0-255ms`. Defaults to `0ms` (disabled). Above `0ms`, it also limits the unanswered commands and removes
-  lost ones, see `max_queue_age`. When set, on ESP8266 a command also waits until the display has sent nothing for
-  5 ms, because the software serial port cannot receive while it sends.
+  Range is `0-255ms`. Defaults to `0ms` (disabled). At 9600 baud, use `30ms` or more: at `20ms`, commands go out
+  while the display is still answering earlier ones.
+
+  Above `0ms`, at most 16 commands are unanswered at a time, and a command still unanswered 1 s after it was sent is
+  removed together with the older ones, also when `max_queue_age` is `0`. The removal waits until all answers received
+  from the display have been read. A command not yet sent is not removed this way. If the removed command was the last
+  one the setup was waiting for, the setup is treated as complete and `on_setup` runs. An answer that comes after its
+  command was removed can be taken as the answer to the next query, which then gets the wrong value. After a page
+  change that keeps the display busy for longer than 1 s, a few values can be wrong for several seconds before this
+  corrects itself.
+
+  When set, on ESP8266 a command also waits until the display has sent nothing for 5 ms, because the software serial
+  port cannot receive while it sends. While the display sends without such a pause, commands are held, and after
+  `max_queue_age` they are removed without having been sent.
 
 - **max_commands_per_loop** (*Optional*, integer): Limits the number of commands processed per loop cycle.
   This helps prevent stack overflows when a large number of commands are queued.
