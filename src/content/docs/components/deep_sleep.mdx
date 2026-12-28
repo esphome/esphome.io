@@ -53,7 +53,8 @@ deep_sleep:
 - **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) / list): Only on
   ESP32/BK72xx/nRF52. A single pin to wake up to once in deep sleep mode. Use the inverted property to wake up to
   LOW signals.
-  On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/).
+  On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/), and it does not
+  end a sleep started by `deep_sleep.enter` with a `sleep_duration`.
   See [Wakeup Pin on nRF52](#deep_sleep-nrf52_wakeup_pin).
   If you want to specify multiple wake-up pins (BK72xx only) specify them under `wakeup_pin` using a list of entries consisting of:
   - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema))
@@ -134,7 +135,7 @@ becomes active, when USB power is connected, or after a reset.
 deep_sleep:
   run_duration: 5min
   wakeup_pin:
-    number: P0.XX
+    number: P0.06
     inverted: true
     mode:
       input: true
