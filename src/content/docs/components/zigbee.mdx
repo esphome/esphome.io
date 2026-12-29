@@ -327,6 +327,9 @@ Limitations:
 - Cold/warm-white lights require `cold_white_color_temperature` and `warm_white_color_temperature` to expose
   color-temperature control.
 - For RGBW lights, the white channel cannot be controlled independently.
+- Zigbee starts a new light transition every 100ms and local light actions overwrite calls from Zigbee. This
+  means that also nested calls (for example a `set_brightness` action with an `on_turn_on` trigger)
+  stop a Zigbee transition immediately.
 - Names and effects are currently not exposed.
 - Zigbee2MQTT does not set up reporting automatically. If local actions are used for control enable it
   in Zigbee2MQTT manually.
