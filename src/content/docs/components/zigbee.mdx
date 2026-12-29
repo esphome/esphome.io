@@ -15,8 +15,9 @@ Additional properties must be configured manually in Home Assistant.
 
 > [!NOTE]
 > You will need a Zigbee coordinator like **Zigbee2MQTT** or **ZHA**. Other commercial Zigbee hubs most likely do not
-> support ESPHome components and might have issues with changing firmware.
-> When using Zigbee2MQTT, make sure to use a recent version as features are added in parallel.
+> support ESPHome components and might have issues with changing firmware. It is adviced to always use the latest version
+> as features are added in parallel. When using Zigbee2MQTT, make sure to use at least 2.8.0 for general support and
+> 2.14.4 for lights.
 
 ## Supported Hardware
 
@@ -34,7 +35,8 @@ to the coordinator.
 
 > [!CAUTION]
 > Whenever the configuration is changed, the device should be removed and re-added to the Zigbee network.
-> For Zigbee2MQTT, make sure to check `clear cache` when removing. This is especially important if components are added or removed or if names change.
+> For Zigbee2MQTT, make sure to check `clear cache` when removing the device. This is especially important if
+> components are added or removed or if names change.
 > Sometimes a changed configuration can lead to boot loops. In this case use `wipe_on_boot` or erase the flash manually.
 
 <span id="config-zigbee"></span>
@@ -232,7 +234,7 @@ The following limitations apply on `nRF52`:
 
 > [!NOTE]
 > Existing configurations do not need to add `endpoint`. Changing an existing endpoint ID changes the device's Zigbee
-> description; follow the re-pairing and re-interview guidance under [Supported Hardware](#supported-hardware).
+> description; follow the re-pairing guidance under [Supported Hardware](#supported-hardware).
 
 ## Supported Components
 
@@ -252,7 +254,7 @@ The following components are exposed over Zigbee if they have a name and if they
 
 Only on `ESP32`:
 
-- [Light](/components/light/#config-light): All light types are exposed over Zigbee without name and effects.
+- [Light](/components/light/#config-light): Lights are exposed over Zigbee without name and effects.
 
 ## Component Implementation Details
 
@@ -287,7 +289,7 @@ Only on `ESP32`:
   Defaults to `generic`.
 
 > [!NOTE]
-> Battery voltage is currently not detected by Z2M and ZHA adds it as an extra attribute to the battery entity.
+> Battery voltage is currently not detected by Zigbee2MQTT and ZHA adds it as an extra attribute to the battery entity.
 
 ### Switch
 
@@ -318,14 +320,16 @@ and present_value attributes. On `ESP32` additionally the application type attri
 over Zigbee and report state changes.
 
 Limitations:
+
 - Zigbee cannot handle multiple brightness channels, so setting color or color temperature on lights
-  with both white and rgb channels (rgbw, rgbct, rgbww) is only supported if `color_interlock` is set.
+  with both white and rgb channels (RGBW, RGBCT, RGBWW) is only supported if `color_interlock` is set.
 - Both RGB and color-temperature controls are exposed when supported, but only one mode can be active at a time.
 - Cold/warm-white lights require `cold_white_color_temperature` and `warm_white_color_temperature` to expose
   color-temperature control.
-- For rgbw lights, the white channel cannot be controlled independently.
+- For RGBW lights, the white channel cannot be controlled independently.
 - Names and effects are currently not exposed.
-- Z2M does not setup reporting automatically.
+- Zigbee2MQTT does not set up reporting automatically. If local actions are used for control enable it
+  in Zigbee2MQTT manually.
 
 ## See Also
 
