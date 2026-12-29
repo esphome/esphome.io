@@ -222,6 +222,28 @@ Autofocus Setting:
     to start, and for a focus request to reach focus, `100ms` to `2s`. Defaults to `2s`. It does not shorten the
     firmware upload itself or the camera driver's wait for the sensor to accept a focus request.
 
+Sensor Registers:
+
+- **sensor_registers** (*Optional*, list): Registers written to the sensor for sensor options this component does not
+  offer, 1 to 255 entries. The addresses and values depend on the sensor; see its datasheet. The list is written every
+  time the camera settings are applied: when the camera starts or restarts, and when a setting such as brightness or
+  JPEG quality changes. It is written after the other settings and the window, so it wins over them. A window set or
+  cleared at run time does not write the list again; it wins again at the next settings change.
+
+  - **address** (**Required**, int): Register address, `0` to `0xFFFF`.
+  - **value** (**Required**, int): Value to write, `0` to `0xFF`.
+  - **mask** (*Optional*, int): Only the bits set here are changed. Defaults to `0xFF`.
+
+This example shows the square test pattern of an OV5640:
+
+```yaml
+esp32_camera:
+  # ...
+  sensor_registers:
+    - address: 0x503D
+      value: 0x82
+```
+
 Single Image Settings:
 
 - **capture_delay** (*Optional*, [Time](/guides/configuration-types/#time)): Wait this long before a
@@ -377,6 +399,29 @@ on_...:
 
 > [!NOTE]
 > The action pauses the rest of the device until it ends; see [Autofocus](#autofocus) for how long.
+
+## Writing Sensor Registers
+
+### `esp32_camera.set_sensor_register` Action
+
+Writes a sensor register at runtime. The write is lost when the camera restarts, for example after a change of
+resolution. A settings change also overwrites it if `sensor_registers` or a camera setting uses the same register.
+A wrong value can stop the camera from delivering pictures until it is restarted.
+
+This example turns on the square test pattern of an OV5640:
+
+```yaml
+on_...:
+  then:
+    - esp32_camera.set_sensor_register:
+        id: my_camera
+        address: 0x503D
+        value: 0x82
+```
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+- **address**, **value** (**Required**, [templatable](/automations/templates/), int): As for `sensor_registers`.
+- **mask** (*Optional*, [templatable](/automations/templates/), int): As for `sensor_registers`. Defaults to `0xFF`.
 
 ## Configuration examples
 
