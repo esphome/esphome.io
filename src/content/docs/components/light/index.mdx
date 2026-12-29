@@ -612,10 +612,11 @@ on_...:
 - **duration** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): The time
   the move takes to cross the **whole** range: 0% to 100% whatever the `brightness_limits`, or the coldest to the
   warmest color temperature. A move over part of the range takes the same share of this time: from 10% to 90% with
-  `duration: 4s` takes 3.2 seconds. Defaults to `5s`. In a lambda, return the time in milliseconds.
+  `duration: 4s` takes 3.2 seconds. Must be more than `0s`. Defaults to `5s`. In a lambda, return the time in
+  milliseconds; `0` or less makes the change at once.
 - **brightness_limits** (*Optional*): Limits for a brightness move. Not allowed with `color_temperature`.
   - **min_brightness** (*Optional*, percentage): The brightness to dim down to. A move `UP` from below it starts at
-    it. Defaults to `1%`.
+    it. Must be below `max_brightness`. Defaults to `1%`.
   - **max_brightness** (*Optional*, percentage): The brightness to brighten up to. Defaults to `100%`.
 
 > [!NOTE]
