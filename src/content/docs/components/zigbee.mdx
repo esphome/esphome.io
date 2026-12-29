@@ -353,7 +353,7 @@ Each endpoint has the following options:
 - **clusters** (*Optional*, list): Clusters on this endpoint. Each cluster has these options:
   - **cluster_id** (**Required**, enum or int): A supported standard cluster name or its numeric ID, or a custom
     cluster ID from `0xFC00` to `0xFFFF`. For supported names see the
-    [esp-zigbee-sdk cluster list](https://docs.espressif.com/projects/esp-zigbee-sdk/en/latest/esp32/introduction.html#zcl-clusters)
+    [esp-zigbee-sdk cluster list](https://docs.espressif.com/projects/esp-zigbee-sdk/en/latest/esp32/introduction.html#zcl-clusters).
   - **role** (*Optional*, enum): `server` or `client`. Defaults to `server`. The same cluster ID can be defined once
     for each role on an endpoint.
   - **attributes** (*Optional*, list): Attributes in the cluster. Each attribute has these options:
@@ -371,8 +371,8 @@ Each endpoint has the following options:
       standard or custom cluster. Validation enforces this only in custom clusters; in a standard cluster, a custom
       attribute without `access` is not added and an error is logged at boot. Can be set to overwrite the ZCL
       definition for standard attributes.
-    - **report** (*Optional*, enum): `default`, `enable`, or `force`. Can be used without `access`; `access`
-      is required for `enable` and `force`, which add the reporting access flag.
+    - **report** (*Optional*, enum): `default`, `enable`, or `force`. Defaults to `default`, which leaves `access`
+      unchanged. `enable` and `force` both add the reporting flag to `access`, so they require `access`.
 
 The following limitations apply:
 
