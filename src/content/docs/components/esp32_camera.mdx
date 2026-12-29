@@ -295,8 +295,9 @@ pixels than the frame has is rejected, so pick a larger window or a lower `resol
 window whose size is not the `resolution` is rejected. Other sensors cannot read out a window: setting one fails, and a
 `window` in the configuration is skipped with a warning at startup.
 
-A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda,
-clears the window, so set it again afterwards. If a window cannot be applied, the previous one stays in place.
+A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda or
+the `resolution` select, clears the window, so set it again afterwards. If a window cannot be applied, the previous one
+stays in place.
 
 ### `esp32_camera.set_window` Action
 
@@ -375,7 +376,7 @@ switch:
   - platform: esp32_camera
     vertical_flip:
       name: Vertical Flip
-      restore_mode: RESTORE_DEFAULT_OFF
+      restore_mode: RESTORE_DEFAULT_ON
     horizontal_mirror:
       name: Horizontal Mirror
 
@@ -398,8 +399,13 @@ select:
 | `number` | `contrast`, `brightness`, `saturation`, `ae_level`, `aec_value`, `agc_value`, `jpeg_quality` |
 | `select` | `special_effect`, `wb_mode`, `aec_mode`, `agc_mode`, `agc_gain_ceiling`, `resolution` |
 
-Numbers and selects start from the values of the `esp32_camera` configuration and are not saved across reboots. A
-switch restores its state when `restore_mode` asks for it. Changing the resolution restarts the camera.
+Numbers and selects start from the values of the `esp32_camera` configuration and are not saved across reboots.
+Switches also start from the configuration, unless `restore_mode` is set: a `RESTORE_*` mode uses the saved state, and
+before one is saved its `DEFAULT_ON` or `DEFAULT_OFF` part. `vertical_flip` and `horizontal_mirror` default to `true`,
+so the example uses `RESTORE_DEFAULT_ON` to keep the picture unchanged on the first boot.
+
+Changing the resolution restarts the camera. This clears a [window](#reading-out-a-window), and an OV5640 needs its
+[autofocus](#autofocus) firmware uploaded again.
 
 The `jpeg_quality` number covers `6` to `63`. It cannot be added when a `pixel_format` other than `jpeg` is used with
 `jpeg_quality: 0` on `esp32_camera`, because no conversion to JPEG is then built in.
