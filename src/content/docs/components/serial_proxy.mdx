@@ -91,6 +91,12 @@ interface the port is bound through, much like a `/dev/serial/by-id` name on Lin
 subscribes, and an update whenever a USB device is attached or removed, so it can find a device by identity rather
 than by port number.
 
+On Linux, a [host UART](/components/uart/#uart-component-with-the-host-platform) whose port belongs to a USB device
+reports the same details. A host UART whose port could not be opened, or whose device has been removed, is reported as
+a USB port with nothing connected, so clients can leave it out. The identity of a host UART is read when the client
+subscribes; the client gets no update when a device is attached or removed later, and a port that could not be opened
+is not tried again until ESPHome restarts. An open host UART on any other kind of port, or on macOS, has no identity.
+
 ## Full Example
 
 ```yaml
