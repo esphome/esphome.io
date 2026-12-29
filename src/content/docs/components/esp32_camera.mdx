@@ -138,8 +138,9 @@ Image Settings:
   (`Converted JPEG is cut off`). A low number such as `10` can be too fine for a converted format: a noisy picture, for
   example in a dark room, can then be dropped almost every time. If that happens, raise the `jpeg_quality` number
   (lower quality, smaller picture), lower the `resolution`, or, if you set `jpeg_chroma_subsampling` to `"4:4:4"`
-  or `"4:2:2"`, go back to the default `"4:2:0"`. A dropped picture still counts against `max_framerate`, and a
-  single picture request gives up after 3 failed conversions in a row.
+  or `"4:2:2"`, go back to the default `"4:2:0"`. A dropped picture still counts against `max_framerate`. Waiting
+  single picture requests are given up after 3 failed conversions in a row. The camera keeps one count, which
+  includes stream pictures, so a request made while a stream is failing can get fewer tries.
 
 - **jpeg_chroma_subsampling** (*Optional*, enum): Colour resolution of the JPEG made from a non-JPEG `pixel_format`:
   `"4:4:4"`, `"4:2:2"` or `"4:2:0"`. More colour detail makes larger pictures. Defaults to `"4:2:0"`.
