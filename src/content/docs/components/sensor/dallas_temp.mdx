@@ -44,6 +44,21 @@ sensor:
 
 - All other options from [Sensor](/components/sensor).
 
+## Parasite-powered sensors
+
+DS18B20 sensors can be powered in parasite mode: `VDD` is tied to `GND` and only `DQ` and `GND` are wired.
+Such a sensor draws its supply from the data line and needs a strong pull-up for the whole temperature
+conversion.
+
+This is handled automatically when the sensors are on a [DS248x](/components/one_wire/ds248x/) bus. Before
+`Convert T`, `dallas_temp` sets the bridge chip's strong pull-up (SPU) bit, which keeps the strong pull-up on
+and drives `PCTLZ` low so an external p-channel MOSFET can supply the current. On a plain GPIO 1-Wire bus no
+strong pull-up is available; power those sensors from 3.3 V instead.
+
+When several `dallas_temp` sensors share one bus, they convert one after another. Any other 1-Wire command on
+the bus ends the strong pull-up, so while one sensor is converting the others wait (they retry every 50 ms)
+instead of disturbing the conversion.
+
 ## See Also
 
 - [Arduino DallasTemperature library](https://github.com/milesburton/Arduino-Temperature-Control-Library)
