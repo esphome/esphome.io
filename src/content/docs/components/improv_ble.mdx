@@ -61,7 +61,7 @@ improv_ble:
 - **on_state** (*Optional*, [Automation](/automations)): An action to be performed when an Improv state change
   happens. See [`on_state`](#improv-on_state).
 
-## Choosing a network from a list
+## Choosing a Network from a List
 
 An Improv client can ask the device for the Wi-Fi networks it can see, so the user can pick one instead of typing its
 name. No configuration is needed, and the list is available before the device is authorized. Sending the credentials
@@ -69,9 +69,11 @@ still requires authorization.
 
 - The list is sent in one Bluetooth message, strongest networks first. Networks that do not fit are left out, and hidden
   networks are never listed. The user can still type the name of a network that is missing.
-- The list shows only whether a network needs a password, not which type of security it uses.
-- While no Wi-Fi network is configured or saved on the device, it scans when a client asks. Once a network is stored,
-  the device sends the results of its last scan if they are less than two minutes old, and an empty list otherwise.
+- Every secured network is reported as `WPA2` and open networks as `NO`, because the scan only records whether a
+  network needs a password, not which type of security it uses.
+- While no Wi-Fi network is configured or saved on the device, it scans when a client connects or asks for the list
+  (reusing results for up to 10 seconds). Once a network is stored, the device sends the results of its last scan if
+  they are less than two minutes old, and an empty list otherwise.
 
 ## Improv Automations
 
