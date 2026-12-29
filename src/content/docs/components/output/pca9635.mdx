@@ -1,0 +1,111 @@
+---
+description: "Instructions for setting up PCA9635 16-channel 8-bit PWM drivers."
+title: "PCA9635"
+---
+import APIRef from '@components/APIRef.astro';
+
+The `pca9635` component represents a PCA9635 16-channel 8-bit PWM driver
+([datasheet](https://www.nxp.com/docs/en/data-sheet/PCA9635.pdf)) in ESPHome. It uses the
+[I²C bus](/components/i2c/) for communication.
+
+It is similar to the [PCA9685](/components/output/pca9685/) (16 channels), but has 8-bit resolution
+(256 steps) instead of 12-bit. Its PWM frequency is fixed at about 97 kHz and cannot be changed.
+
+```yaml
+# Example configuration entry
+pca9635:
+  id: pca9635_hub
+  address: 0x60
+
+output:
+  - platform: pca9635
+    id: pwm_0
+    pca9635_id: pca9635_hub
+    channel: 0
+```
+
+## Component/Hub
+
+### Configuration variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this hub if
+  you need more than one PCA9635.
+- **address** (*Optional*, int): The I²C address of the driver. Defaults to `0x60`. The PCA9635 uses
+  the levels of its `A6`..`A0` pins as the 7-bit address. `0x70` is the LED All Call address, which the
+  component disables at startup.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/)
+  to use. Required if you have configured multiple I²C buses.
+
+At startup the component wakes the oscillator, waits for it to stabilize, selects totem-pole outputs,
+clears all 16 PWM registers (so a reset of only the microcontroller cannot leave stale outputs on),
+and enables individual PWM control for all 16 channels.
+
+## Output
+
+```yaml
+output:
+  - platform: pca9635
+    id: led_output
+    pca9635_id: pca9635_hub
+    channel: 8
+    inverted: true
+```
+
+### Configuration variables
+
+- **pca9635_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the PCA9635 hub to use.
+  Required if there is more than one.
+- **channel** (**Required**, int): Channel number from `0` to `15`. Each channel can only be used by
+  one output.
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of this output.
+- All other options from [Output](/components/output/).
+
+A channel configured as output is set to individual PWM control (`LEDOUT` = `10`). Its duty cycle is
+written as an 8-bit value (`0` to `255`). Changed channels are written from the main loop; if an I²C
+write fails, the component sets a warning and retries the pending value on the next loop.
+
+## Examples
+
+### Dimmable LED (active low)
+
+```yaml
+output:
+  - platform: pca9635
+    id: led_out
+    pca9635_id: pca9635_hub
+    channel: 8
+    inverted: true
+
+light:
+  - platform: monochromatic
+    name: "Status LED"
+    output: led_out
+```
+
+### 0-10 V analog output (PWM, RC filter, op-amp)
+
+```yaml
+output:
+  - platform: pca9635
+    id: ao1_out
+    pca9635_id: pca9635_hub
+    channel: 11
+
+number:
+  - platform: template
+    name: "Analog Output 1"
+    min_value: 0
+    max_value: 100
+    step: 0.1
+    unit_of_measurement: "%"
+    optimistic: true
+    set_action:
+      - output.set_level:
+          id: ao1_out
+          level: !lambda "return x / 100.0f;"
+```
+
+## See Also
+
+- [PCA9685](/components/output/pca9685/)
+- <APIRef text="pca9635.h" path="pca9635/pca9635.h" />
