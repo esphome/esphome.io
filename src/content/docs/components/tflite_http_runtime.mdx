@@ -211,6 +211,20 @@ file:
 
 Each block needs one contiguous piece of free PSRAM. While it measures, the device briefly uses a somewhat larger arena.
 
+## Log Messages
+
+At the `DEBUG` [log level](/components/logger/#log-levels), a run shows what it used:
+
+| Message | Meaning |
+|---|---|
+| `Downloaded … bytes in … ms` | The model is in PSRAM. |
+| `Inference took … ms; at least … of 10240 bytes of stack were free` | One for each input. The stack value is the lowest since the run started, download included. |
+| `Memory freed; … bytes of PSRAM free` | The run is over. The value should be about the same after every run. |
+
+The warning `Got no input, ending the run` appears when the input is empty. It is expected when a script was stopped
+during the download. Other failed runs log an error with the reason, for example
+`Failed to allocate … bytes of PSRAM for the model` when too little PSRAM is free.
+
 ## Changing the Model
 
 The build reads the model to compile in its operators and to record its checksum. When the file at the URL changes, its
