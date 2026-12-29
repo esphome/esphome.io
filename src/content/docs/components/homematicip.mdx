@@ -166,9 +166,28 @@ switch:
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
+## Light
+
+For a lamp, the `light` platform can be used instead of the [switch](#switch). It shows a command at once. If the
+command does not reach the device, the light goes back to the last reported state after a few seconds, with a warning in
+the log. After a restart, it shows off until the device reports its state.
+
+```yaml
+light:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    name: "Office Light"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that switches the lamp.
+  Required if there is more than one device.
+- All other options from [Light](/components/light/#config-light), except **effects**, which would use up the airtime,
+  and **initial_state**, **restore_mode** and **restore_state**, as the device keeps its state itself.
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Light Component](/components/light/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
