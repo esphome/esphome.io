@@ -84,10 +84,35 @@ sensor:
 - **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   `opentherm_boiler` hub.
 
+## Number
+
+Numbers set the measurements the emulated boiler reports:
+
+- `relative_modulation_level`: The relative modulation level (ID 17), from 0 to 100 % in steps of 1.
+- `boiler_temperature`: The boiler water temperature (ID 25), from -40 to 127 °C in steps of 0.5.
+
+Both start at `0` at every boot; the last value is not restored.
+
+```yaml
+number:
+  - platform: opentherm_boiler
+    relative_modulation_level:
+      name: "Boiler modulation"
+    boiler_temperature:
+      name: "Boiler temperature"
+```
+
+### Configuration variables
+
+- All options from [Number](/components/number/).
+- **opentherm_boiler_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  `opentherm_boiler` hub.
+
 ## Simulated values
 
-The values the emulated boiler reports are set from [lambdas](/automations/templates/#config-lambda) by calling
-methods of the hub:
+The values the emulated boiler reports can be set from [lambdas](/automations/templates/#config-lambda) by calling
+methods of the hub. This works with or without the numbers; a number that is configured for the value shows the
+change:
 
 - `set_fault(bool)`, `set_ch_active(bool)`, `set_dhw_active(bool)`, `set_flame_active(bool)`: The boiler flags
   reported in the *Status* response (ID 0). Default to `false`.
@@ -121,8 +146,8 @@ a read-only ID) receives a *data invalid* response.
 | 2   | Thermostat configuration     | Write      | Acknowledged                                                     |
 | 3   | Boiler configuration         | Read       | `dhw_present` flag and `member_id`                               |
 | 14  | Maximum relative modulation  | Write      | Acknowledged, published on `max_modulation_level`                |
-| 17  | Relative modulation level    | Read       | Value from `set_modulation_level()`                              |
-| 25  | Boiler water temperature     | Read       | Value from `set_boiler_temperature()`                            |
+| 17  | Relative modulation level    | Read       | Value of `relative_modulation_level`                             |
+| 25  | Boiler water temperature     | Read       | Value of `boiler_temperature`                                    |
 | 124 | Thermostat OpenTherm version | Write      | Acknowledged                                                     |
 | 125 | Boiler OpenTherm version     | Read       | `2.2`                                                            |
 | 126 | Thermostat product version   | Write      | Acknowledged                                                     |
@@ -142,9 +167,15 @@ sensor:
       name: "Boiler CH setpoint"
     max_modulation_level:
       name: "Boiler Max modulation level"
+
+number:
+  - platform: opentherm_boiler
+    boiler_temperature:
+      name: "Boiler temperature"
 ```
 
 ## See Also
 
 - [OpenTherm](/components/opentherm/)
 - [Sensor Component](/components/sensor/)
+- [Number Component](/components/number/)
