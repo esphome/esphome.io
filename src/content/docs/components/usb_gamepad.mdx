@@ -1,0 +1,131 @@
+---
+title: "USB Game Controller"
+description: "Instructions for using a wired Xbox controller with an ESP32 in ESPHome"
+---
+
+The `usb_gamepad` component lets you connect a wired game controller to an ESP32 with USB host support. Its buttons,
+sticks and triggers start automations.
+
+It uses the [USB Host](/components/usb_host/) component, which is loaded automatically and lists the supported chips.
+ESP-IDF 6.1 or newer is required.
+
+```yaml
+# Example configuration entry
+usb_gamepad:
+  on_button_press:
+    - if:
+        condition:
+          lambda: return x == usb_gamepad::Button::BUTTON_A;
+        then:
+          - light.toggle: desk_lamp
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **vid** (*Optional*, int): The USB vendor ID of the controller. Defaults to `0`, which matches every vendor.
+- **pid** (*Optional*, int): The USB product ID of the controller. Defaults to `0`, which matches every product.
+- **on_button_press** (*Optional*, [Automation](/automations/)): An automation to perform when a button is pressed. See
+  [Button Triggers](#button-triggers).
+- **on_button_release** (*Optional*, [Automation](/automations/)): An automation to perform when a button is released.
+  See [Button Triggers](#button-triggers).
+- **on_axis** (*Optional*, [Automation](/automations/)): An automation to perform when a stick or trigger moves. See
+  [Stick and Trigger Values](#stick-and-trigger-values).
+
+Without `vid` and `pid`, the first supported controller is used and other USB devices are left alone.
+
+## Supported Controllers
+
+- Wired Xbox 360 controllers.
+- Xbox One and Xbox Series controllers, connected with a USB cable.
+- Controllers of other makers that use one of these two protocols.
+
+Not supported:
+
+- Controllers that use the standard USB HID protocol, such as many generic USB gamepads.
+- Wireless receivers.
+- Rumble and the Share button.
+
+> [!NOTE]
+> Behind a USB hub, set `enable_hubs: true` in the [USB Host](/components/usb_host/) configuration. On the ESP32-P4, a
+> controller behind a hub also needs `full_speed_only: true`. This applies to boards that have a hub between the chip
+> and the USB ports as well.
+
+## Button Triggers
+
+`on_button_press` and `on_button_release` provide the variable `x`, which is one of the values below. Write them in a
+[lambda](/automations/templates/) with `usb_gamepad::Button::` in front.
+
+| Value                 | Button                                      |
+| --------------------- | ------------------------------------------- |
+| `BUTTON_A`            | A                                           |
+| `BUTTON_B`            | B                                           |
+| `BUTTON_X`            | X                                           |
+| `BUTTON_Y`            | Y                                           |
+| `BUTTON_LEFT_BUMPER`  | Left bumper                                 |
+| `BUTTON_RIGHT_BUMPER` | Right bumper                                |
+| `BUTTON_SELECT`       | View, or Back on an Xbox 360 controller     |
+| `BUTTON_START`        | Menu, or Start on an Xbox 360 controller    |
+| `BUTTON_LEFT_STICK`   | Pressing the left stick                     |
+| `BUTTON_RIGHT_STICK`  | Pressing the right stick                    |
+| `BUTTON_GUIDE`        | The button with the Xbox logo               |
+| `BUTTON_UP`           | Up on the directional pad                   |
+| `BUTTON_DOWN`         | Down on the directional pad                 |
+| `BUTTON_LEFT`         | Left on the directional pad                 |
+| `BUTTON_RIGHT`        | Right on the directional pad                |
+
+When the controller is unplugged or stops responding, all buttons are released and the sticks and triggers return to
+`0`, so nothing stays switched on. This starts the triggers too.
+
+## Stick and Trigger Values
+
+`on_axis` provides two variables: `axis`, which is one of the values below, and `x` of type `int`, its new position.
+Write the values in a lambda with `usb_gamepad::Axis::` in front.
+
+| Value                | Control                          | Range           |
+| -------------------- | -------------------------------- | --------------- |
+| `AXIS_LEFT_X`        | Left stick, right is positive    | -32768 to 32767 |
+| `AXIS_LEFT_Y`        | Left stick, down is positive     | -32768 to 32767 |
+| `AXIS_RIGHT_X`       | Right stick, right is positive   | -32768 to 32767 |
+| `AXIS_RIGHT_Y`       | Right stick, down is positive    | -32768 to 32767 |
+| `AXIS_LEFT_TRIGGER`  | Left trigger                     | 0 to 1023       |
+| `AXIS_RIGHT_TRIGGER` | Right trigger                    | 0 to 1023       |
+
+A stick that is let go rarely stops at exactly `0`, so ignore small values:
+
+```yaml
+usb_gamepad:
+  on_axis:
+    - if:
+        condition:
+          lambda: return axis == usb_gamepad::Axis::AXIS_LEFT_X && abs(x) > 8000;
+        then:
+          - logger.log:
+              format: "Left stick at %d"
+              args: [x]
+```
+
+`on_axis` runs for every change, which can be many times per second while a stick moves.
+
+## Lambda Calls
+
+Use `is_pressed()` to check a button from another automation:
+
+```yaml
+usb_gamepad:
+  id: gamepad
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return id(gamepad).is_pressed(usb_gamepad::Button::BUTTON_A);
+          then:
+            - logger.log: "A is held"
+```
+
+## See Also
+
+- [USB Host](/components/usb_host/)
+- [Automations](/automations/)
