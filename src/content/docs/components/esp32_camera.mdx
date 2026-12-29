@@ -229,6 +229,16 @@ Sensor Registers:
   - **value** (**Required**, int): Value to write, `0` to `0xFF`.
   - **mask** (*Optional*, int): Only the bits set here are changed. Defaults to `0xFF`.
 
+This example shows the square test pattern of an OV5640:
+
+```yaml
+esp32_camera:
+  # ...
+  sensor_registers:
+    - address: 0x503D
+      value: 0x82
+```
+
 Single Image Settings:
 
 - **capture_delay** (*Optional*, [Time](/guides/configuration-types/#time)): Wait this long before a
@@ -388,16 +398,18 @@ on_...:
 ### `esp32_camera.set_sensor_register` Action
 
 Writes a sensor register at runtime. The write is lost when the camera restarts, for example after a change of
-resolution. A wrong value can stop the camera from delivering pictures until it is restarted.
+resolution. A settings change also overwrites it if `sensor_registers` or a camera setting uses the same register.
+A wrong value can stop the camera from delivering pictures until it is restarted.
+
+This example turns on the square test pattern of an OV5640:
 
 ```yaml
 on_...:
   then:
     - esp32_camera.set_sensor_register:
         id: my_camera
-        address: 0x3820
-        value: 0x40
-        mask: 0x40
+        address: 0x503D
+        value: 0x82
 ```
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
