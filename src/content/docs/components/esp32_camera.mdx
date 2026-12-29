@@ -133,6 +133,10 @@ Image Settings:
   From 6 (best) to 63 (worst). Defaults to `10`. Set this to ``0`` to disable JPEG compression/conversion.
   Manual JPEG compression/conversion requires `psram` component to be enabled and configured.
 
+- **format_conversion** (*Optional*, enum): ESP32-S3 only. Let the camera interface convert the picture in hardware.
+  Requires `pixel_format: yuv422`, which is what the sensor sends. Leave it out for no conversion. The only value is
+  `yuv422_to_rgb565`, which converts to RGB565.
+
 - **jpeg_buffer_size** (*Optional*, int): The size in bytes of each frame buffer for the `jpeg` pixel format,
   for example `128kB` (1 kB = 1000 bytes). From 1024 bytes to 16 MiB. By default the driver derives the size from the
   resolution; set it when frames do not fit. A frame that is larger than this is dropped, so only lower it to save
