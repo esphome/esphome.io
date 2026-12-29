@@ -10,19 +10,18 @@ import APIRef from '@components/APIRef.astro';
 The `st25r` component allows you to use STMicroelectronics ST25R3916 and ST25R3916B NFC readers
 ([datasheet](https://www.st.com/resource/en/datasheet/st25r3916.pdf)) with ESPHome. The reader is a global hub
 that polls for ISO 14443A (NFC-A) tags, reads the UID of the tag on the antenna and runs the `on_tag` and
-`on_tag_removed` automations. It is connected over [SPI](/components/spi/) through the `st25r_spi` platform.
+`on_tag_removed` automations. It is connected over [SPI](/components/spi/) with `st25r_spi`, or over
+[I²C](/components/i2c/) with `st25r_i2c`.
 
 The [NFC binary sensor](/components/binary_sensor/nfc/) can be used with this reader to react to a specific tag.
 
 ## Over SPI
 
+Use `st25r_spi` for modules that connect the chip over SPI. The [SPI bus](/components/spi/) must be set up in your
+configuration, with both `miso_pin` and `mosi_pin`.
+
 ```yaml
 # Example configuration entry
-spi:
-  clk_pin: GPIOXX
-  miso_pin: GPIOXX
-  mosi_pin: GPIOXX
-
 st25r_spi:
   cs_pin: GPIOXX
   irq_pin: GPIOXX
@@ -52,6 +51,30 @@ st25r_spi:
 - **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   [SPI component](/components/spi/) if you want to use multiple SPI buses.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this component.
+
+## Over I²C
+
+Use `st25r_i2c` for modules that connect the chip over I²C, such as the
+[M5Stack Unit NFC](https://docs.m5stack.com/en/unit/Unit_NFC/).
+
+The [I²C bus](/components/i2c/) must be set up in your configuration, with a `frequency` of at most `400kHz`.
+
+```yaml
+# Example configuration entry
+st25r_i2c:
+  on_tag:
+    then:
+      - homeassistant.tag_scanned: !lambda 'return x;'
+```
+
+### Configuration Variables
+
+- **address** (*Optional*, int): The I²C address of the reader. Defaults to `0x50`.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [I²C component](/components/i2c/) if you want to use multiple I²C buses.
+- **irq_pin**, **reset_pin**, **rf_power**, **update_interval**, **on_tag**, **on_tag_removed** and **id**: The same as
+  [over SPI](#over-spi). Leave out `irq_pin` and `reset_pin` if the module does not expose these lines, as is the case
+  for the M5Stack Unit NFC.
 
 ## `on_tag` Trigger
 
@@ -104,10 +127,11 @@ binary_sensor:
 
 ## Supported Hardware
 
-| Chip       | Bus | Notes                                     |
-| ---------- | --- | ----------------------------------------- |
-| ST25R3916  | SPI | Tested with an Elechouse breakout         |
-| ST25R3916B | SPI | Tested with the STEVAL-MB17149B board     |
+| Chip       | Bus | Notes                                 |
+| ---------- | --- | ------------------------------------- |
+| ST25R3916  | SPI | Tested with an Elechouse breakout     |
+| ST25R3916  | I²C | Used by the M5Stack Unit NFC (U216)   |
+| ST25R3916B | SPI | Tested with the STEVAL-MB17149B board |
 
 The reader currently finds one ISO 14443A tag per poll; NFC-B, NFC-V and NDEF reading are not supported yet.
 
