@@ -45,9 +45,45 @@ sensor:
 - **total** (*Optional*): Report the total number of pulses.
 - All other options from [Sensor](/components/sensor).
 
+> [!IMPORTANT]
+> The pin is set up as an input with no pull-up or pull-down resistor unless the
+> [pin configuration](/guides/configuration-types/#pin-schema) asks for one. A signal that does not drive the pin
+> both high and low, such as an open-collector or open-drain output (a fan tachometer, an S0 meter output) or a
+> switch contact, leaves the pin floating and gives wrong, usually far too high, counts. Use an external resistor
+> or enable an internal one in the pin's `mode`. See [Input mode and pull resistors](#input-mode-and-pull-resistors).
+>
+> Before ESPHome 2026.12.0, the internal pull-up was always enabled on an ESP32 using the hardware pulse counter,
+> whatever the pin configuration said. A configuration that relied on this must now enable the pull-up itself.
+
 > [!NOTE]
 > See [integration sensor](/components/sensor/integration/) for summing up pulse counter
 > values over time.
+
+## Input Mode and Pull Resistors
+
+The pin `mode` defaults to a plain input. If the signal source only pulls the pin to one level, add a resistor to
+hold the other level, either externally or with the internal pull-up or pull-down:
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: pulse_counter
+    pin:
+      number: GPIOXX
+      mode:
+        input: true
+        pullup: true
+    name: "Pulse Counter"
+```
+
+Use `pulldown: true` instead for a source that only pulls the pin high. The internal resistors are weak (tens of
+kilohms), so a long cable or a noisy environment may still need a lower value external resistor. Some pins have no
+internal pull resistors, for example GPIO34 to GPIO39 on the original ESP32.
+
+In ESPHome 2026.11 and earlier, the ESP-IDF hardware pulse counter driver enabled the internal pull-up on the pin
+regardless of the configured `mode`. From ESPHome 2026.12.0, which uses ESP-IDF 6 by default, the driver no longer
+does this and only the configured `mode` applies. The software counter (`use_pcnt: false`, and all platforms other
+than ESP32) has always used only the configured `mode`.
 
 ## Converting units
 
