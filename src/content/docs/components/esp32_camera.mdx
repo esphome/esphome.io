@@ -125,11 +125,12 @@ Image Settings:
   - `rgb555`: RGB555 uncompressed image
 
 - **jpeg_quality** (*Optional*, int): The JPEG quality that the camera should encode images with.
-  From 6 (best) to 63 (worst). Defaults to `10`. Set this to ``0`` to disable JPEG compression/conversion.
+  From 6 (best) to 63 (worst). Defaults to `10` for the `jpeg` pixel format and to `0` for the others, which leaves
+  their pictures unconverted: set a value from 6 to 63 to convert them to JPEG.
   Manual JPEG compression/conversion requires `psram` component to be enabled and configured.
 
   A converted picture can be at most 128 KB. A larger one is cut off, so it is dropped and an error is logged
-  (`Converted JPEG is cut off`). The default of `10` can be too fine for a converted format: a noisy picture, for
+  (`Converted JPEG is cut off`). A low number such as `10` can be too fine for a converted format: a noisy picture, for
   example in a dark room, can then be dropped almost every time. If that happens, raise the `jpeg_quality` number
   (lower quality, smaller picture), lower the `resolution`, or, if you set `jpeg_chroma_subsampling` to `"4:4:4"`
   or `"4:2:2"`, go back to the default `"4:2:0"`. A dropped picture still counts against `max_framerate`, and a
