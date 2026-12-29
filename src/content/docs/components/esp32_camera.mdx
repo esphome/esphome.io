@@ -89,14 +89,20 @@ Image Settings:
 - **resolution** (*Optional*, enum): The resolution the camera will capture images at. Higher
   resolutions require more memory, if there's not enough memory you will see an error during startup.
 
+  - `96x96` (1:1)
+  - `128x128` (1:1)
   - `160x120` (QQVGA, 4:3)
   - `176x144` (QCIF, 11:9)
   - `240x176` (HQVGA, 15:11)
+  - `240x240` (1:1)
   - `320x240` (QVGA, 4:3)
+  - `320x320` (1:1)
   - `400x296` (CIF, 50:37)
+  - `480x320` (HVGA, 3:2)
   - `640x480` (VGA, 4:3, default)
   - `800x600` (SVGA, 4:3)
   - `1024x768` (XGA, 4:3)
+  - `1280x720` (HD, 16:9)
   - `1280x1024` (SXGA, 5:4)
   - `1600x1200` (UXGA, 4:3)
   - `1920x1080` (FHD, 16:9)
@@ -107,6 +113,7 @@ Image Settings:
   - `2560x1600` (WQXGA, 8:5)
   - `1080x1920` (Portrait FHD, 9:16)
   - `2560x1920` (QSXGA, 4:3)
+  - `2592x1944` (5MP, 4:3)
 
 - **pixel_format** (*Optional*, enum): The pixel format to use for the images.
   Defaults to ``jpeg`` (JPEG compressed image) which may not be supported by all cameras.
@@ -125,6 +132,12 @@ Image Settings:
 - **jpeg_quality** (*Optional*, int): The JPEG quality that the camera should encode images with.
   From 6 (best) to 63 (worst). Defaults to `10`. Set this to ``0`` to disable JPEG compression/conversion.
   Manual JPEG compression/conversion requires `psram` component to be enabled and configured.
+
+- **jpeg_buffer_size** (*Optional*, int): The size in bytes of each frame buffer for the `jpeg` pixel format,
+  for example `128kB` (1 kB = 1000 bytes). From 1024 bytes to 16 MiB. By default the driver derives the size from the
+  resolution; set it when frames do not fit. A frame that is larger than this is dropped, so only lower it to save
+  memory if your largest frames still fit: the size grows with the resolution, with the detail in the picture and with
+  a lower `jpeg_quality` number. Cannot be used with other pixel formats.
 
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. Defaults to `true`.
 - **horizontal_mirror** (*Optional*, boolean): Whether to mirror the image horizontally. Defaults to `true`.
@@ -179,6 +192,35 @@ White Balance Setting:
   - `cloudy`  : White balance cloudy mode
   - `office`  : White balance office mode
   - `home`  : White balance home mode
+
+Image Processing Settings:
+
+These are left at the sensor's default unless set. Not every sensor supports all of them. An option the sensor does
+not have, or a value the sensor rejects, is skipped and a warning is logged; the other options are still applied.
+
+- **awb** (*Optional*, boolean): Automatic white balance.
+  Cannot be combined with a **wb_mode** preset; use `wb_mode: auto` or set `awb: false`.
+- **awb_gain** (*Optional*, boolean): Apply the white balance gains.
+- **sharpness** (*Optional*, int): Sharpness, from -3 to 3. The usable range depends on the sensor.
+  On an OV5640 any value, `0` included, turns off the sensor's automatic sharpening, so `sharpness: 0` is not
+  the same as leaving the option out.
+- **denoise** (*Optional*, int): Noise reduction level, from 0 to 8. The usable range depends on the sensor.
+- **lenc** (*Optional*, boolean): Lens correction, which compensates for darker corners.
+- **bpc** (*Optional*, boolean): Black pixel correction.
+- **wpc** (*Optional*, boolean): White pixel correction.
+- **dcw** (*Optional*, boolean): Downsizing in the sensor's image processor.
+  On an OV5640 the driver maps this option to a bit in the white balance block instead; it does not change scaling.
+- **raw_gamma** (*Optional*, boolean): Gamma correction.
+
+Autofocus Setting:
+
+- **autofocus** (*Optional*): Enable the autofocus of an OV5640 that has a lens motor; see [Autofocus](#autofocus).
+
+  - **mode** (*Optional*, enum): `auto` keeps the picture in focus, `manual` focuses only on request.
+    Defaults to `auto`.
+  - **timeout** (*Optional*, [Time](/guides/configuration-types/#time)): How long to wait for the autofocus firmware
+    to start, and for a focus request to reach focus, `100ms` to `2s`. Defaults to `2s`. It does not shorten the
+    firmware upload itself or the camera driver's wait for the sensor to accept a focus request.
 
 Single Image Settings:
 
@@ -258,11 +300,13 @@ esp32_camera:
 | OV3660, OV5640     | Pixels of the `resolution`                      | The `resolution`       | Scaled down to the frame, so it also zooms in |
 | SC101IOT, SC030IOT | Pixels of the whole sensor, 1280x720 or 640x480 | The `resolution`       | `width` and `height` must be the `resolution` |
 
-A window that reaches past the edge is clamped to it. Because the window is counted in pixels of the `resolution`, set
+A window that reaches past the edge is clamped to it. A warning is logged at configuration time when `offset_x + width`
+or `offset_y + height` is larger than the `resolution`. Because the window is counted in pixels of the `resolution`, set
 it again when you change the `resolution`. The OV3660 and OV5640 only scale down: a window that covers fewer sensor
 pixels than the frame has is rejected, so pick a larger window or a lower `resolution`. On the SC101IOT and SC030IOT a
-window whose size is not the `resolution` is rejected. Other sensors cannot read out a window: setting one fails, and a
-`window` in the configuration is skipped with a warning at startup.
+window whose size is not the `resolution` is rejected. Their window is counted in pixels of the whole sensor, so any
+offset other than `0` also logs the warning; it can be ignored as long as the window fits on the sensor. Other sensors
+cannot read out a window: setting one fails, and a `window` in the configuration is skipped with a warning at startup.
 
 A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda,
 clears the window, so set it again afterwards. If a window cannot be applied, the previous one stays in place.
@@ -297,6 +341,42 @@ on_...:
 ```
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+
+## Autofocus
+
+The OV5640 autofocus firmware has to be uploaded to the sensor after each camera start, including the restart for a
+frame size change. The upload pauses the rest of the device for about 4 seconds. With `mode: auto` this happens at every
+start; with `mode: manual` it happens at the first focus request after a start.
+
+Using the action below also enables autofocus, in `manual` mode if there is no `autofocus:` block. Other sensors log a
+warning at start and the action does nothing.
+
+Each focus request pauses the device until the lens reports focus: about 1 second with `mode: manual` and 2 seconds with
+`mode: auto`, and up to the `timeout` longer if it cannot focus. A request that also has to upload the firmware takes
+longer: about 5 seconds for the first request after a start with `mode: manual`, and about 7 seconds with `mode: auto`
+after the upload at start failed, since continuous focus is started again too.
+
+```yaml
+esp32_camera:
+  # ...
+  autofocus:
+    mode: manual
+```
+
+### `esp32_camera.trigger_focus` Action
+
+Runs one autofocus cycle.
+
+```yaml
+on_...:
+  then:
+    - esp32_camera.trigger_focus: my_camera
+```
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The camera.
+
+> [!NOTE]
+> The action pauses the rest of the device until it ends; see [Autofocus](#autofocus) for how long.
 
 ## Configuration examples
 
