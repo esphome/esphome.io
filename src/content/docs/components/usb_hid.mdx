@@ -1,0 +1,142 @@
+---
+title: "USB Keyboard and Mouse"
+description: "Instructions for using a USB keyboard or mouse with an ESP32 in ESPHome"
+---
+
+The `usb_hid` component lets you connect USB keyboards and mice to an ESP32 with USB host support. Key presses, mouse
+movement, the wheel and the mouse buttons start automations, and typed text can be used by a
+[key collector](/components/key_collector/).
+
+It uses the [USB Host](/components/usb_host/) component, which is loaded automatically and lists the supported chips.
+
+```yaml
+# Example configuration entry
+usb_hid:
+  on_key_press:
+    - logger.log:
+        format: "Key %u pressed"
+        args: [x]
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **on_key_press** (*Optional*, [Automation](/automations/)): An automation to perform when a key is pressed. See
+  [Keyboard Triggers](#keyboard-triggers).
+- **on_key_release** (*Optional*, [Automation](/automations/)): An automation to perform when a key is released. See
+  [Keyboard Triggers](#keyboard-triggers).
+- **on_mouse_move** (*Optional*, [Automation](/automations/)): An automation to perform when a mouse moves. See
+  [Mouse Triggers](#mouse-triggers).
+- **on_mouse_wheel** (*Optional*, [Automation](/automations/)): An automation to perform when the wheel turns. See
+  [Mouse Triggers](#mouse-triggers).
+- **on_mouse_button_press** (*Optional*, [Automation](/automations/)): An automation to perform when a mouse button is
+  pressed. See [Mouse Triggers](#mouse-triggers).
+- **on_mouse_button_release** (*Optional*, [Automation](/automations/)): An automation to perform when a mouse button is
+  released. See [Mouse Triggers](#mouse-triggers).
+
+## Supported Devices
+
+The component uses the HID boot protocol, the simple mode that a computer's BIOS uses. Keyboards and mice have to
+offer this mode; most do, including the receivers of many wireless sets. The reports of a device that does not switch
+to it are ignored where that can be told from their length, with a warning in the log. The triggers do not tell which
+device an event came from.
+
+Up to eight keyboards and mice work at the same time. A receiver for a wireless keyboard and mouse counts as two of
+these. The number of USB host channels can set a lower limit: every USB device uses at least two, a hub also uses
+channels, and the ESP32-S2 and ESP32-S3 have eight in total.
+
+Not supported:
+
+- Media keys, such as volume and play. They are not part of the boot protocol.
+- The state and the indicator of Scroll Lock. The key itself starts the keyboard triggers.
+- Game controllers, touch screens, drawing tablets and other HID devices.
+
+> [!NOTE]
+> Behind a USB hub, set `enable_hubs: true` in the [USB Host](/components/usb_host/) configuration. On the ESP32-P4,
+> most keyboards and mice behind a hub also need `full_speed_only: true`, because they are slower than the hub. This
+> applies to boards that have a hub between the chip and the USB ports as well.
+
+## Keyboard Triggers
+
+`on_key_press` and `on_key_release` provide two variables of type `uint8_t`:
+
+- `x`: The key code from the keyboard page of the
+  [HID Usage Tables](https://usb.org/document-library/hid-usage-tables-15). It stands for the position of the key, not
+  for the character printed on it: 4 is the key that is `A` on a US keyboard.
+- `modifiers`: The modifier keys that are held, as the sum of the values below.
+
+| Value | Modifier      | Value | Modifier       |
+| ----- | ------------- | ----- | -------------- |
+| 1     | Left Control  | 16    | Right Control  |
+| 2     | Left Shift    | 32    | Right Shift    |
+| 4     | Left Alt      | 64    | Right Alt      |
+| 8     | Left GUI      | 128   | Right GUI      |
+
+The modifier keys also have key codes of their own, from 224 (Left Control) to 231 (Right GUI), so they start the
+triggers too. A key that is held does not repeat. Unplugging a keyboard releases the keys that were pressed.
+
+```yaml
+usb_hid:
+  on_key_press:
+    - if:
+        condition:
+          # F1
+          lambda: return x == 58;
+        then:
+          - light.toggle: desk_lamp
+```
+
+## Mouse Triggers
+
+- `on_mouse_move` provides `x` and `y` of type `int`: the distance moved since the last time, to the right and down.
+- `on_mouse_wheel` provides `x` of type `int`: the number of steps, positive when the wheel turns away from you.
+- `on_mouse_button_press` and `on_mouse_button_release` provide `x` of type `uint8_t`: 1 is the left button, 2 the right
+  button and 3 the middle button.
+
+> [!NOTE]
+> The wheel is not part of the boot protocol. Many mice report it anyway, but with some mice `on_mouse_wheel` never
+> runs.
+
+```yaml
+usb_hid:
+  on_mouse_wheel:
+    - if:
+        condition:
+          lambda: return x > 0;
+        then:
+          - number.increment: volume
+        else:
+          - number.decrement: volume
+```
+
+## Reading Typed Text
+
+Use the component as the source of a [key collector](/components/key_collector/) to collect characters, for example a
+code that is typed on a keypad or the text of a barcode scanner that acts as a keyboard:
+
+```yaml
+usb_hid:
+  id: hid_devices
+
+key_collector:
+  - source_id: hid_devices
+    min_length: 1
+    end_keys: "\r"
+    back_keys: "\b"
+    on_result:
+      - logger.log:
+          format: "Typed %s"
+          args: [x.c_str()]
+```
+
+Characters follow the US keyboard layout, with Shift, Caps Lock and Num Lock. Num Lock is on after a restart; without
+it, the digits and the point of the numeric keypad send no character. All keyboards share Caps Lock and Num Lock, and
+show them with their indicators. Keys pressed together with Control, Alt or GUI send no character. Enter sends `\r`,
+Backspace sends `\b` and Tab sends `\t`.
+
+## See Also
+
+- [USB Host](/components/usb_host/)
+- [Key Collector](/components/key_collector/)
+- [TinyUSB Keyboard](/components/tinyusb_keyboard/)
+- [Automations](/automations/)
