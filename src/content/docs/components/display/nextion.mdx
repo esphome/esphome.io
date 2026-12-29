@@ -147,9 +147,10 @@ display:
   corrects itself. A waveform update waits up to 5 s for the display's go-ahead, whatever else the display sends
   meanwhile.
 
-  When set, on ESP8266 a command also waits until the display has sent nothing for 5 ms, because the software serial
-  port cannot receive while it sends. While the display sends without such a pause, commands are held, and after
-  `max_queue_age` they are removed without having been sent.
+  When set, on ESP8266 a command also waits until the display has sent nothing for 5 ms, on hardware and software
+  UARTs alike, because a software UART cannot receive while it sends. While the display sends without such a pause,
+  commands are held, and after `max_queue_age` they are removed without having been sent. With `max_queue_age` set
+  to `0`, they stay queued until the display pauses.
 
 - **max_commands_per_loop** (*Optional*, integer): Limits the number of commands processed per loop cycle.
   This helps prevent stack overflows when a large number of commands are queued.
