@@ -69,6 +69,51 @@ sensor:
 
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the sensor. Defaults to `60s`.
 
+## Choosing the Shunt Resistor and Ranges
+
+`shunt_resistance` must match the resistor actually fitted in series with the
+load. Check the board documentation or the resistor marking instead of assuming
+that the `0.1 ohm` default is correct for your board. ESPHome uses this value
+with `max_current` to select the shunt-voltage gain and to calculate the
+sensor's calibration register, so an incorrect value scales the reported
+current and power. It does not affect the reported bus voltage or shunt voltage.
+
+The voltage across the shunt resistor at the maximum current is:
+
+`Vshunt = max_current × shunt_resistance`
+
+Keep this within the INA219's largest shunt-voltage range of 320 mV. The
+defaults give `3.2A × 0.1 ohm = 0.32V`, which is exactly at that limit, so a
+board with a different shunt resistor needs a correspondingly different
+`max_current`. ESPHome logs a warning when the expected shunt voltage is
+excessive. Also check the power dissipated in the shunt resistor,
+`P = I² × R`: at 3.2A through 0.1 ohm this is about 1.0W, with 0.32V dropped
+in series with the load. Make sure the resistor and board are rated for that
+dissipation, with margin.
+
+Set `max_current` close to the highest current you expect, including peaks,
+rather than leaving the default in place for a much smaller load. ESPHome
+derives the current resolution from this value, so a lower suitable maximum
+gives finer resolution. Do not set it below the expected peaks, as the
+readings may then overflow.
+
+Similarly, set `max_voltage` to the highest bus voltage you expect, up to the
+32V maximum. ESPHome selects the sensor's 16V bus-voltage range when
+`max_voltage` is 16V or less and the expected shunt voltage is 160mV or less,
+and the 32V range otherwise.
+
+### Calibration
+
+If the current and power readings consistently differ from a trusted meter by
+a similar proportion, first check that `shunt_resistance` matches the fitted
+resistor, bearing in mind that the resistor's tolerance means its actual value
+may differ slightly from its nominal value. To correct a remaining proportional
+error, compare the readings against a trusted meter or a known load over the
+range you use, then apply the `calibrate_linear` [Sensor Filter](/components/sensor/#sensor-filters)
+to the current sensor. Apply a correction to the power sensor separately if
+you use it, as a filter on the current sensor does not change the power
+readings.
+
 ## See Also
 
 - [Sensor Filters](/components/sensor/#sensor-filters)
