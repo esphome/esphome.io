@@ -56,9 +56,19 @@ light:
 
 - **method** (*Optional*): Set the method for dimming, can be:
   - `leading pulse`  : (default) a short pulse to trigger a triac.
+  - `leading pulse double`  : like `leading pulse`, but fires two pulses per
+    detected zero crossing (half a full AC cycle apart). Use this for dimmers
+    (such as the Etekcity ESWD16-R4P) whose zero-cross detector only triggers
+    once per full AC cycle instead of every half cycle.
   - `leading`  : gate pin driven high until the zero cross is detected
   - `trailing`  : gate pin driven high from zero cross until dim period, this method
     is suitable for mosfet dimmers only.
+
+- **max_dimmer** (*Optional*, float): Maximum dimming level between `0` and `1`
+  (defaults to `0`, disabled). When set, values above `max_dimmer` but below
+  `100%` are clamped to `max_dimmer` until the output reaches `100%` (where the
+  triac stays fully on). Useful for dimmers or LED bulbs that flicker near
+  maximum brightness.
 
 - **init_with_half_cycle** (*Optional*, boolean): Will send the first full half AC cycle
   Try to use this for dimmable LED lights, it might help turning on at low brightness
