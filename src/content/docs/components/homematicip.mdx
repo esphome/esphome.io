@@ -166,9 +166,44 @@ switch:
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
+## Sensor
+
+A light control measures the energy, power, current and voltage of its lamp, and the frequency of the mains. It reports
+them from time to time, and some seconds after the power changes. It counts the energy itself, also while the board is
+off.
+
+If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
+becomes unknown when the device does not reply, until the board hears from it again. The board notices a lost device
+only after a restart or with a command, as it does not ask in between.
+
+```yaml
+sensor:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    power:
+      name: "Office Light Power"
+    energy:
+      name: "Office Light Energy"
+    signal_strength:
+      name: "Office Light Signal Strength"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
+  is more than one device.
+- **energy** (*Optional*): The energy that the lamp has used, in Wh. All options from [Sensor](/components/sensor/).
+- **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
+- **current** (*Optional*): The current in A. All options from [Sensor](/components/sensor/).
+- **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
+- **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
+- **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. All
+  options from [Sensor](/components/sensor/).
+
+At least one of the sensors is required.
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Sensor Component](/components/sensor/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
