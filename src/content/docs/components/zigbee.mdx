@@ -16,8 +16,7 @@ Additional properties must be configured manually in Home Assistant.
 > [!NOTE]
 > You will need a Zigbee coordinator like **Zigbee2MQTT** or **ZHA**. Other commercial Zigbee hubs most likely do not
 > support ESPHome components and might have issues with changing firmware.
-> When using Zigbee2MQTT, make sure to use at least version 2.8.0. Otherwise, names cannot contain spaces.
-> You also need to set up at least 2 endpoints in this case.
+> When using Zigbee2MQTT, make sure to use a recent version as features are added in parallel.
 
 ## Supported Hardware
 
@@ -35,7 +34,7 @@ to the coordinator.
 
 > [!CAUTION]
 > Whenever the configuration is changed, the device should be removed and re-added to the Zigbee network.
-> For Zigbee2MQTT, the device must also be re-interviewed. This is especially important if components are added or removed or if names change.
+> For Zigbee2MQTT, make sure to check `clear cache` when removing. This is especially important if components are added or removed or if names change.
 > Sometimes a changed configuration can lead to boot loops. In this case use `wipe_on_boot` or erase the flash manually.
 
 <span id="config-zigbee"></span>
@@ -150,8 +149,7 @@ Zigbee can have some overrides for specific options.
 - **internal** (*Optional*, boolean): Mark this component as internal. Internal components will
   not be exposed over Zigbee. Only specifying an `id` without a `name` will implicitly set this to true.
   Use this if you run out of Zigbee endpoints.
-- **endpoint** (*Optional*, int): Endpoint number in the range from 1 to 239. Available on `ESP32` and `nRF52`
-  for `sensor`, `binary_sensor`, `number`, and `switch` entities. Set this directly on the entity, alongside
+- **endpoint** (*Optional*, int): Endpoint number in the range from 1 to 239. Set this directly on the entity, alongside
   `name`, not inside a `zigbee:` block. If omitted, the endpoint is assigned automatically.
   On `nRF52`, each exposed entity must use a different endpoint;
   see [nRF52 Endpoint Assignment](#nrf52-endpoint-assignment).
@@ -313,19 +311,21 @@ and present_value attributes. On `ESP32` additionally the application type attri
 - **step** (*Optional*, float): The granularity with which the number can be set. This is exposed
   as the Zigbee resolution attribute.
 
-Only on `ESP32`:
-
-### Light
+### Light (`ESP32` only)
 
 [Lights](/components/light/#config-light) are implemented as `on_off_light`, `dimmable_light`, or
-`color_dimmable_light` using on_off, level control, and color control clusters. Zigbee cannot handle multiple
-brightness channels, so setting color or color temperature on lights with both white and rgb channels
-(rgbw, rgbct, rgbww) is only supported if color_interlock is set.
-Both RGB and color-temperature controls are exposed when supported, but only one mode can be active at a time.
-Cold/warm-white lights require `cold_white_color_temperature` and `warm_white_color_temperature` to expose
-color-temperature control. For rgbw lights, the white channel cannot be controlled independently.
-Lights can be controlled over Zigbee and report state changes. Names and effects are currently
-not exposed. Note that Z2M does not detect all features and does not setup reporting automatically.
+`color_dimmable_light` using on off, level control, and color control clusters. They can be controlled
+over Zigbee and report state changes.
+
+Limitations:
+- Zigbee cannot handle multiple brightness channels, so setting color or color temperature on lights
+  with both white and rgb channels (rgbw, rgbct, rgbww) is only supported if `color_interlock` is set.
+- Both RGB and color-temperature controls are exposed when supported, but only one mode can be active at a time.
+- Cold/warm-white lights require `cold_white_color_temperature` and `warm_white_color_temperature` to expose
+  color-temperature control.
+- For rgbw lights, the white channel cannot be controlled independently.
+- Names and effects are currently not exposed.
+- Z2M does not setup reporting automatically.
 
 ## See Also
 
