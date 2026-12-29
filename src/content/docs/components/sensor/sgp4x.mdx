@@ -110,8 +110,12 @@ on_...:
 
 ### `sgp4x.start_measurement` Action
 
-This [action](/automations/actions/#all-actions) resumes gas sampling. The gas index algorithms are reset, and NOx
-conditioning (SGP41 only) restarts.
+This [action](/automations/actions/#all-actions) resumes gas sampling. On the SGP41, it resets the NOx algorithm
+and starts NOx conditioning before regular measurements resume. The sensor publishes fresh indices after stabilization.
+
+The VOC algorithm reuses its in-memory baseline if it has processed at least three hours of successful 1 Hz samples
+and sampling has been interrupted for at most 10 minutes. Otherwise it starts learning a new baseline. The
+`store_baseline` option controls loading a saved VOC baseline at boot.
 
 ```yaml
 on_...:
