@@ -23,6 +23,7 @@ The component supports two operating modes:
   and [Remote Receiver](/components/remote_receiver) components for encoding and decoding RF protocols.
 - **Packet Mode**: Built-in packet handling with sync word detection, CRC, and the `on_packet` trigger.
   Best for FSK/GFSK modulation when communicating with other packet-based radios.
+  The [CC1101 Packet Interface](/components/packet_interface/cc1101/) uses it to connect ESPHome devices.
 
 <Image src="/images/cc1101.webp" width={520} height={520} layout="constrained" alt="CC1101 Module" />
 
@@ -209,6 +210,9 @@ cc1101:
                    format_hex_to(hex, x), freq_offset, rssi, lqi);
 ```
 
+The radio already receives again while the automation runs. To stop receiving, use `cc1101.set_idle` in it, and
+`cc1101.begin_rx` to receive again.
+
 ## Actions
 
 ### `cc1101.begin_tx` Action
@@ -269,7 +273,9 @@ Long packet transmission is not implemented.
 
 - **data** (**Required**, list, [templatable](/automations/templates/)): The packet to send. The packet
   must fit into the CC1101 TX FIFO: up to 64 bytes in fixed length mode, where its length must match
-  `packet_length`, or up to 63 payload bytes in native variable length mode.
+  `packet_length`, or up to 63 payload bytes in native variable length mode. A list of more than 64 bytes is refused
+  in the configuration. Any other packet that does not fit, or in fixed length mode is shorter or longer than
+  `packet_length`, is not sent, and a warning is logged.
 
 ```yaml
 on_...:
@@ -543,6 +549,7 @@ communication failure. Check your wiring (MISO/MOSI/CS).
 
 ## See Also
 
+- [CC1101 Packet Interface](/components/packet_interface/cc1101/)
 - [Remote Receiver](/components/remote_receiver)
 - [Remote Transmitter](/components/remote_transmitter)
 - [SPI Component](/components/spi)

@@ -69,6 +69,14 @@ Automations:
   when the button is pressed in a specific sequence.
   See [`on_multi_click`](#binary_sensor-on_multi_click).
 
+- **on_long_press** (*Optional*, [Automation](/automations/)): An automation to perform
+  once the button has been held for a specified period of time, while it is still held.
+  See [`on_long_press`](#on_long_press).
+
+- **on_short_click** (*Optional*, [Automation](/automations/)): An automation to perform
+  when the button is released, if `on_long_press` did not trigger during that press. Requires `on_long_press`.
+  See [`on_short_click`](#on_short_click).
+
 Advanced options:
 
 - **internal** (*Optional*, boolean): Mark this component as internal. Internal components will
@@ -552,6 +560,62 @@ binary_sensor:
                   transition_length: 0.1s
               - delay: 0.1s
 ```
+
+### `on_long_press`
+
+This automation will be triggered once the button has been held down for `min_length`, while it is still
+held, so there is no need to let go. It triggers once per press, and releasing the button before `min_length`
+cancels it. Each binary sensor can have one `on_long_press`.
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    # ...
+    on_long_press:
+      min_length: 3s
+      then:
+        - button.press: restart_button
+```
+
+Configuration variables:
+
+- **min_length** (*Optional*, [Time](/guides/configuration-types/#time)): How long the button must be held
+  before this automation triggers. Must be greater than zero. Defaults to `1s`.
+- See [Automation](/automations/).
+
+### `on_short_click`
+
+This automation will be triggered when the button is released, but only if
+[`on_long_press`](#on_long_press) did not trigger during that press. It works as a pair with
+`on_long_press`, so the binary sensor must also have an `on_long_press`: its `min_length` is where a short click
+ends and a long press begins. Together they give a button that does one thing on a tap and another on a hold.
+At most one of them runs for each press, with no timings to match. Each release counts on its own, so a double click
+runs `on_short_click` twice. For a press on its own, without a long press, use [`on_click`](#binary_sensor-on_click).
+Each binary sensor can have one `on_short_click`.
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    # ...
+    on_short_click:
+      - switch.toggle: relay_1
+    on_long_press:
+      min_length: 1s
+      then:
+        - light.toggle: light_1
+```
+
+Configuration variables:
+
+- **min_length** (*Optional*, [Time](/guides/configuration-types/#time)): The shortest press that counts, to
+  ignore glitches. Keep it shorter than the `min_length` of `on_long_press`, or `on_short_click` never triggers.
+  Defaults to `50ms`, as for [`on_click`](#binary_sensor-on_click).
+- See [Automation](/automations/).
+
+> [!NOTE]
+> These names match the `on_long_press` and `on_short_click` triggers of
+> [LVGL widgets](/components/lvgl/widgets/#triggers), which have the same short-versus-long meaning.
+> LVGL sets its long press time on the input device instead of on each trigger.
 
 <span id="binary_sensor-is_on_condition"></span>
 <span id="binary_sensor-is_off_condition"></span>
