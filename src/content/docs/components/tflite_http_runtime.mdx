@@ -3,9 +3,18 @@ description: "Download a TensorFlow Lite Micro model into PSRAM while it is need
 title: "TFLite HTTP Runtime"
 ---
 
+import Figure from '@components/Figure.astro';
+
 The `tflite_http_runtime` component runs a TensorFlow Lite model that is not stored in the firmware. The device
 downloads it over HTTP(S) into [PSRAM](/components/psram/), runs it on one or more inputs and frees all of its memory
 again. Nothing is written to flash.
+
+<Figure
+  src="/images/tflite_runtime.png"
+  alt="TFLite HTTP Runtime"
+  width={249}
+  height={239}
+/>
 
 Use it for a model that is needed now and then, such as a meter reading once an hour, or for several models that do not
 fit in memory together. A model that runs all the time belongs in flash, with `tflite_micro_runtime`.
@@ -13,17 +22,15 @@ fit in memory together. A model that runs all the time belongs in flash, with `t
 A model does nothing by itself. It is run by [another component](#running-it-from-a-component), or by the
 [`run` action](#tflite_http_runtime-run-action).
 
+The component needs an ESP32 with [PSRAM](/components/psram/) to hold the model, and the
+[HTTP Request](/components/http_request/) component to download it.
+
 ```yaml
-psram:
-  mode: octal  # ESP32-S3 only: octal or quad, as your board has it
-
-http_request:
-
 tflite_http_runtime:
   - id: updown
-    url: https://github.com/nliaudat/meternet/blob/main/models/updown_uint8.tflite
+    url: https://github.com/nliaudat/meternet/blob/98654b7cf081f6ebc08e059ecdc763182dcb12cf/models/updown_uint8.tflite
   - id: reader
-    url: https://github.com/nliaudat/meternet/blob/main/models/reader_uint8.tflite
+    url: https://github.com/nliaudat/meternet/blob/98654b7cf081f6ebc08e059ecdc763182dcb12cf/models/reader_uint8.tflite
 ```
 
 ## Configuration Variables
@@ -207,7 +214,7 @@ Each block needs one contiguous piece of free PSRAM. While it measures, the devi
 
 The build reads the model to compile in its operators and to record its checksum. When the file at the URL changes, its
 runs fail until you build and install the firmware again. Link to a fixed commit or release instead of a branch to avoid
-this.
+this, as the examples on this page do.
 
 ## Example: Read a Water Meter with Automations
 
@@ -293,8 +300,11 @@ script:
           const int width = 320, height = 48;
           auto *picture = id(jpeg)->get_output_buffer();
           uint8_t *data = id(counter).get();
-          if (picture == nullptr || data == nullptr)
+          if (picture == nullptr || data == nullptr) {
+            ESP_LOGW("meter", "No picture or no memory");
+            id(stop_reading)->execute();  // no model runs without an input
             return;
+          }
           const uint8_t *pixels = picture->get_data_buffer();
           for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -311,7 +321,7 @@ script:
 
 tflite_http_runtime:
   - id: updown
-    url: https://github.com/nliaudat/meternet/blob/main/models/updown_uint8.tflite
+    url: https://github.com/nliaudat/meternet/blob/98654b7cf081f6ebc08e059ecdc763182dcb12cf/models/updown_uint8.tflite
     on_result:
       - lambda: |-
           float score = 0;
@@ -319,7 +329,7 @@ tflite_http_runtime:
           id(upside_down) = score > 0;
 
   - id: reader
-    url: https://github.com/nliaudat/meternet/blob/main/models/reader_uint8.tflite
+    url: https://github.com/nliaudat/meternet/blob/98654b7cf081f6ebc08e059ecdc763182dcb12cf/models/reader_uint8.tflite
     on_result:
       - lambda: |-
           const TfLiteTensor *output = id(reader)->output_tensor(0);
