@@ -18,7 +18,8 @@ The component is available on the ESP32, except the ESP32-C2, with the ESP-IDF f
 [toolchain](/components/esp32/#esp32-toolchain) (the default); the PlatformIO toolchain is not supported. It uses the
 [wolfSSH](https://github.com/wolfSSL/wolfssh) and [wolfSSL](https://github.com/wolfSSL/wolfssl) libraries, which add
 about 210 to 290 KB of flash, depending on the chip. Only the code for the configured key types is built. The first
-build downloads the release sources of both libraries from GitHub, so it needs `git` and network access.
+build downloads the release sources of both libraries from GitHub, so it needs `git` and network access. It needs the
+`bsd_sockets` or `lwip_sockets` socket implementation (`socket: implementation:`); `lwip_tcp` is rejected.
 
 > [!NOTE]
 > A session is an interactive terminal on the UART. Running a command (`ssh <device address> <command>`) and
@@ -61,7 +62,7 @@ Then connect with any SSH client, for example `ssh <device address>`.
   `ssh-ed25519`, `ecdsa-sha2-nistp384` and `ecdsa-sha2-nistp521` keys; other key types and
   malformed keys are rejected. A key is public, but it can be kept in `secrets.yaml` with `!secret` like any other
   value.
-- **port** (*Optional*, int): The TCP port to listen on. Defaults to `22`.
+- **port** (*Optional*, int): The TCP port to listen on. Defaults to `22`. Each `uart_ssh` entry needs its own port.
 
 Any user name is accepted: only the key decides who can log in.
 
@@ -91,6 +92,9 @@ To check the key a client is shown, compare the key type and base64 data from `s
   attempt, the next client is accepted one second later.
 - Each session runs in its own task, key exchanges included, so a client that never logs in does not hold up the rest
   of the device, but it does keep the session slot busy until it gives up or times out.
+- A client that disappears without closing its session, for example when its network drops, is found with TCP
+  keepalive: after 30 seconds without traffic the device checks every 10 seconds and ends the session after three
+  unanswered checks, about a minute in all. The session slot is then free for the next client.
 - What the session reaches is whatever is on the UART. For a login prompt, that system's own login still applies.
 
 ## Binary Sensor
