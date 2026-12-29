@@ -62,11 +62,22 @@ movement. It cannot tell whether a person who stays still is in the room.
   together two CSI packets can arrive and both reach the detector. `half_slot` needs at least half a time slot
   between them. `distinct` only needs different timestamps. Applies to every traffic source. See
   [Reading the Diagnostics](#reading-the-diagnostics) for when to use `distinct`.
-- **motion_on_hits** (*Optional*, int): How many detector evaluations in a row must be above the threshold to
-  report motion. Range 1 to 20. Defaults to `4`, about 1 second at the default `evaluation_interval`. Raise it if
-  short bursts trigger motion. Lower it if motion is reported too late.
-- **motion_off_hits** (*Optional*, int): How many detector evaluations in a row must be below the threshold to
-  clear motion. Range 1 to 20. Defaults to `3`.
+- **motion_on_hits** (*Optional*, int): Number of consecutive evaluations above the threshold required to report
+  motion. Range 1 to 255. Defaults to `4`. Increase it to ignore brief movements.
+  Lower it if the sensor reports motion too late.
+- **motion_off_hits** (*Optional*, int): Number of consecutive evaluations at or below the threshold required to
+  clear motion. Range 1 to 255. Defaults to `3`. Increase it to tolerate short pauses.
+  Lower it if motion clears too slowly.
+
+Use these settings to ignore brief movements and keep motion active during short pauses.
+
+```yaml
+espectre:
+  motion_on_hits: 24   # ~6 seconds
+  motion_off_hits: 40  # ~10 seconds
+```
+
+These timings assume the default [`evaluation_interval`](#advanced-configuration-variables) of `250ms`.
 
 You can also change `motion_on_hits` and `motion_off_hits` at runtime with the [numbers](#numbers), and
 `traffic_generator_target_mac` with the [text](#text).
@@ -169,10 +180,12 @@ espectre:
 
 If you have several access points, set the `bssid` of the one with the strongest signal in the WiFi
 [`networks`](/components/wifi/#connecting-to-multiple-networks) entry. A signal between -40 and -70 dBm works well.
-The device then connects only to that access point, and does not connect at all when it is unavailable.
+Pinning a `bssid` can leave the device offline if that access point is unavailable or uses a different band.
 
-On ESP32-C5, the SDK follows the WiFi component's `band_mode`. Start with 2.4 GHz, because detection on 5 GHz has
-not been characterized. The SDK uses a 20 MHz channel width.
+On the ESP32-C5, the SDK uses the configured WiFi `band_mode` at startup and a 20 MHz channel width.
+To test both bands from Home Assistant, leave `wifi.band_mode` at its default (`AUTO`) and add the
+[WiFi Band Mode Select](/components/wifi/#wifi-band-mode-select).
+Select `2.4 GHz` first because detection on 5 GHz has not been characterized.
 
 ### Wi-Fi Settings
 
@@ -348,9 +361,9 @@ number:
   Automatically selected when omitted.
 - **threshold** (*Optional*): The movement score above which an evaluation counts toward motion. Range 0 to 1,
   step 0.01. As with the [movement score](#movement-score), each algorithm has its own scale.
-- **motion_on_hits** (*Optional*): Runtime value of [`motion_on_hits`](#configuration-variables). Range 1 to 20.
+- **motion_on_hits** (*Optional*): Runtime value of [`motion_on_hits`](#configuration-variables). Range 1 to 255.
 - **motion_off_hits** (*Optional*): Runtime value of [`motion_off_hits`](#configuration-variables).
-  Range 1 to 20.
+  Range 1 to 255.
 
 Each number supports all options from [Number](/components/number/).
 
