@@ -235,7 +235,7 @@ shows the direction, and the new position when it stops. If the device is out of
 [switch](#switch). While the position is not known, for example during a calibration, it shows 50 %.
 
 The device works out the position from the time that the shutter moves. After pairing, [calibrate](#calibration) it
-once.
+once, or set its [running times](#running-times).
 
 After a power failure, the device takes the shutter for open until it has reached an end. If the position is wrong,
 close the shutter completely once.
@@ -270,12 +270,40 @@ button:
   Required if there is more than one device.
 - **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
 
+### Running Times
+
+With these optional numbers you can set how long the shutter needs, instead of a calibration or to correct it. Measure
+each time from one end to the other.
+
+```yaml
+number:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    running_time_down:
+      name: "Office Shutter Running Time Down"
+    running_time_up:
+      name: "Office Shutter Running Time Up"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- **running_time_down** (*Optional*): The time to close the shutter completely, from 1 to 300 seconds in steps of 0.1
+  seconds. All options from [Number](/components/number/#base-number-configuration).
+- **running_time_up** (*Optional*): The same for opening it. At least one of the two is required.
+
+A number shows a new time when the device has confirmed it. The time is sent again after the device was reset and paired
+again. After each change, the cover shows 50 %, and the shutter first goes to one of its ends with the next move.
+
+A calibration replaces both times with those that the device measured. The numbers are unknown then, and also until you
+set them for the first time.
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
 - [Button Component](/components/button/)
 - [Cover Component](/components/cover/)
+- [Number Component](/components/number/)
 - [Event Component](/components/event/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
