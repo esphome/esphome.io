@@ -66,7 +66,7 @@ ota:
   running firmware instead of the whole image, from `esphome upload` or listed in an
   [update manifest](/components/update/http_request/#delta-patches).
   See [Delta Updates on ESP32](#delta-updates-on-esp32). Defaults to `false`.
-- **delta_base** (*Optional*, string): Only used with **allow_delta**. The file where `esphome upload` keeps the
+- **delta_base** (*Optional*, string): Needs `allow_delta: true`. The file where `esphome upload` keeps the
   image it installed last, to make the next patch from. Relative to the configuration folder. Defaults to
   `<config file>.last-installed.ota.bin` in the `storage` folder beside the device's build folder (`.esphome/storage`,
   or `/data/storage` in the Home Assistant add-on), so a clean build does not remove it.
@@ -470,8 +470,9 @@ ota:
 ```
 
 The option has to be in the firmware the device runs, so the first install with it sends the full image. From then
-on, every successful `esphome upload` or `esphome run` over the network (also through the
-[web server](/components/ota/web_server/) platform) keeps the image it installed in **delta_base**. When that file
+on, every successful firmware upload with `esphome upload` or `esphome run` over the network (also through the
+[web server](/components/ota/web_server/) platform) keeps the image it installed in **delta_base**. Uploads with
+`--partition-table`, `--bootloader` or `--factory` do not. When that file
 exists, the next upload over this platform sends a patch made from it, with no extra option.
 
 The upload makes the patch, checks that it rebuilds the new image, and sends it. Making a patch uses the `bsdiff4`
@@ -486,7 +487,7 @@ last updated from another machine or by an [update entity](/components/update/ht
 To make the patch from a particular image instead, pass it with `--delta-from`. A patch asked for this way is not
 replaced by the full image when it cannot be made or the device refuses it; the upload fails instead.
 
-```
+```shell
 esphome upload --delta-from previous.ota.bin name-of-your-config.yaml
 ```
 

@@ -106,15 +106,15 @@ example above, with a `delta` list added to the `ota` block:
 - `from_sha256` is the SHA-256 the device reports for its running firmware: the one appended to the image, not the
   hash of the whole file.
 - `path` follows the same rules as the `path` of the full image.
-- `md5` is the MD5 of the patch file. The top-level `md5` stays the MD5 of the full new image, which the patch has to
-  rebuild.
+- `md5` is the MD5 of the patch file. The `md5` directly in the `ota` block stays the MD5 of the full new image,
+  which the patch has to rebuild.
 
 If the patch can't be downloaded or applied, the device downloads the full image in the same update. Devices without
 `allow_delta`, and devices running other firmware, ignore the list.
 
 To make a patch and the values for its entry, run:
 
-```
+```shell
 python -m esphome.cli.delta_patch previous.ota.bin firmware.ota.bin previous-to-new.delta.bin
 ```
 
