@@ -304,9 +304,10 @@ write-response status triggers readback without automatically repeating the writ
 
 A pending climate command can cancel an installer operation; the cancellation is logged.
 Only one installer operation can be outstanding. Wait for the current operation to finish before requesting another
-change. Additional requests are refused and logged. An unverified write or a failed read can leave the installer
-values unknown. Installer values are not polled periodically, so changes
-made through another controller may not appear until the next installer transaction.
+change. Additional requests are refused and logged. If an operation is cancelled or refused before a write, known
+values remain visible and the hub reports a warning. An unverified write or a failed read can leave the values unknown.
+Installer values are not polled periodically, so changes made through another controller may not appear until the next
+installer transaction.
 
 ### Querying Installer Settings
 
