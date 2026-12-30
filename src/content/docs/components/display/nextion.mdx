@@ -141,12 +141,17 @@ display:
 
   Above `0ms`, at most 16 commands are unanswered at a time, and a command still unanswered 1 s after it was sent is
   removed together with the older ones, also when `max_queue_age` is `0`. The removal waits until all answers received
-  from the display have been read. A command not yet sent is not removed this way. If the removed command was the last
-  one the setup was waiting for, the setup is treated as complete and `on_setup` runs. An answer that comes after its
-  command was removed can be taken as the answer to the next query, which then gets the wrong value. After a page
-  change that keeps the display busy for longer than 1 s, a few values can be wrong for several seconds before this
-  corrects itself. A waveform update waits up to 5 s for the display's go-ahead, whatever else the display sends
-  meanwhile.
+  from the display have been read. A command not yet sent is not removed this way.
+
+  If the removed command was the last one the setup was waiting for, the setup is treated as complete and `on_setup`
+  runs.
+
+  An answer that comes after its command was removed can be taken as the answer to the next query, which then gets the
+  wrong value. After a page change that keeps the display busy for longer than 1 s, a few values can be wrong for
+  several seconds before this corrects itself.
+
+  A waveform update waits up to 5 s for the display's go-ahead, whatever else the display sends meanwhile. It sends at
+  most 32 values at a time; the rest follow in the next updates.
 
   On the software UART of an ESP8266, a command also waits until the display has sent nothing for 5 ms, because a
   software UART cannot receive while it sends. While the display sends without such a pause, commands are held, and
