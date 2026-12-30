@@ -72,15 +72,16 @@ the node runs `on_error`. A failure stays in `0x1F57` until the next clear, and 
 download after an interrupted one needs stop and clear again.
 
 An update without an accepted write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, so a host that went away
-doesn't keep the node busy. Then `on_error` runs, and `0x1F57` reads `0x7E` (unspecified error) until the next clear.
+doesn't keep the node busy. Then `on_error` runs, and `0x1F57:1` reads `0x0000007E` until the next clear: error `63`
+(unspecified) and no OTA error code.
 The application keeps running during the whole update.
 
 On ESP8266 the image comes without an MD5, so at start the node checks that the segments of the image end exactly at
 the last byte received. A damaged or incomplete image is refused, with an error in `0x1F57`.
 
 The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
-ESP8266), uncompressed: a gzip file (`.bin.gz`) is refused at its first byte, with "data format unknown" in
-`0x1F57`.
+ESP8266), uncompressed: a gzip file (`.bin.gz`) is refused at its first byte, and `0x1F57:1` reads `0x00800004`:
+error `2` (data format unknown) and OTA error code `0x80`.
 
 [can2mqtt](https://github.com/mrk-its/can2mqtt) implements this sequence, with the update offered in Home Assistant.
 
