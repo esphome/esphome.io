@@ -13,7 +13,8 @@ It works with webcams of the USB Video Class (UVC) that send MJPEG, which most w
 JPEG encoding, so the ESP only passes the frames on. It uses Espressif's `usb_host_uvc` driver on the
 [USB Host](/components/usb_host/) component, which is set up automatically.
 
-A webcam behind a USB hub needs `enable_hubs` in the [USB Host](/components/usb_host/) configuration.
+A webcam behind a USB hub needs `enable_hubs` in the [USB Host](/components/usb_host/) configuration. On the
+ESP32-P4 the webcam must be on the high-speed USB port: `jtag_port` in the USB Host configuration is not supported.
 
 Requires the [ESP-IDF](/components/esp32/) framework and a [PSRAM](/components/psram/) configuration: the frame
 buffers hold whole JPEG frames.
@@ -31,10 +32,11 @@ usb_uvc:
   webcam that is plugged in.
 - **pid** (*Optional*, int): The USB product ID of the camera to use. Defaults to `0`, any product.
 - **resolution** (*Optional*, string): The resolution, written as `WIDTHxHEIGHT`, for example `640x480`. Must
-  be an MJPEG resolution the camera supports. Defaults to `640x480`. The resolutions a camera supports are
-  logged at the `DEBUG` level when it is plugged in.
+  be an MJPEG resolution the camera supports. Defaults to `640x480`. If the camera does not offer it, the stream
+  does not open, and the formats and resolutions the camera offers are logged at the `DEBUG` level.
 - **framerate** (*Optional*, framerate): The frame rate to ask the camera for, a whole number between `1fps` and
-  `60fps`. Defaults to `15fps`. A webcam can send fewer frames than asked, for example in poor light.
+  `60fps`. Defaults to `15fps`. Must be a rate the camera offers for the resolution, or the stream does not open.
+  A webcam can send fewer frames than asked, for example in poor light.
 - **idle_framerate** (*Optional*, framerate): The rate at which a picture is taken for Home Assistant when no
   client is streaming or asking for one, between `0fps` and `1fps`. Defaults to `0.1fps`. Set to `0fps` to take
   no pictures while idle.
