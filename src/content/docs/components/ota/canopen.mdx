@@ -56,6 +56,8 @@ Sub-index `0` of each object is the number of programs, `1`.
 
 ## Update Sequence
 
+The node must be in the NMT state pre-operational or operational: a stopped node ignores SDO requests.
+
 1. Write `0` (stop), then `3` (clear) to `0x1F51:1`. Clear starts the platform's OTA backend.
 2. Write the image to `0x1F50:1`, with SDO block download.
 3. Read `0x1F57:1`: `0` when the image was written without errors.
@@ -65,9 +67,16 @@ Sub-index `0` of each object is the number of programs, `1`.
    this write only accepts the image: the node checks it afterwards, so read `0x1F57:1` and `0x1F51:1` again, or wait
    for the node's boot-up message, to learn the result.
 
-If anything fails, write `0` (stop): the update is discarded. A failure stays in `0x1F57` until the next clear, and
-start is refused until then. A new download after an interrupted one needs stop and clear again. An update without an accepted write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, with an error in
-`0x1F57`, so a host that went away doesn't keep the node busy. The application keeps running during the whole update, in any NMT state.
+If anything fails, write `0` (stop): the update is discarded. A stop during an update runs `on_abort`, and a failure on
+the node runs `on_error`. A failure stays in `0x1F57` until the next clear, and start is refused until then. A new
+download after an interrupted one needs stop and clear again.
+
+An update without an accepted write to `0x1F50` or `0x1F51` for 60 seconds is discarded too, so a host that went away
+doesn't keep the node busy. Then `on_error` runs, and `0x1F57` reads `0x7E` (unspecified error) until the next clear.
+The application keeps running during the whole update.
+
+On ESP8266 the image comes without an MD5, so at start the node checks that the segments of the image end exactly at
+the last byte received. A damaged or incomplete image is refused, with an error in `0x1F57`.
 
 The image is the same file the platform's other OTA methods take (`firmware.ota.bin` on ESP32, `firmware.bin` on
 ESP8266), uncompressed: a gzip file (`.bin.gz`) is refused at its first byte, with "data format unknown" in
