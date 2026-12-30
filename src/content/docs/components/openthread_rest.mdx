@@ -1,0 +1,73 @@
+---
+title: "OpenThread REST API"
+description: "Instructions for letting Home Assistant read the Thread network of an ESPHome border router over HTTP."
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `openthread_rest` component lets Home Assistant use an ESPHome
+[OpenThread Border Router](/components/openthread/#openthread-border-router). It offers the read-only part of the
+[OpenThread Border Router REST API](https://github.com/openthread/ot-br-posix/blob/main/src/rest/openapi.yaml),
+which other software can use as well.
+
+It requires an ESP32 with `border_router` set in the [OpenThread Component](/components/openthread/). Requests are
+answered on the port of the [Web Server Component](/components/web_server/), 80 by default.
+
+```yaml
+# Example configuration entry
+web_server:
+  auth:
+    username: admin
+    password: !secret web_server_password
+
+openthread_rest:
+```
+
+> [!WARNING]
+> The API gives out the Thread network key, and anyone who has the key can join your Thread network. Always set a login
+> with [`auth`](/components/web_server/#configuration-variables) as shown above; it applies to every path of the API.
+> Without a login, anyone on your local network can read the key, and the device logs a warning at start. The connection
+> is not encrypted, so only use it on a network you trust.
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+## Using It With Home Assistant
+
+The border router must already have a Thread dataset, from its configuration or stored on the device. Home Assistant
+cannot create a network through this API.
+
+1. In Home Assistant, go to **Settings** > **Devices & services** and add the **OpenThread Border Router** integration.
+1. Enter the address of the device with the login in it, for example `http://admin:password@192.0.2.10`. Add the port
+   when it is not 80, for example `http://admin:password@192.0.2.10:8080`.
+
+Characters with a special meaning in an address must be percent-encoded in the username and password, for example `%40`
+for `@`, `%3A` for `:` and `%2F` for `/`.
+
+Home Assistant can then read the Thread network and its credentials. It cannot change the channel or the network, or
+reset the border router. There is no web page or network map.
+
+## Paths
+
+All paths answer `GET` requests. Other methods, except `OPTIONS`, are refused with status 405.
+
+| Path | Answer |
+| ---- | ------ |
+| `/node/ba-id` | Border agent ID |
+| `/node/ext-address` | Thread extended address |
+| `/node/state` | Thread role, such as `"router"` or `"leader"` |
+| `/node/coprocessor/version` | Version of the radio software |
+| `/node/dataset/active` | Active dataset as JSON, or as a TLV string with the header `Accept: text/plain` |
+| `/api/actions` | Always an empty list; clients use it to detect the version of the API |
+
+Paths and JSON follow version 0.6.0 of the API. `/node/dataset/active` answers with status 204 when there is no active
+dataset. Status 503 means that OpenThread was busy; try again.
+
+## See Also
+
+- [OpenThread Component](/components/openthread/)
+- [Web Server Component](/components/web_server/)
+- [Thread in Home Assistant](https://www.home-assistant.io/integrations/thread)
+- [OpenThread Border Router in Home Assistant](https://www.home-assistant.io/integrations/otbr)
+- <APIRef text="openthread_rest.h" path="openthread_rest/openthread_rest.h" />
