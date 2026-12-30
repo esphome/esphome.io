@@ -312,8 +312,9 @@ window whose size is not the `resolution` is rejected. Their window is counted i
 offset other than `0` also logs the warning; it can be ignored as long as the window fits on the sensor. Other sensors
 cannot read out a window: setting one fails, and a `window` in the configuration is skipped with a warning at startup.
 
-A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda,
-clears the window, so set it again afterwards. If a window cannot be applied, the previous one stays in place.
+A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda or
+the `resolution` select, clears the window, so set it again afterwards. If a window cannot be applied, the previous one
+stays in place.
 
 ### `esp32_camera.set_window` Action
 
@@ -381,6 +382,59 @@ on_...:
 
 > [!NOTE]
 > The action pauses the rest of the device until it ends; see [Autofocus](#autofocus) for how long.
+
+## Changing Settings at Runtime
+
+The `esp32_camera` switch, number and select platforms add controls for the camera settings, so they can be changed
+while the camera runs. Each entry is optional and takes the options of its entity type.
+
+```yaml
+switch:
+  - platform: esp32_camera
+    vertical_flip:
+      name: Vertical Flip
+      restore_mode: RESTORE_DEFAULT_ON
+    horizontal_mirror:
+      name: Horizontal Mirror
+
+number:
+  - platform: esp32_camera
+    contrast:
+      name: Contrast
+
+select:
+  - platform: esp32_camera
+    resolution:
+      name: Resolution
+```
+
+- **esp32_camera_id** (*Optional*, [ID](/guides/configuration-types/#id)): The camera. Each platform takes one block
+  per camera: put all of a camera's switches, numbers or selects in that block.
+
+| Platform | Options |
+| -------- | ------- |
+| `switch` | `vertical_flip`, `horizontal_mirror`, `aec2`, `test_pattern` |
+| `number` | `contrast`, `brightness`, `saturation`, `ae_level`, `aec_value`, `agc_value`, `jpeg_quality` |
+| `select` | `special_effect`, `wb_mode`, `aec_mode`, `agc_mode`, `agc_gain_ceiling`, `resolution` |
+
+Numbers and selects start from the values of the `esp32_camera` configuration and are not saved across reboots. A
+switch also starts from the configuration, unless it sets one of the [switch](/components/switch/) start options:
+
+- `restore_mode: ALWAYS_ON` or `ALWAYS_OFF`, or `initial_state` alone, always starts in that state.
+  `restore_state: none` or `state: INITIAL` does too, and starts off without `initial_state`.
+- A `RESTORE_*` mode, `restore_state: all`, or `state: KEEP` or `INVERT` uses the saved state. Before one is saved, it
+  uses the `DEFAULT_ON` or `DEFAULT_OFF` part of the mode, or `initial_state`, which is off when not set.
+
+`vertical_flip` and `horizontal_mirror` default to `true`, so the example uses `RESTORE_DEFAULT_ON` to keep the
+picture unchanged on the first boot.
+
+Changing the resolution restarts the camera. This clears a [window](#reading-out-a-window). When
+[autofocus](#autofocus) is used, an OV5640 needs its firmware again: with `mode: auto` it is uploaded during the
+restart, and with `mode: manual` at the next focus request. The select then shows the size the camera runs at,
+which can be smaller when the sensor does not take the one picked.
+
+The `jpeg_quality` number covers `6` to `63`. It cannot be added when a `pixel_format` other than `jpeg` is used with
+`jpeg_quality: 0` on `esp32_camera`, because no conversion to JPEG is then built in.
 
 ## Configuration examples
 
