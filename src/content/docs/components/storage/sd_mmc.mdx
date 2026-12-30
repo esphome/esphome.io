@@ -1,0 +1,84 @@
+---
+description: "Instructions for setting up an SD card on the ESP32-P4 SDMMC controller as a storage device in ESPHome."
+title: "SD Card (SDMMC)"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `sd_mmc` storage platform provides a [storage device](/components/storage/) on an SD card connected to the SDMMC
+controller of the ESP32-P4. It uses one or four data lines at up to 40 MHz, so it is faster than an SD card
+[on an SPI bus](/components/storage/sd_spi/). A [filesystem](/components/filesystem/), such as
+[FAT](/components/filesystem/fatfs/), stores files on the card.
+
+The card is set up after boot, and again whenever it is inserted. The component checks once a second whether the card
+is still there.
+
+```yaml
+# Example configuration entry
+storage:
+  - platform: sd_mmc
+```
+
+The card must be wired to the pins that the ESP32-P4 has for this:
+
+| Signal | Pin | Used with `bus_width: 1` |
+| ------ | --- | ------------------------ |
+| CLK | `GPIO43` | Yes |
+| CMD | `GPIO44` | Yes |
+| D0 | `GPIO39` | Yes |
+| D1 | `GPIO40` | No |
+| D2 | `GPIO41` | No |
+| D3 | `GPIO42` | No |
+
+On many boards the internal voltage regulator of the ESP32-P4 supplies these pins. Such a board also needs the
+[ESP32-P4 LDO component](/components/esp_ldo/), often with channel `4` set to `passthrough`. The schematic of the
+board shows which channel it uses.
+
+## Configuration Variables
+
+- **bus_width** (*Optional*, int): The number of data lines, `1` or `4`. Defaults to `4`.
+- **frequency** (*Optional*, frequency): The highest clock frequency, from `400kHz` to `40MHz`. A card that does not
+  support it runs slower. Defaults to `40MHz`.
+- **card_detect_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): A pin that is high while a
+  card is inserted. Use `inverted: true` for a pin that is low while a card is inserted.
+- **power_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): A pin that is high while the card
+  is powered. Use `inverted: true` for a pin that must be low to power the card. See [Card Power](#card-power).
+- All other options from [Storage](/components/storage/#base-storage-configuration).
+
+## Card Power
+
+With a `power_pin`, the card is powered off and on again after a boot, and after it stops answering. This gets it out
+of any state it is in.
+
+A card that was used with [`sd_spi`](/components/storage/sd_spi/) stays in SPI mode until it loses power, also when the
+ESP32-P4 restarts. Without a `power_pin`, remove the card and insert it again, or disconnect the power of the board,
+after changing from `sd_spi` to `sd_mmc`.
+
+```yaml
+storage:
+  - platform: sd_mmc
+    power_pin:
+      number: GPIOXX
+      inverted: true
+```
+
+## Use With a Wi-Fi Co-Processor
+
+The ESP32-P4 has one SDMMC controller with two slots. The SD card uses slot 0. An
+[ESP32 Hosted](/components/esp32_hosted/) co-processor on SDIO can use slot 1, which is its default. The controller runs
+one transfer at a time, so Wi-Fi is slower while the card is read or written.
+
+## Notes
+
+- Only one SD card can use this platform.
+- A failed read or write is tried three times. After a card stops answering, files that were open on it fail, and the
+  card is set up again.
+- A file that is being written when the card is removed or loses power can be lost.
+- The component shows a warning while reads or writes fail.
+
+## See Also
+
+- [Filesystem Component](/components/filesystem/)
+- [SD Card (SPI)](/components/storage/sd_spi/)
+- [ESP32 Hosted](/components/esp32_hosted/)
+- <APIRef text="sd_mmc.h" path="sd_mmc/sd_mmc.h" />
