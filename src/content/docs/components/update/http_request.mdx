@@ -32,8 +32,8 @@ update:
 - All other options from [Update](/components/update/#config-update).
 
 > [!NOTE]
-> `target_id` was called `ota_id` before ESPHome 2026.12.0. The old name still works but logs a deprecation warning
-> and will be removed in ESPHome 2027.5.0, so rename it to `target_id` in existing configurations.
+> `target_id` was previously called `ota_id`. The old name still works but logs a deprecation warning and will be
+> removed in ESPHome 2027.5.0, so rename it to `target_id` in existing configurations.
 
 > [!WARNING]
 > GitHub releases URLs (e.g., `https://github.com/<user>/<repo>/releases/latest/download/manifest.json`) redirect
@@ -60,16 +60,15 @@ entry alongside another target - the configuration fails with an ambiguous ID er
 name the target it installs through:
 
 ```yaml
-ota:
-  - platform: http_request
-    id: device_ota
-
 update:
   - platform: http_request
     name: Firmware Update
     target_id: device_ota
     source: http://example.com/manifest.json
 ```
+
+Here `device_ota` is the `id` given to the [OTA Update via HTTP Request](/components/ota/http_request/) component
+configured elsewhere in the same file.
 
 ## Checks by Home Assistant
 
@@ -139,9 +138,10 @@ If `path` begins with:
 - A forward slash (`/` ): `path` will be appended to the hostname (an "absolute" path) specified for `source` (as above).
 - Any other character: `path` will be appended to `source` (as specified above) after trimming the manifest file name.
 
-Note that there may be multiple `builds` specified within a single JSON file. The first build the target claims is
-used; for the OTA target that is the first whose `chipFamily` matches the device, and builds without a `chipFamily`
-are skipped.
+Note that there may be multiple `builds` specified within a single JSON file. The first claimed build with a usable
+image block is used: an entry the target does not claim is skipped, and so is one it claims whose block is missing
+`path` or `md5`. For the OTA target an entry is claimed when its `chipFamily` matches the device, so builds for other
+chip families and builds without a `chipFamily` are both skipped.
 
 ## Delta Patches
 
