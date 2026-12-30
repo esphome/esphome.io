@@ -220,10 +220,34 @@ ignored press.
 > Someone who blocks the radio while you press a button can record this press and send it later. Do not use these events
 > for anything that has to be secure, such as opening a garage door.
 
+## Binary Sensor
+
+This sensor shows whether the board can reach the device. It is off when the device does not reply, and on again as soon
+as the board hears from it.
+
+A device sends something about every two hours, even if nothing changes. The board asks it only if it has been silent
+for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after you
+send a command. When the power is back, the board finds most devices within 10 minutes and the others within about two
+hours, or any device as soon as you send it a command.
+
+```yaml
+binary_sensor:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    connected:
+      name: "Office Light Connected"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to watch. Required if there
+  is more than one device.
+- **connected** (**Required**): All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Binary Sensor Component](/components/binary_sensor/)
 - [Event Component](/components/event/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
