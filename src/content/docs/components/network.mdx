@@ -101,13 +101,15 @@ An explicit `tcp_send_buffer` overrides the send buffer size chosen here.
 
 An SPI [Ethernet](/components/ethernet/) chip can only hold a small amount of received data at a time. Anything that
 arrives beyond that is lost and has to be sent again, which shows up as stalls in a stream. When one of these chips is
-configured, the TCP receive window is limited to a size the chip can keep up with, whether or not PSRAM is available:
+configured, the TCP receive window is limited to a size the chip can keep up with:
 
 - W5500: about 7KB
 - DM9051, CH390, KSZ8851SNL and ENC28J60: about 6KB
 
 This limit applies to the whole device, so on a device with both WiFi and SPI Ethernet it also applies to connections
-over WiFi. The other settings listed above are not changed.
+over WiFi. A device with guaranteed PSRAM and WiFi is the exception: it keeps its larger window, which is faster there
+over both WiFi and Ethernet even though the chip has to receive some data again. The other settings listed above are
+not changed.
 
 > [!NOTE]
 > The [lwIP](https://savannah.nongnu.org/projects/lwip/) library used for the network component currently only implements IPv6 SLAAC according to [RFC4862](https://datatracker.ietf.org/doc/rfc4862/). The interface identifier (IID) is directly generated from the device MAC address.
