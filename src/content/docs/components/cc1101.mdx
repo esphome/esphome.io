@@ -63,8 +63,8 @@ cc1101:
 
 ### Tuner Settings
 
-- **frequency_offset** (*Optional*, frequency): Corrects a module that is off the frequency, see
-  [Frequency Offset](#frequency-offset). Range: `-200kHz` to `200kHz`.
+- **frequency_offset** (*Optional*, frequency): Corrects a module that is off frequency, see
+  [Frequency Offset](#frequency-offset). Range: `-200kHz` to `200kHz`. Defaults to `0kHz`.
 - **filter_bandwidth** (*Optional*, frequency): The receive filter bandwidth.
   Range: `58kHz` to `812kHz`. Defaults to `203kHz`.
 - **fsk_deviation** (*Optional*, frequency): Frequency deviation for FSK/GFSK modulation.
@@ -113,14 +113,14 @@ and optional CRC checking.
 
 ### Frequency Offset
 
-Some cheap modules are off the frequency by 50 kHz or more, and then receive little or nothing. To find out by how much,
-use the widest filter for a test and log the offset of each packet:
+Some cheap modules are off frequency by 50 kHz or more, and then receive little or nothing. The evofw3 project describes
+[which ones](https://github.com/ghoti57/evofw3/wiki/CC1101). To find out by how much, use the widest filter for a test
+and log the offset of each packet:
 
 ```yaml
 cc1101:
   # The other settings stay as they are
   filter_bandwidth: 812kHz
-  crc_enable: true
   on_packet:
     - logger.log:
         format: "Frequency offset %.0f kHz at %.0f dBm"
@@ -135,11 +135,11 @@ cc1101:
   frequency_offset: 57kHz
 ```
 
-If an offset is already set, add the new value to it. This needs `packet_mode` and does not work with `ASK/OOK`.
+If an offset is already set, add the new value to it. Without `crc_enable`, noise also shows up as packets, so only
+count those with a strong signal.
 
-The AskSin++ project has
-[more about these modules](https://github.com/AskSinPP/asksinpp-web/blob/master/Grundlagen/FAQ/Fehlerhafte_CC1101.md)
-(in German).
+Measuring needs `packet_mode` and does not work with `ASK/OOK`, but the option itself works in every mode. If you cannot
+measure, try offsets in steps of 25 kHz until a known device is received.
 
 ### AGC (Automatic Gain Control) Settings
 
@@ -222,7 +222,7 @@ In packet mode, this trigger fires when a packet has been received. A variable `
 `std::vector<uint8_t>` containing the packet data is passed to the automation. The following
 variables are also available:
 
-- `freq_offset`: Frequency offset estimate in Hz.
+- `freq_offset`: Frequency offset estimate in Hz, on top of `frequency_offset`.
 - `rssi`: Signal strength in dBm.
 - `lqi`: Link quality indicator (0-127, lower is better).
 
