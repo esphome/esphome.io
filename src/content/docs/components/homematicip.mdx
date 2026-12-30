@@ -192,9 +192,38 @@ stays that way. The switch or light shows a few seconds late that the time is ov
 Do not use this action for door openers. If the answer of the device is lost, the command is sent again, so a short time
 can run twice and a longer one can last some seconds longer.
 
+## Event
+
+Each button of a light control can start an automation, with a different event for a short and a long press: `press` and
+`long_press`. The event of a long press comes when the button is released. The device still switches its lamp by itself.
+
+```yaml
+event:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    channel: 1
+    name: "Office Light Button 1"
+```
+
+- **channel** (**Required**, int): The button, `1` or `2`.
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device with the button. Required if
+  there is more than one device.
+- All other options from [Event](/components/event/#config-event).
+
+With an event, the device waits for a reply from the board after each press. If no reply comes, it ignores further
+presses for some seconds, also for its own lamp, and then sends the press again. The event comes late then.
+
+If the device was out of reach when the board started, its first press can be lost or come late. The log shows an
+ignored press.
+
+> [!WARNING]
+> Someone who blocks the radio while you press a button can record this press and send it later. Do not use these events
+> for anything that has to be secure, such as opening a garage door.
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Event Component](/components/event/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
