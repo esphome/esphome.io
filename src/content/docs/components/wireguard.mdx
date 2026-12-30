@@ -169,6 +169,21 @@ Let's explain with some examples:
 > through the VPN link any traffic. It is like having set the wireguard
 > interface as the system default.
 
+## Devices With More Than One Network Interface
+
+The encrypted tunnel traffic leaves through the interface that holds the device's default route. On a device with
+a [network priority list](/components/network/#multi-interface-support), for example WiFi with Ethernet as
+fallback, the tunnel moves with the default route when it changes, without a restart.
+
+With a priority list of more than one interface (available on the ESP32 family), the device also sends a keepalive
+to the remote peer right away when the default route moves to another interface. The peer learns the new address
+from it, so the device stays reachable through the tunnel, and connections inside the tunnel, such as the Home
+Assistant API, stay open.
+
+For such failover setups, also set `peer_persistent_keepalive` (for example `25s`). It keeps the peer's view of
+the device's address up to date in every other case, for example when the address of an interface changes
+without the default route moving.
+
 ## Sensors
 
 Here after the sensors available for this component.
