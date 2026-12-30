@@ -150,13 +150,13 @@ display:
   wrong value. After a page change that keeps the display busy for longer than 1 s, a few values can be wrong for
   several seconds before this corrects itself.
 
-  A waveform update waits up to 5 s for the display's go-ahead, whatever else the display sends meanwhile. It sends at
-  most 32 values at a time; the rest follow in the next updates.
+  Above `0ms`, a waveform update also waits up to 5 s for the display's go-ahead, whatever else the display sends
+  meanwhile. It sends at most 32 values at a time; the rest follow in the next updates.
 
-  On the software UART of an ESP8266, a command also waits until the display has sent nothing for 5 ms, because a
-  software UART cannot receive while it sends. While the display sends without such a pause, commands are held, and
-  after `max_queue_age` they are removed without having been sent. With `max_queue_age` set to `0`, they stay queued
-  until the display pauses. For the pins that use a hardware UART, see
+  Above `0ms`, on the software UART of an ESP8266, a command also waits until the display has sent nothing for 5 ms,
+  because a software UART cannot receive while it sends. While the display sends without such a pause, commands are
+  held, and after `max_queue_age` they are removed without having been sent. With `max_queue_age` set to `0`, they
+  stay queued until the display pauses. For the pins that use a hardware UART, see
   [Hardware UARTs](/components/uart/#hardware-uarts).
 
 - **max_commands_per_loop** (*Optional*, integer): Limits the number of commands processed per loop cycle.
