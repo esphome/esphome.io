@@ -4,7 +4,7 @@ title: "Network component"
 ---
 
 The network component is a global configuration for all types of
-networks (WiFi, Ethernet).
+networks (WiFi, Ethernet, cellular modem).
 
 ```yaml
 # Example configuration
@@ -39,9 +39,9 @@ network:
   prefer the smallest value that clears the warnings. An explicit value here overrides the size chosen by
   `enable_high_performance`.
 - **priority** (*Optional*, list): Order of preference for network interfaces when more than one is configured. Only supported on the ESP32 family of devices.
-  Each list entry names one of the supported interface types (`ethernet` or `wifi`); the first entry is the most
-  preferred. Required when both `ethernet:` and `wifi:` are configured, and must then list every configured
-  interface. See [Multi-Interface Support](#multi-interface-support).
+  Each list entry names one of the supported interface types (`ethernet`, `modem` or `wifi`); the first entry is
+  the most preferred. When given, it must list every configured interface. Required when both `ethernet:` and
+  `wifi:` are configured. See [Multi-Interface Support](#multi-interface-support).
 
 ## IPv6-Only Networks
 
@@ -104,7 +104,11 @@ An explicit `tcp_send_buffer` overrides the send buffer size chosen here.
 
 ## Multi-Interface Support
 
-Devices with more than one network interface — for example an ESP32 with both [WiFi](/components/wifi/) and [Ethernet](/components/ethernet/) — can declare a `priority` list stating which interface ESPHome should prefer. This list is required to use `wifi:` and `ethernet:` together; without it, configuring both is rejected during validation, matching the single-interface behavior of earlier releases.
+Devices with more than one network interface — for example an ESP32 with both [WiFi](/components/wifi/) and
+[Ethernet](/components/ethernet/), or with WiFi and a cellular [Modem](/components/modem/) — can declare a `priority`
+list stating which interface ESPHome should prefer. This list is required to use `wifi:` and `ethernet:` together;
+without it, configuring both is rejected during validation, matching the single-interface behavior of earlier
+releases.
 
 ```yaml
 network:
@@ -113,16 +117,19 @@ network:
     - wifi
 ```
 
-Each entry is a plain interface name, either `ethernet` or `wifi`. Each interface may appear at most once, and the
-list and the configuration must match in both directions: every interface named in the list must have its own
-component block configured, and every configured interface must appear in the list — with both `wifi:` and
-`ethernet:` present, `priority` naming only one of them is rejected during validation. The first entry is the
-most-preferred interface. Support for other interface types is planned.
+Each entry is a plain interface name: `ethernet`, `modem` or `wifi`. Each interface may appear at most once, and
+the list and the configuration must match in both directions: every interface named in the list must have its own
+component block configured, and every configured interface must appear in the list — with `wifi:` and `modem:`
+present, for example, `priority` naming only one of them is rejected during validation. A `wifi:` that only runs an
+access point does not need to be listed. The first entry is the most-preferred interface. Support for other
+interface types is planned.
 
 The priority list controls three things:
 
 - **Setup order**: interfaces are brought up at boot in list order, so the preferred interface connects first.
-- **Reported address**: the preferred interface determines the address used to reach the device — its `use_address` (when configured) applies, and its IP addresses are the ones ESPHome reports. If the preferred interface has no valid IP address, for example while it is disabled or still connecting, ESPHome falls back to the other interface's addresses.
+- **Reported address**: the preferred interface's `use_address` (when configured) is the address used to reach the
+  device. The IP addresses ESPHome reports are those of the interface that holds the default route (see below), or
+  those of the first listed interface while none is connected.
 - **Default route**: the first *connected* interface in the list carries the device's outgoing traffic. When
   that interface loses its connection — cable unplugged, link lost, or disabled at runtime — the route moves to
   the next connected interface automatically, and moves back when the preferred interface reconnects. The DNS
@@ -130,14 +137,46 @@ The priority list controls three things:
 
 Running both network stacks at the same time uses a significant amount of memory. To keep the less-preferred
 interface powered down until it is needed, set `enable_on_boot: false` on that interface and turn it on later with
-the [`wifi.enable`](/components/wifi/#wifi-on_enable) or
-[`ethernet.enable`](/components/ethernet/#ethernet-on_enable) action. A powered-down interface cannot take over
+the [`wifi.enable`](/components/wifi/#wifi-on_enable),
+[`ethernet.enable`](/components/ethernet/#ethernet-on_enable) or
+[`modem.enable`](/components/modem/#actions) action. A powered-down interface cannot take over
 the route automatically; it participates in failover only once it has been enabled.
 
+### WiFi With a Cellular Fallback
+
+With WiFi listed first and the modem second, the device uses WiFi while it is connected and moves its traffic to
+the modem when WiFi drops. When WiFi connects again, the traffic moves back. Both stay connected, so the switch
+takes effect once ESPHome detects that the WiFi connection is lost.
+
+```yaml
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+modem:
+  model: SIM7600
+  apn: internet
+  rx_pin: GPIOXX
+  tx_pin: GPIOXX
+
+network:
+  priority:
+    - wifi
+    - modem
+```
+
+WiFi and the modem can also be used together without a `priority` list, as in earlier releases. ESP-IDF then
+routes outgoing traffic over WiFi while it is connected and over the modem otherwise, but the DNS servers are not
+switched along with it, the reported addresses stay those of the modem, and the modem cannot be preferred over WiFi.
+The `priority` list adds these: the DNS servers and the reported addresses follow the interface that carries the
+traffic, and listing `modem` first makes the modem the preferred interface.
+
 > [!NOTE]
-> WiFi and Ethernet may be used together only on the ESP32 family of devices. If `priority` is omitted, behavior is unchanged from earlier ESPHome releases and only a single interface component may be configured.
+> WiFi and Ethernet may be used together only on the ESP32 family of devices, and only with a `priority` list.
+> Without one, behavior is unchanged from earlier ESPHome releases and only one of the two may be configured.
 
 ## See Also
 
 - [WiFi Component](/components/wifi/)
 - [Ethernet Component](/components/ethernet/)
+- [Modem Component](/components/modem/)
