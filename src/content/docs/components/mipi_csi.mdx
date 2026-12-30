@@ -175,6 +175,31 @@ mipi_csi:
   sccb_frequency: 100kHz
 ```
 
+## Using the Camera With a MIPI-DSI Display
+
+With a [MIPI-DSI display](/components/display/mipi_dsi/) on the same board, the firmware must run from PSRAM
+([`execute_from_psram`](/components/esp32/#advanced-configuration)):
+
+```yaml
+esp32:
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true
+```
+
+When code runs from flash, the display keeps its interrupt running while the flash is written, so that the
+panel does not miss frames. The camera can then only start if its own interrupt does the same, and because of an
+ESP-IDF bug that interrupt calls a DMA function kept in flash, which hangs the chip during flash writes such as an
+OTA update. The bug is in ESP-IDF 6.1.1 and earlier and is
+[fixed after 6.1.1](https://github.com/espressif/esp-idf/commit/d04febe477f099d527e2a24feb8707bd7bafc181).
+Code that runs from PSRAM is not interrupted by flash writes, so neither interrupt has to keep running.
+Configuration validation rejects a camera with a MIPI-DSI display unless `execute_from_psram` is set, and also
+rejects `CONFIG_LCD_DSI_ISR_CACHE_SAFE: y` in `sdkconfig_options`, which would turn the display's interrupt back on.
+
+Running from PSRAM loads the firmware's `.text` (code) and `.rodata` (read-only data) sections into PSRAM at boot. The
+PSRAM cost is therefore the size of those sections, rather than the size of the complete firmware image.
+
 ## Troubleshooting
 
 - **`The sensor cannot capture WxH`**: The requested `resolution` is not one this sensor was built for (only
@@ -185,6 +210,11 @@ mipi_csi:
   `pixel_format` or resolution.
 - **`Camera sensor initialization failed`**: Often an LDO channel 3 conflict; see
   [Sharing the LDO channel with a display](#sharing-the-ldo-channel-with-a-display) above.
+- **`A MIPI-CSI camera with a MIPI-DSI display requires the firmware to run from PSRAM`**: Set
+  `execute_from_psram: true`; see [Using the camera with a MIPI-DSI display](#using-the-camera-with-a-mipi-dsi-display)
+  above.
+- **`A MIPI-CSI camera with a MIPI-DSI display requires 'CONFIG_LCD_DSI_ISR_CACHE_SAFE' to be disabled`**: Remove
+  `CONFIG_LCD_DSI_ISR_CACHE_SAFE` from `esp32: framework: sdkconfig_options:`.
 - **`The sensor runs at N fps, so M fps is used instead`**: The sensor cannot run at the exact `framerate`
   requested. This is expected and only a warning; the closest rate the sensor can evenly divide down to is
   used automatically.

@@ -1,0 +1,213 @@
+---
+import { getSiteBanner } from "../siteBanner";
+
+const siteBanner = await getSiteBanner();
+---
+
+{siteBanner && (
+  <aside class="site-banner print:hidden" aria-label="Site announcement">
+    <a href={siteBanner.href} class="site-banner__link">
+      <svg class="site-banner__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2.5c.7 0 1.3.4 1.7 1l8.6 15c.8 1.3-.2 3-1.7 3H3.4c-1.5 0-2.5-1.7-1.7-3l8.6-15c.4-.6 1-1 1.7-1Zm0 6a1 1 0 0 0-1 1v4.5a1 1 0 1 0 2 0V9.5a1 1 0 0 0-1-1Zm0 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
+      </svg>
+      <span class="site-banner__message">
+        <strong>
+          {siteBanner.title}
+          {siteBanner.text && ":"}
+        </strong>
+        {siteBanner.text && ` ${siteBanner.text}`}
+      </span>
+      <span class="site-banner__cta">
+        More info
+        <svg
+          aria-hidden="true"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12h14" />
+          <path d="m13 6 6 6-6 6" />
+        </svg>
+      </span>
+    </a>
+  </aside>
+)}
+
+{siteBanner && <script is:inline>
+  (() => {
+    // On narrow screens the message wraps, so the banner's height depends on its text. Keep
+    // --esphome-banner-height in step with it so the header and page content sit below it.
+    const banner = document.querySelector(".site-banner");
+    if (!banner) return;
+    const link = banner.querySelector("a");
+
+    // Count banner clicks in Plausible, with the page the banner links to,
+    // so we can see how much each banner is used.
+    link.addEventListener("click", () => {
+      if (typeof window.plausible === "function") {
+        window.plausible("Site Banner", { props: { link: link.getAttribute("href") } });
+      }
+    });
+
+    if (!("ResizeObserver" in window)) return;
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty(
+        "--esphome-banner-height",
+        `${banner.getBoundingClientRect().height}px`,
+      );
+    }).observe(banner);
+  })();
+</script>}
+
+<style>
+  /*
+   * The banner sits above Starlight's fixed header. Folding its height into --sl-nav-height moves everything
+   * positioned from that variable (sidebar, content padding, scroll padding, sticky elements) down with it, so
+   * only the elements that use it as the header's own height need correcting here.
+   *
+   * The heights below are fallbacks for before the script above has measured the banner.
+   *
+   * The banner's design is shared with home-assistant.io and music-assistant.io: Home Assistant Yellow with
+   * HA Black text, a warning icon and a pill-shaped call to action.
+   */
+  :global(:root:has(.site-banner)) {
+    --esphome-banner-height: 2.75rem;
+    --esphome-header-height: 3.5rem;
+    --sl-nav-height: calc(var(--esphome-header-height) + var(--esphome-banner-height));
+  }
+
+  @media (max-width: 37.5rem) {
+    :global(:root:has(.site-banner)) {
+      --esphome-banner-height: 4.75rem;
+    }
+  }
+
+  @media (min-width: 50em) {
+    :global(:root:has(.site-banner)) {
+      --esphome-header-height: 4rem;
+    }
+  }
+
+  @media print {
+    :global(:root:has(.site-banner)) {
+      /* Wins over the height the script sets. */
+      --esphome-banner-height: 0rem !important;
+    }
+  }
+
+  :global(:root:has(.site-banner) header.header) {
+    inset-block-start: var(--esphome-banner-height);
+    height: var(--esphome-header-height);
+  }
+
+  :global(:root:has(.site-banner) .site-title) {
+    height: calc(var(--esphome-header-height) - 2 * var(--sl-nav-pad-y));
+  }
+
+  :global(:root:has(.site-banner) .sl-menu-button) {
+    top: calc(var(--esphome-banner-height) + (var(--esphome-header-height) - var(--sl-menu-button-size)) / 2);
+  }
+
+  .site-banner {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--sl-z-index-navbar);
+    background-color: #ffd502;
+    color: #1d2126;
+    font-family: var(--__sl-font);
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .site-banner__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 20px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:visited {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1d2126;
+      outline-offset: -4px;
+    }
+  }
+
+  .site-banner__icon {
+    display: block;
+    flex: none;
+  }
+
+  .site-banner__message {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  .site-banner__cta {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    /* The arrow icon has a little space built in, so the right padding is smaller to make both sides look equal. */
+    padding: 4px 10px 4px 12px;
+    border-radius: 999px;
+    background-color: #1d2126;
+    color: #ffd502;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s;
+
+    svg {
+      display: block;
+    }
+  }
+
+  .site-banner__link:hover .site-banner__cta {
+    background-color: #454b55;
+  }
+
+  /*
+   * On narrow screens, show the full message, left-aligned, over as many lines as it needs. The icon lines up
+   * with the first line of text and the button stays centered.
+   */
+  @media (max-width: 37.5rem) {
+    .site-banner__link {
+      align-items: flex-start;
+      padding: 10px 16px;
+    }
+
+    .site-banner__message {
+      flex: 1;
+      text-align: start;
+      white-space: normal;
+    }
+
+    .site-banner__cta {
+      align-self: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-banner__cta {
+      transition: none;
+    }
+  }
+</style>

@@ -98,10 +98,8 @@ a minimum only the model name need be configured. Other options can be overridde
 | `Seeed-reTerminal-E1001`           | Seeed Studio         | 7.5" mono e-paper (800x480, UC8179), supports fast and partial refresh via `full_update_every`.                                                                                                                                                                      | [Product page](https://www.seeedstudio.com/reTerminal-E1001-p-6534.html)               |
 | `Seeed-reTerminal-E1002`           | Seeed Studio         |                                                                                                                                                                                                                                                                      | [Product page](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html)               |
 | `Seeed-reTerminal-E1004`           | Seeed Studio         | 13.3" 6-color e-paper (1200x1600, T133A01). Requires PSRAM.                                                                                                                                                                                                          | [Product page](https://www.seeedstudio.com/reTerminal-E1004-p-6692.html)               |
-| `Seeed-reTerminal-Sticky`          | Seeed Studio         | 3.97" mono e-paper (800x480, SSD1677), supports partial refresh via `full_update_every`. Requires PSRAM.                                                                                                                                                             | [Product page](https://www.seeedstudio.com/sticky/)                                    |
-| `Seeed-reTerminal-Sticky-gray4`    | Seeed Studio         | The reTerminal Sticky in four-level grayscale, for antialiased text. Full refresh only unless `monochrome_partial_updates` is set; see [Four-level grayscale](#four-level-grayscale-reterminal-sticky). Requires PSRAM.                                              |                                                                                        |
-| `Seeed-reTerminal-Sticky-V2`       | Seeed Studio         | The second version of the reTerminal Sticky (800x480, SSD2677), mono, supports partial refresh via `full_update_every`. Requires PSRAM. See [Temperature sensor](#temperature-sensor-ssd2677).                                                                       |                                                                                        |
-| `Seeed-reTerminal-Sticky-V2-gray4` | Seeed Studio         | The second version of the reTerminal Sticky in four-level grayscale. Full refresh only unless `monochrome_partial_updates` is set; see [Four-level grayscale](#four-level-grayscale-reterminal-sticky). Requires PSRAM.                                              |                                                                                        |
+| `Seeed-reTerminal-Sticky`          | Seeed Studio         | 3.97" mono e-paper (800x480). Works on version 1 (SSD1677) and version 2 (SSD2677), found at setup; see [reTerminal Sticky versions](#reterminal-sticky-versions). Partial refresh via `full_update_every`. Requires PSRAM.                                          | [Product page](https://www.seeedstudio.com/sticky/)                                    |
+| `Seeed-reTerminal-Sticky-gray4`    | Seeed Studio         | The reTerminal Sticky, either version, in four-level grayscale, for antialiased text. Full refresh only unless `monochrome_partial_updates` is set; see [Four-level grayscale](#four-level-grayscale-reterminal-sticky). Requires PSRAM.                             |                                                                                        |
 | `Xteink-X4Pro-UC8279`              | Xteink               | Xteink X4 Pro e-reader with its UC8279 panel (800x480 mono), supports partial refresh via `full_update_every`. The X4 Pro also ships with other panel controllers; this model is only for the UC8279 one. The board's power rails are not managed by this component. |                                                                                        |
 
 ## Configuration variables
@@ -167,14 +165,14 @@ but can be overridden if needed.
   before a full update is forced. Defaults to `1` which will make every update a full update. A full update can also be
   requested at any time with the [`epaper_spi.full_update_next`](#epaper_spi-full_update_next-action) action.
 - **monochrome_partial_updates** (*Optional*, boolean): Only for four-level grayscale models
-  (`Seeed-reTerminal-Sticky-gray4`, `Seeed-reTerminal-Sticky-V2-gray4`). Allows `full_update_every` greater than
-  `1`, with the partial updates in between
+  (`Seeed-reTerminal-Sticky-gray4`). Allows `full_update_every` greater than `1`, with the partial updates in between
   in black and white. Defaults to `false`: every update is a full four-level update. See
   [Four-level grayscale](#four-level-grayscale-reterminal-sticky) for the trade-off this accepts.
-- **border_waveform** (*Optional*, int): Only for SSD1677 models. The border waveform byte (controller command `0x3C`),
-  which sets how the border around the active area is driven. Defaults to `0x01`, or `0x00` for
-  `Seeed-reTerminal-Sticky-gray4`. Rarely needs changing.
-- **temperature_sensor** (*Optional*, [ID](/guides/configuration-types/#id)): Only for SSD2677 models. A
+- **border_waveform** (*Optional*, int): Only for SSD1677 models, and the reTerminal Sticky models on a version 1
+  panel. The border waveform byte (controller command `0x3C`), which sets how the border around the active area is
+  driven. Defaults to `0x01`, or `0x00` for `Seeed-reTerminal-Sticky-gray4`. Rarely needs changing.
+- **temperature_sensor** (*Optional*, [ID](/guides/configuration-types/#id)): Only for SSD2677 models and the
+  reTerminal Sticky models, which use it on a version 2 panel. A
   [sensor](/components/sensor/) that reports the temperature in °C, used to choose the refresh waveform. See
   [Temperature sensor](#temperature-sensor-ssd2677).
 - **spi_id** (*Optional*, [ID](/guides/configuration-types/#id)): Required to specify the ID of the [SPI Component](/components/spi) if your
@@ -251,10 +249,10 @@ display:
 
 ### Four-Level Grayscale (reTerminal Sticky)
 
-The `Seeed-reTerminal-Sticky-gray4` and `Seeed-reTerminal-Sticky-V2-gray4` models drive the panel in four gray
-levels. With `monochrome_partial_updates: true`, `full_update_every` can be greater than `1`, and the partial updates
-in between are black and white. The first partial update removes the gray levels from the whole panel until the next
-full update, a trade-off often worth making for the noticeably sharper text.
+The `Seeed-reTerminal-Sticky-gray4` model drives the panel in four gray levels. With `monochrome_partial_updates: true`,
+`full_update_every` can be greater than `1`, and the partial updates in between are black and white. The first partial
+update removes the gray levels from the whole panel until the next full update, a trade-off often worth making for the
+noticeably sharper text.
 
 In this mode, an update is partial by default; request a full one with
 [`epaper_spi.full_update_next`](#epaper_spi-full_update_next-action) to bring the gray levels back:
@@ -284,7 +282,8 @@ on_...:
 
 ### Temperature Sensor (SSD2677)
 
-An e-paper panel needs a different waveform at different temperatures. On SSD2677 models, the driver chooses the
+An e-paper panel needs a different waveform at different temperatures. On SSD2677 models, and the reTerminal Sticky
+models on a version 2 panel, the driver chooses the
 waveform for each update from `temperature_sensor`. Without a sensor, or until the sensor has a reading, it uses the
 waveform for 25 °C, so set this option if the device will be used in a room well away from that
 temperature.
@@ -304,9 +303,22 @@ sensor:
 
 display:
   - platform: epaper_spi
-    model: Seeed-reTerminal-Sticky-V2
+    model: Seeed-reTerminal-Sticky
     temperature_sensor: room_temperature
 ```
+
+### reTerminal Sticky Versions
+
+The reTerminal Sticky was made in two versions with different panel controllers: an SSD1677 on version 1 and an
+SSD2677 on version 2. The `Seeed-reTerminal-Sticky` and `Seeed-reTerminal-Sticky-gray4` models work on both, so one
+build serves either version. At setup the driver resets the panel and reads the busy line, which the SSD1677 holds
+low and the SSD2677 holds high once out of reset, then uses the matching driver. The version found is shown in the
+configuration log.
+
+These models work only on the ESP32-S3. The busy pin must be one of the ESP32's own pins, and any `inverted` setting
+on it is ignored: the driver reads it active high to find the version, then inverts it on a version 2 panel. They take
+no `init_sequence`, since the two versions need different ones. Set `temperature_sensor` for a version 2 panel used
+far from 25 °C, as in the example above.
 
 ### 4-color display example
 
@@ -432,7 +444,7 @@ Y = 0.299R + 0.587G + 0.114B
 $$
 
 A luma of `128` or more draws white, anything lower draws black. The four-level grayscale model
-(`Seeed-reTerminal-Sticky-gray4`, `Seeed-reTerminal-Sticky-V2-gray4`) uses the same luma, split into four bands:
+(`Seeed-reTerminal-Sticky-gray4`) uses the same luma, split into four bands:
 below `32` draws black, `32` to `95` dark gray, `96` to `159` light gray, and `160` or more white.
 
 Saturated colors therefore do not map the way their RGB values might suggest:

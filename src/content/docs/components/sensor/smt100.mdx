@@ -6,64 +6,120 @@ title: "SMT100 Soil Moisture Sensor"
 import { Image } from 'astro:assets';
 import APIRef from '@components/APIRef.astro';
 
-The SMT100 sensor platform allows you to use the SMT100 soil moisture and temperature with ESPHome.
+The SMT100 sensor platform allows you to use the TRUEBNER SMT100 soil moisture and temperature sensor with ESPHome.
 
-<Image src="/images/smt100.jpg" width={300} height={200} layout="constrained" alt="" />
+<Image
+  src="/images/smt100.jpg"
+  width={300}
+  height={200}
+  layout="constrained"
+  alt="TRUEBNER SMT100 soil moisture sensor"
+/>
 
-The communication with this component is done via a [UART](/components/uart) using a simple ASCII protocol. You must
-therefore have a `uart:` entry in your configuration with both the TX and RX pins set to some pins on your
-board and the baud rate set to 9600.
+There are two ways to connect the sensor:
+
+- **SMT100 LV**: the easy way. It works with 3.3 V and connects directly to your board.
+- **SMT100 RS-485**: works with 5 V and needs an RS-485 adapter between the sensor and your board.
+
+Both use the [UART](/components/uart/). Add a `uart:` entry with a TX pin, an RX pin and a baud rate of 9600. Keep the
+defaults for `data_bits`, `parity` and `stop_bits`, otherwise you get a configuration error.
+
+## Supported Sensor Versions
+
+| Version       | Works with this component                         |
+| ------------- | ------------------------------------------------- |
+| SMT100 LV     | Yes, connected directly                           |
+| SMT100 RS-485 | Yes, with an RS-485 adapter                       |
+| SMT100 SDI-12 | No                                                |
+| SMT100 analog | No, use the [ADC Sensor](/components/sensor/adc/) |
+
+The LV version is marked `SMT100LV` on the sensor blade.
+
+> [!CAUTION]
+> Only connect the LV version directly to your board. The signals of the other versions can damage it.
+
+The sensor must use the ASCII protocol, not Modbus. You can change this with the
+[TRUEBNER Modbus tool](https://www.truebner.de/en/smt100.php). If you want to keep an RS-485 sensor in Modbus mode, use
+the [Modbus Controller](/components/modbus_controller/) instead.
+
+## Wiring
+
+### SMT100 LV
+
+| Sensor wire | Connect to           |
+| ----------- | -------------------- |
+| Brown       | 3.3 V or 5 V         |
+| White       | GND                  |
+| Green       | `tx_pin` of the UART |
+| Yellow      | `rx_pin` of the UART |
+
+The cable should not be longer than 10 m. For longer cables, use the RS-485 version.
+
+### SMT100 RS-485
+
+| Sensor wire | Connect to       |
+| ----------- | ---------------- |
+| Brown       | 5 V              |
+| White       | GND              |
+| Green       | A of the adapter |
+| Yellow      | B of the adapter |
+
+Connect the other side of the adapter to the `tx_pin` and `rx_pin` of the UART. The adapter must use 3.3 V signals on
+this side.
+
+The easiest adapter is one that switches between sending and receiving by itself. If yours has a DE/RE pin, connect it
+to a free pin of your board and set this pin as `flow_control_pin` in the `uart:` entry. This only works on the ESP32.
+
+## Configuration
 
 ```yaml
 # Example configuration entry
 uart:
-  tx_pin: TX
-  rx_pin: RX
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
   baud_rate: 9600
 
 sensor:
   - platform: smt100
-    counts:
-        name: "Counts"
-    permittivity:
-        name: "Permittivity"
-    temperature:
-        name: "Temperature"
     moisture:
-        name: "Moisture"
-    voltage:
-        name: "Voltage"
+      name: "Moisture"
+    temperature:
+      name: "Temperature"
 ```
 
-## Configuration variables
+## Configuration Variables
 
-- **counts** (*Optional*): Raw measurement data from the sensor electronics (dimensionless quantity). Higher counts mean less moisture. May be used for material specific calibrations.
+- **counts** (*Optional*): Raw measurement data from the sensor electronics (dimensionless quantity). Higher counts mean
+  less moisture. May be used for material specific calibrations.
 
-  - All options from [Sensor](/components/sensor).
+  - All options from [Sensor](/components/sensor/).
 
-- **permittivity** (*Optional*): Dielectric coefficient or permittivity of the material to be measured (dimensionless quantity). Higher permittivity means higher water content. May be used for material specific calibration.
+- **permittivity** (*Optional*): Dielectric coefficient or permittivity of the material to be measured (dimensionless
+  quantity). Higher permittivity means higher water content. May be used for material specific calibration.
 
-  - All options from [Sensor](/components/sensor).
+  - All options from [Sensor](/components/sensor/).
 
-- **temperature** (*Optional*): Soil temperature in degrees Celsius. Please note that the temperature sensor is inside the black sensor enclosure and requires some time to equilibrate with the soil temperature.
+- **temperature** (*Optional*): Soil temperature in degrees Celsius. Please note that the temperature sensor is inside
+  the black sensor enclosure and requires some time to equilibrate with the soil temperature.
 
-  - All options from [Sensor](/components/sensor).
+  - All options from [Sensor](/components/sensor/).
 
 - **moisture** (*Optional*): Soil moisture (volumetric water content in %).
 
-  - All options from [Sensor](/components/sensor).
+  - All options from [Sensor](/components/sensor/).
 
 - **voltage** (*Optional*): Supply voltage of the sensor in Volt.
 
-  - All options from [Sensor](/components/sensor).
+  - All options from [Sensor](/components/sensor/).
 
-- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart) if you want
-  to use multiple UART buses.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
+  [UART Component](/components/uart/) if you want to use multiple UART buses.
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to poll the sensor. Defaults is 60s.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to poll the sensor. Defaults
+  to `60s`.
 
 ## See Also
 
-- [SMT100 Soil Moisture Sensor](/components/sensor/smt100/)
+- [TRUEBNER Application Note AN007: SMT100 LV](https://www.truebner.de/assets/download/AN007.pdf)
 - [Sensor Filters](/components/sensor/#sensor-filters)
 - <APIRef text="smt100.h" path="smt100/smt100.h" />
