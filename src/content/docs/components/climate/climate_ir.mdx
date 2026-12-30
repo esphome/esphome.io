@@ -352,8 +352,9 @@ The `fujitsu_general` button platform has the following options:
   instead of the one measured by its own sensor. Only for models `yaa1fb8` and `yag1fb3`, and requires `sensor`. See
   [iFeel](#ifeel). Defaults to `false`.
 
-- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent while
-  the unit is on. From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
+- **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent as a
+  periodic heartbeat while the unit is on (a report is also sent immediately whenever the rounded temperature changes).
+  From `30s` to `9min`. Requires `ifeel: true`. Defaults to `2min`.
 
 ```yaml
 # Example configuration entry for climate only
@@ -468,8 +469,8 @@ switch:
 
 With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
 the indoor unit, often high on a wall. With `ifeel: true`, ESPHome takes the place of the remote: it sends the
-temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command and every
-`ifeel_interval` while the unit is on.
+temperature of `sensor`, limited to 1 to 50 °C and rounded to whole degrees Celsius, with every command, immediately
+whenever the rounded temperature changes, and every `ifeel_interval` while the unit is on.
 
 ```yaml
 # Example configuration entry for iFeel
@@ -483,6 +484,8 @@ climate:
 
 - The unit goes back to its own sensor when it receives no temperature for about 10 minutes, so `ifeel_interval`
   cannot be longer than `9min`.
+- Sensor-triggered reports are rate-limited to at most once every 10 seconds to prevent rapid transmissions from a noisy
+  sensor; changes within that window are sent once it elapses.
 - No temperature is sent while the unit is off. Turning the unit on from ESPHome turns iFeel on again.
 - When `sensor` has no reading, no temperature is sent and a warning is logged.
 - After a power cut, the unit forgets iFeel until it receives the next command.
