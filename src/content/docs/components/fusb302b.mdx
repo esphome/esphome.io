@@ -193,7 +193,8 @@ moment or reset the connection, and the device on this port loses power.
 The `power_sharing` text sensor shows which kind the charger is, once it has seen such a change: `seamless` if the
 voltage stayed on, or `interrupts power` if the voltage went away and the charger came back within 5 seconds with
 different offers. Until then it shows `unknown`, and it goes back to `unknown` when the source is unplugged for more
-than 5 seconds. Plug something into another port of the charger to find out.
+than 5 seconds. Plug something into another port of the charger to find out. A change only counts when a power
+contract was in place before it.
 
 ```yaml
 fusb302b:
@@ -293,7 +294,7 @@ fusb302b:
 
 This automation is triggered when the source changes its offer while it stays plugged in, for example when a
 multi-port charger shares its power with a device on another port. It runs after the [sensors](#sensors) are updated.
-See [Power Sharing](#power-sharing).
+It is not triggered when no power contract was in place before the change. See [Power Sharing](#power-sharing).
 
 ### `on_error` Trigger
 
