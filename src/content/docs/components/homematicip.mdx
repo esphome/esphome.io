@@ -12,10 +12,10 @@ it pairs the devices with the QR code on their label, and needs neither of these
 
 These devices are supported:
 
-| Device                                              | Model                   | Platform          |
-| --------------------------------------------------- | ----------------------- | ----------------- |
-| [Bosch Smart Home Light Control][light-control]     | `bosch-light-control`   | [Switch](#switch) |
-| [Bosch Smart Home Shutter Control][shutter-control] | `bosch-shutter-control` | [Cover](#cover)   |
+| Device                                              | Model                   | Platform                           |
+| --------------------------------------------------- | ----------------------- | ---------------------------------- |
+| [Bosch Smart Home Light Control][light-control]     | `bosch-light-control`   | [Switch](#switch), [Event](#event) |
+| [Bosch Smart Home Shutter Control][shutter-control] | `bosch-shutter-control` | [Cover](#cover)                    |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported.
 
@@ -97,8 +97,8 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
   - **number** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
     paired with it, so with another number it has to be paired again.
   - **model** (**Required**, string): The model of the device, from the table above.
-  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID that the entities refer to. Required if there is
-    more than one device.
+  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
+    `homematicip.turn_on_for` action refer to. Required if there is more than one device.
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
   [packet interface](/components/packet_interface/) to use. Required if there is more than one.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
@@ -171,6 +171,60 @@ switch:
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
+### `homematicip.turn_on_for` Action
+
+This [action](/automations/actions/#all-actions) turns a light on for some time, for example in a staircase. The device
+turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch) or a
+[light](/components/light/) for the same device.
+
+```yaml
+on_...:
+  then:
+    - homematicip.turn_on_for:
+        id: office_light
+        duration: 5min
+```
+
+- **duration** (**Required**, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): How
+  long the light stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is
+  changed to the nearest limit.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, not of its switch or light. Required
+  if there is more than one device.
+
+If you run the action again, the time starts anew. If you turn the switch or light off or on, the timer ends, and it
+stays that way. The switch or light shows a few seconds late that the time is over.
+
+Do not use this action for door openers. If the answer of the device is lost, the command is sent again, so a short time
+can run twice and a longer one can last some seconds longer.
+
+## Event
+
+Each button of a light control can start an automation, with a different event for a short and a long press: `press` and
+`long_press`. The event of a long press comes when the button is released. The device still switches its lamp by itself.
+
+```yaml
+event:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    channel: 1
+    name: "Office Light Button 1"
+```
+
+- **channel** (**Required**, int): The button, `1` or `2`.
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device with the button. Required if
+  there is more than one device.
+- All other options from [Event](/components/event/#config-event).
+
+With an event, the device waits for a reply from the board after each press. If no reply comes, it ignores further
+presses for some seconds, also for its own lamp, and then sends the press again. The event comes late then.
+
+If the device was out of reach when the board started, its first press can be lost or come late. The log shows an
+ignored press.
+
+> [!WARNING]
+> Someone who blocks the radio while you press a button can record this press and send it later. Do not use these events
+> for anything that has to be secure, such as opening a garage door.
+
 ## Cover
 
 The state is the one that the device reports, also when someone uses its buttons. While the shutter moves, the cover
@@ -219,5 +273,6 @@ button:
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
 - [Button Component](/components/button/)
 - [Cover Component](/components/cover/)
+- [Event Component](/components/event/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
