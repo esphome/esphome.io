@@ -99,6 +99,23 @@ sensor:
   which can improve reliability. Only available if `wifi` component is configured.
   Defaults to `true`.
 
+- **scan_pause** (*Optional*): Pause scanning for a few seconds at a time while WiFi is congested.
+  A running scan takes about 40% of the radio's time from WiFi. On a weak or busy link that can
+  stall WiFi sending until the device drops off the network. When frames have waited in the WiFi
+  driver for a second, the scan pauses after each scan part, until WiFi has been clear for
+  30 seconds. Only available if `wifi` component is configured; not available with
+  [ESP32 Hosted](/components/esp32_hosted/) WiFi.
+  See [Scan pause when WiFi is congested](#esp32_ble_tracker-scan_pause).
+
+  - **mode** (*Optional*, string): `congested` to pause while WiFi is congested, or `never`
+    to scan without pausing. Defaults to `congested`.
+
+  - **scan_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the scan runs
+    between pauses while WiFi is congested. `1s` to `1h`. Defaults to `5s`. Only with `mode: congested`.
+
+  - **pause_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long each pause lasts.
+    `1s` to `1h`. Defaults to `5s`. Only with `mode: congested`.
+
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this ESP32 BLE Hub.
 - **max_connections** (*Optional*, int): **DEPRECATED** - This option has been moved to the [Esp32 Ble](/components/esp32_ble/) component.
   Please configure `max_connections` there instead. This option is kept for backward compatibility only. This option will be removed in ESPHome 2026.10.0.
@@ -276,6 +293,36 @@ esp32_ble_tracker:
 on_...:
   - esp32_ble_tracker.stop_scan:
 ```
+
+<span id="esp32_ble_tracker-scan_pause"></span>
+
+## Scan pause when WiFi is congested
+
+WiFi and Bluetooth share one radio. When the WiFi link is weak or the channel is busy, frames
+pile up in the WiFi driver while the scan holds the radio, and the device can become hard to
+reach. With the default `scan_pause`, the tracker watches how many frames wait in the WiFi
+driver. Once 12 or more have waited for a second, WiFi counts as congested for 30 seconds,
+renewed while it lasts. While congested, the scan stops for about `pause_time` after each scan
+part of about `scan_time`. Both times vary by up to 30% so that a device advertising at a fixed rate
+is not missed every time.
+
+- A scan period (`duration`) still covers its full scan time; pauses make it take longer by
+  the clock, and `on_scan_end` fires once at its end. A Bluetooth proxy client sees the scanner
+  as running through a pause.
+- While a BLE client is connecting or disconnecting, the pause is skipped until the next scan part ends.
+- Only continuous scanning pauses; a scan started with `continuous: false` runs without pauses.
+- Congestion ends at once when WiFi disconnects.
+- The pause only helps with frames the device sends. Loss on the receive side, which no frame
+  count can see, still affects the device.
+
+```yaml
+esp32_ble_tracker:
+  scan_pause:
+    scan_time: 8s
+    pause_time: 3s
+```
+
+Set `mode: never` to always scan without pausing.
 
 ## Use on single-core chips
 
