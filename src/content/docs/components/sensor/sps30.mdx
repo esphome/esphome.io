@@ -96,7 +96,9 @@ sensor:
 
   - All options from [Sensor](/components/sensor).
 
-- **auto_cleaning_interval** (*Optional*): The interval in seconds of the periodic fan-cleaning.
+- **auto_cleaning_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval of the periodic
+  fan-cleaning, in whole seconds (for example `7d` or `604800s`). Set it to `never` or `0s` to turn automatic
+  cleaning off. If not set, the sensor keeps its current interval.
 
 - **address** (*Optional*, int): Manually specify the I²C address of the sensor.
   Defaults to `0x69`.
@@ -120,7 +122,8 @@ For better stability, the SDA and SCL lines require suitable pull-up resistors. 
 
 The SPS30 sensor has an automatic fan-cleaning which will accelerate the built-in fan to maximum speed for 10 seconds in order to blow out the dust accumulated inside the fan.
 The default automatic-cleaning interval is 168 hours (1 week) of uninterrupted use. Switching off the sensor resets this time counter.
-Disabling of automatic-cleaning or setting a manual interval is not supported at the moment.
+Use `auto_cleaning_interval` to set another interval or to turn automatic cleaning off. The SPS30 keeps the interval
+in its non-volatile memory, so it stays in effect after the option is removed from the configuration.
 
 ## `sps30.start_fan_autoclean` Action
 
