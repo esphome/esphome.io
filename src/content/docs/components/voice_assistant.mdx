@@ -178,12 +178,26 @@ Call `voice_assistant.stop` to stop the cycle.
 
 Stop listening for voice commands.
 
+### `voice_assistant.restart` Action
+
+Stop the current run, if there is one, and listen for a new voice command. Use it to let a wake word interrupt a
+response. When the voice assistant is idle, this is the same as `voice_assistant.start`.
+
 #### Configuration variables
 
-- **keep_wake_word** (*Optional*, boolean, [templatable](/automations/templates)): Keep the last wake word detection for
-  the next `voice_assistant.start`. Set this to `true` when a wake word interrupts a response, so that the new run sends
-  the wake word and the command that follows it to Home Assistant. The new run must start within one second of the
-  detection. Only has an effect while [wake word verification](#wake-word-verification) is active. Defaults to `false`.
+- **silence_detection** (*Optional*, boolean): Enable silence detection. Defaults to `true`.
+- **wake_word** (*Optional*, string, [templatable](/automations/templates)): The wake word that was used to trigger the voice assistant
+  when using on-device wake word such as [Micro Wake Word](/components/micro_wake_word/).
+
+The new run starts after the current one has ended and its `on_end` has been called. Until then,
+`voice_assistant.is_running` returns true, and `voice_assistant.stop` cancels the restart.
+
+```yaml
+micro_wake_word:
+  on_wake_word_detected:
+    - voice_assistant.restart:
+        wake_word: !lambda return wake_word;
+```
 
 ## Conditions
 
@@ -191,7 +205,7 @@ The following conditions are available for use in automations:
 
 ### `voice_assistant.is_running` Condition
 
-Returns true if the voice assistant is currently running.
+Returns true if the voice assistant is currently running, or if a `voice_assistant.restart` waits to start a new run.
 
 ### `voice_assistant.connected` Condition
 
@@ -240,10 +254,10 @@ The device only does this while Home Assistant asks for it, and otherwise behave
 configured. While it is active:
 
 - The device keeps the last `buffer_duration` of audio from each microphone channel.
-- After a detection, `voice_assistant.start` sends that audio and then the live audio to Home Assistant, without
-  waiting for a response. Call it right away from the `on_wake_word_detected` automation of `micro_wake_word`: when it
-  starts more than one second after the detection, the run starts without verification, and nothing is logged. Don't
-  play a wake sound before it.
+- After a detection, `voice_assistant.start` or `voice_assistant.restart` sends that audio and then the live audio to
+  Home Assistant, without waiting for a response. Call it right away from the `on_wake_word_detected` automation of
+  `micro_wake_word`: when the run starts more than one second after the detection, it starts without verification, and
+  nothing is logged. Don't play a wake sound before it.
 - If Home Assistant accepts the wake word, the run continues as usual. If it rejects it, the device stops streaming
   and calls `on_wake_word_rejected`. Without an answer within `timeout`, `on_error` is called with the code
   `wake-word-verification-timeout`.
