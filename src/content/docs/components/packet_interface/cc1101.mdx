@@ -1,0 +1,82 @@
+---
+description: "Instructions for setting up a CC1101 packet interface on ESPHome"
+title: "CC1101 Packet Interface"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `cc1101` [Packet Interface](/components/packet_interface/) platform sends and receives packets with a CC1101 radio
+configured with the [CC1101](/components/cc1101/) component. Each packet is sent as one radio packet, so the radio
+itself marks where a packet starts and ends, and checks it with its CRC if `crc_enable` is set. All devices on the
+channel need the same radio settings.
+
+The radio must be in packet mode (`packet_mode: true`, which needs `gdo0_pin`) and send packets of varying length, so
+its `packet_length` must be set to `0`. Its `sync_mode` must not be `None`, as the sync word is how the interface tells
+that a packet is arriving, so that it does not send over it. `sync_mode: 30/32` works best: with a sync word of 16
+bits, the radio now and then takes noise for a packet, which can delay real packets. Set `crc_enable: true`, so that
+such noise is dropped.
+
+The radio sends at most 63 bytes in a packet, so `max_packet_size` is 63 or less. Use a
+[fragmentation layer](/components/packet_interface/#fragmentation) to send larger packets.
+
+Received packets carry the radio's RSSI, which the layers above pass on. The radio does not measure the SNR, so it is
+not known (`NAN`).
+
+A radio channel is shared by every device in range, so an [addressing layer](/components/packet_interface/#addressing)
+is usually needed: it drops packets meant for other devices, and lets the
+[reliability](/components/packet_interface/#reliability) and [session](/components/packet_interface/#session) layers
+work with one device among several.
+
+Sending waits until the radio has transmitted the packet. Other components do not run meanwhile, and the radio cannot
+receive. A packet of 63 bytes takes about 18 ms with the settings below, and up to 2.5 s at 600 baud with Manchester
+encoding.
+
+A packet is not sent while the radio is receiving one: the send fails, and the component sending it is told. The radio
+notices a packet only from its sync word on, so two devices that start to send at almost the same moment can still
+collide. A [reliability layer](/components/packet_interface/#reliability) sends a lost or refused packet again, so use
+one with components such as `packet_transport` that do not retry, or the packet is lost.
+
+With a [reliability layer](/components/packet_interface/#reliability), the `timeout` must allow for the largest packet
+that any device on the channel can send, and an acknowledgement. Without a `timeout`, the link works one out from the
+radio's settings and `ack_delay`.
+
+## Example Configuration
+
+```yaml
+# Example configuration entry
+cc1101:
+  cs_pin: GPIOXX
+  gdo0_pin: GPIOXX
+  frequency: 433.92MHz
+  symbol_rate: 38400
+  modulation_type: GFSK
+  packet_mode: true
+  packet_length: 0
+  crc_enable: true
+  whitening: true
+  sync_mode: 30/32
+
+packet_interface:
+  - platform: cc1101
+    id: cc1101_link
+    addressing:
+      address: 0x0001
+      destination: 0x0002
+    reliability:
+      ack_delay: 20ms
+```
+
+## Configuration Variables
+
+- **cc1101_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [CC1101](/components/cc1101/) radio
+  to use. Required only if more than one is configured.
+- **max_packet_size** (*Optional*, int): The largest packet, in bytes, that can be sent or received. Range is 16 to
+  63. Defaults to `63`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+## See Also
+
+- [Packet Interface Component](/components/packet_interface/)
+- [CC1101 Component](/components/cc1101/)
+- [Entity Transport Component](/components/entity_transport/)
+- <APIRef text="cc1101_packet_interface.h" path="cc1101/packet_interface/cc1101_packet_interface.h" />
