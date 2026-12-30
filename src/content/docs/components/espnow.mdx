@@ -42,6 +42,16 @@ espnow:
   itself is negotiated with each peer automatically. Defaults to `250`. Only `250` is accepted on the ESP8266.
 - **peers** (*Optional*, list of MAC Address): The list of MAC addresses of the devices that this device is allowed to
   communicate with. See [Peers](#peers) below.
+- **long_range** (*Optional*, boolean): Enable Espressif Long Range (LR) next to 802.11b/g/n. A device needs it to
+  receive frames sent at an LR rate, and a sender that uses an LR `data_rate` needs it for the acknowledgements. It
+  does not change the rate this device sends at; that is set with `data_rate`. See [Long Range](#long-range) below.
+  Only on the ESP32, ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6. With `wifi:` on the
+  ESP32-C5, this needs `band_mode: 2.4GHZ`.
+- **data_rate** (*Optional*, string): The rate of the frames this device sends, for every peer including the broadcast
+  address. One of `1mbps` (802.11b, the ESP-NOW default), `lr_500kbps` or `lr_250kbps`. The LR rates need
+  `long_range: true` on this device and on every device that should receive the frames, so they are only available on
+  the variants listed under `long_range`. If not set, the ESP-IDF default of 1 Mbit/s is used. Only on ESP32; not
+  available on the ESP32-P4. With `wifi:` on the ESP32-C5, this needs `band_mode: 2.4GHZ`.
 
 Automations:
 - **on_receive** (*Optional*, [Automation](/automations)): An automation to perform when a directed (non-broadcast) packet is
@@ -316,6 +326,46 @@ implement ESP-NOW's optional link-layer encryption. If you need encryption, use 
 [ESP-NOW Packet Transport Platform](/components/packet_transport/espnow), which layers the
 [Packet Transport](/components/packet_transport) component's encryption on top of `espnow` and works equally well
 over unicast and broadcast.
+
+## Long Range
+Espressif Long Range is a proprietary mode of the ESP32 Wi-Fi radio. It uses the same 2.4 GHz channel as regular
+ESP-NOW, but sends at 500 or 250 kbit/s instead of the 1 Mbit/s that ESP-NOW uses by default. According to the
+[ESP-IDF Wi-Fi guide][idf-lr], the receiver sensitivity is about 4 dB better than with 802.11b, which in theory
+gives two to two and a half times the range. Only devices with `long_range: true` can receive LR frames. All others do
+not see them at all, including phones, access points, the ESP8266 and ESP32 variants without LR support. A device with
+`long_range: true` still receives regular frames too.
+
+[idf-lr]: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi-driver/overview.html#long-range-lr
+
+A receiver only needs `long_range: true`. A sender additionally sets `data_rate` to an LR rate; without it, it keeps
+sending at 1 Mbit/s.
+
+When `wifi:` is configured, the [Wi-Fi](/components/wifi/) component enables LR before it starts the radio, so
+enabling it does not interrupt a connection attempt. The connection to the access point keeps its usual 802.11
+modes. If the radio rejects the combination with LR, the station falls back to 802.11b/g/n and a warning is logged. LR
+only exists on 2.4 GHz, so the dual-band ESP32-C5 needs `band_mode: 2.4GHZ` under `wifi:`.
+
+A typical setup is a remote control that sends to a receiver at the edge of its range. On the sender, without `wifi:`:
+
+```yaml
+espnow:
+  channel: 1
+  long_range: true
+  data_rate: lr_500kbps
+  peers:
+    - 11:22:33:44:55:66
+```
+
+On the receiver, with the same channel:
+
+```yaml
+espnow:
+  channel: 1
+  long_range: true
+```
+
+Lower rates take longer to send each frame, which leaves less airtime for frequent packets; try `lr_500kbps` before
+`lr_250kbps`.
 
 ## See Also
 - [ESP-NOW Packet Transport Platform](/components/packet_transport/espnow/)

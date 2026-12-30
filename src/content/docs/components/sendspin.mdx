@@ -21,7 +21,8 @@ stream a microphone to the server; see [Source](#source). The
 connects.
 
 Every connection to a Sendspin server is encrypted. By default any server on the network may play on the device.
-Turn off [unpaired access](#unpaired-access) to allow only servers that have [paired](#pairing) with it.
+With a [source](#source) configured, only servers that have [paired](#pairing) with the device may use it by default.
+Turn off [unpaired access](#unpaired-access) to allow only paired servers in every case.
 
 This platform only works on ESP32-based chips, with the [ESP-IDF framework](/components/esp32/).
 
@@ -61,16 +62,17 @@ sendspin:
   value, including in `secrets.yaml` when using `!secret`, for example `"01234567"`, since an unquoted number is
   rejected. Cannot be combined with a [dynamic pairing code](#dynamic-pairing-code). See
   [Static Pairing Code](#static-pairing-code).
-- **unpaired_access** (*Optional*, boolean): Whether servers that have not paired with the device may play on
-  it. Set to `false` once a server is paired so only paired servers can play. Defaults to `true`. To change it at
-  runtime, use a [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` instead; the two cannot
-  be combined.
+- **unpaired_access** (*Optional*, boolean): Whether servers that have not paired with the device may use it,
+  including starting the [source](#source) stream. Set to `false` once a server is paired so only paired servers
+  can use the device. Defaults to `true`, or `false` when `source` is configured. To change it at runtime, use a
+  [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` instead; the two cannot be combined.
 - **source** (*Optional*, mapping): Streams a microphone to the Sendspin server. See [Source](#source).
 
   - **microphone** (**Required**, [Microphone Source Configuration](/components/microphone/#config-microphone-source)):
     The microphone to stream. The source's `bits_per_sample` (default `16`) must be `16`, `24` or `32`, and at most
-    two channels can be selected. The microphone must have a fixed sample rate, which the stream uses as is. Audio is
-    sent as uncompressed PCM.
+    two channels can be selected. The microphone must have a fixed sample rate, which the stream uses as is.
+  - **codec** (*Optional*, string): How the audio is sent. One of `pcm` (uncompressed) or `flac` (compressed
+    without loss). If the server does not accept `flac`, the device sends `pcm`. Defaults to `pcm`.
   - **task_stack_in_psram** (*Optional*, boolean): Place the source task's stack in PSRAM to reduce internal RAM
     usage. Only use this if the device runs out of internal memory. Requires the [PSRAM](/components/psram/)
     component. Defaults to `false`.
@@ -81,8 +83,9 @@ sendspin:
 
 ## Pairing
 
-A server pairs with the device once, and the device stores the result. A paired server can always play, even
-when [unpaired access](#unpaired-access) is off. The device can offer these ways to pair:
+A server pairs with the device once, and the device stores the result. A paired server can always play, and start
+the [source](#source) stream if one is configured, even when [unpaired access](#unpaired-access) is off. The device
+can offer these ways to pair:
 
 ### Static Pairing Code
 
@@ -121,8 +124,10 @@ Sendspin server. The server then pairs with the device without a pairing code or
 
 ## Unpaired Access
 
-While `unpaired_access` is `true`, any server on the network may play on the device without pairing. When it is
-`false`, servers that have not paired can still connect to pair, but cannot play. A
+While `unpaired_access` is `true`, any server on the network may use the device without pairing: it can play on
+the device and, with [source](#source) configured, start the source stream and receive its audio. When it is
+`false`, servers that have not paired can still connect to pair, but cannot play or start the source stream. It is
+`true` by default, or `false` when `source` is configured. A
 [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access` can turn it on and off at runtime instead.
 
 > [!WARNING]
@@ -134,14 +139,26 @@ While `unpaired_access` is `true`, any server on the network may play on the dev
 ## Source
 
 With `source` configured, the device can stream a microphone to the Sendspin server, for example to share a line
-input or a room microphone. The server decides when the stream runs. The device starts the microphone when the
-server opens the stream and stops it when the stream closes. `on_streaming_started` and `on_streaming_stopped` run at
-those moments.
+input. The server decides when the stream runs. The device starts the microphone when the server opens the stream
+and stops it when the stream closes. `on_streaming_started` and `on_streaming_stopped` run at those moments.
+
+> [!IMPORTANT]
+> With `source` configured, [unpaired access](#unpaired-access) is off by default, so only paired servers can start
+> the stream. Offer a way to [pair](#pairing), or set `unpaired_access: true` (or turn on a
+> [Sendspin Switch](/components/switch/sendspin/) of type `unpaired_access`) to let any Sendspin server on the
+> network play on the device and receive the source audio. Only do that if the source does not pick up room audio
+> (a line input rather than a physical microphone).
+>
+> On a device updated from an earlier release, servers that never paired can no longer play or start the stream
+> unless `unpaired_access` is set to `true`; pair them, or opt back in as above. A device with an
+> `unpaired_access` switch keeps the switch's saved state instead, so check that it is off.
 
 Each chunk carries the time its audio was captured, so the server can line it up with other audio.
 
-The audio is sent as uncompressed PCM, which needs a stable network connection: 256 kbit/s for 16 kHz mono 16-bit
-audio, and about 1.5 Mbit/s for 48 kHz stereo 16-bit audio. 24 and 32 bits per sample need 1.5 and 2 times as much.
+By default the audio is sent as uncompressed PCM, which needs a stable network connection: 256 kbit/s for 16 kHz mono
+16-bit audio, and about 1.5 Mbit/s for 48 kHz stereo 16-bit audio. 24 and 32 bits per sample need 1.5 and 2 times as
+much. Set `codec` to `flac` to compress the audio without loss. This lowers the bandwidth by an amount that depends on
+the audio. Encoding uses some extra CPU time on the device.
 While sending stalls, the device keeps about half a second of audio in a buffer, placed in [PSRAM](/components/psram/)
 when available. If a stall lasts longer, the delayed audio is dropped and the stream continues from live audio.
 
