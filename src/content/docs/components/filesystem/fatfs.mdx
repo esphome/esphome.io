@@ -9,8 +9,8 @@ import APIRef from '@components/APIRef.astro';
 > The `fatfs` platform is available in ESPHome 2027.1.0 and later.
 
 The `fatfs` filesystem platform keeps files on a [storage device](/components/storage/) in the FAT12, FAT16 or
-FAT32 format, as used on SD cards and USB drives, so the files can also be read on a computer. It uses the FatFs
-library in ESP-IDF, so it is available only on ESP32.
+FAT32 format, as used on SD cards and USB drives, so the files can also be read on a computer. It can also
+use [exFAT](#exfat). It uses the FatFs library in ESP-IDF, so it is available only on ESP32.
 
 The storage device must have 512 byte blocks. Media that must be erased before it is written, such as raw flash, is
 not supported; use the [LittleFS filesystem](/components/filesystem/littlefs/) there.
@@ -23,7 +23,31 @@ filesystem:
 
 ## Configuration Variables
 
+- **exfat** (*Optional*, boolean): Also support media in the exFAT format. See [exFAT](#exfat). Defaults to `false`.
 - All options from [Filesystem](/components/filesystem/#configuration-variables).
+
+## exFAT
+
+SDXC cards, which are larger than 32 GB, are sold with the exFAT format. Set `exfat: true` to use such a card without
+formatting it again. USB sticks can have it too:
+
+```yaml
+filesystem:
+  - platform: fatfs
+    exfat: true
+```
+
+With this option, media with a GPT partition table work too, in all formats. Some computers make one when they format
+a USB stick. Without it, only media with an MBR partition table or without partitions work.
+
+ESP-IDF leaves exFAT out of FatFs, so ESPHome builds a copy of ESP-IDF's FatFs with exFAT turned on. This needs the
+ESP-IDF toolchain, and cannot be combined with your own `fatfs` in the
+[IDF components](/components/esp32/#idf-components). All `fatfs` filesystems in the configuration can then use exFAT
+media, but only those with `exfat: true` format media as exFAT.
+
+> [!IMPORTANT]
+> Microsoft holds patents on exFAT. If you distribute devices with this option turned on, check whether you need a
+> license.
 
 ## Notes
 
@@ -32,7 +56,10 @@ filesystem:
   clock is set, files get the oldest date FAT can store, 1 January 1980.
 - A file open for writing cannot be opened a second time, and an open file cannot be removed or renamed. These calls
   fail with `filesystem::FsError::FS_ERROR_DENIED`. A file can be open several times for reading.
-- `format()` and `format_if_mount_failed` pick FAT12, FAT16 or FAT32 from the size of the media.
+- `format()` and `format_if_mount_failed` pick FAT12, FAT16 or FAT32 from the size of the media. With `exfat: true`,
+  media larger than 32 GiB, such as a 64 GB card, get exFAT.
+- A file on exFAT can be larger than 4 GB, but files of 2 GiB and larger cannot be opened.
+- Media larger than 2 TiB are not supported.
 
 ## See Also
 
