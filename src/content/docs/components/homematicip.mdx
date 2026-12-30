@@ -12,11 +12,16 @@ it pairs the devices with the QR code on their label, and needs neither of these
 
 These devices are supported:
 
-| Device                                          | Model                 |
-| ----------------------------------------------- | --------------------- |
-| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` |
+| Device | Model | Platform |
+| --- | --- | --- |
+| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event |
+| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration) |
+
+The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
+[shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
+[light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 
 ## Radio
 
@@ -94,6 +99,9 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
   - **model** (**Required**, string): The model of the device, from the table above.
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
     `homematicip.turn_on_for` action refer to. Required if there is more than one device.
+  - **slat_time** (*Optional*, [Time](/guides/configuration-types/#time)): Only for a shutter control. How long it needs
+    to turn the slats of a blind, up to `60s`. It then closes them after each move, except when it opens completely.
+    Their angle cannot be set. Defaults to `0s`, for a shutter.
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
   [packet interface](/components/packet_interface/) to use. Required if there is more than one.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
@@ -162,7 +170,7 @@ switch:
 ```
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
-  is more than one.
+  is more than one device.
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
@@ -191,6 +199,24 @@ stays that way. The switch or light shows a few seconds late that the time is ov
 
 Do not use this action for door openers. If the answer of the device is lost, the command is sent again, so a short time
 can run twice and a longer one can last some seconds longer.
+
+## Light
+
+For a lamp, the `light` platform can be used instead of the [switch](#switch). It shows the new state at once. If
+the command does not reach the device, the light goes back to the last reported state after a few seconds, with a
+warning in the log. After a restart, it shows off until the device reports its state.
+
+```yaml
+light:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    name: "Office Light"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that switches the lamp.
+  Required if there is more than one device.
+- All other options from [Light](/components/light/#config-light), except **effects**, which would use up the airtime,
+  and **initial_state**, **restore_mode** and **restore_state**, as the device keeps its state itself.
 
 ## Sensor
 
@@ -254,11 +280,56 @@ ignored press.
 > Someone who blocks the radio while you press a button can record this press and send it later. Do not use these events
 > for anything that has to be secure, such as opening a garage door.
 
+## Cover
+
+The state is the one that the device reports, also when someone uses its buttons. While the shutter moves, the cover
+shows the direction, and the new position when it stops. If the device is out of reach, the cover behaves like the
+[switch](#switch). While the position is not known, for example during a calibration, it shows 50 %.
+
+The device works out the position from the time that the shutter moves. After pairing, [calibrate](#calibration) it
+once.
+
+After a power failure, the device takes the shutter for open until it has reached an end. If the position is wrong,
+close the shutter completely once.
+
+```yaml
+cover:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    name: "Office Shutter"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- All other options from [Cover](/components/cover/#base-cover-configuration).
+
+### Calibration
+
+The `button` platform has a button that starts a calibration. The shutter then opens, closes and opens again, and the
+device measures how long this takes. The button needs a cover for the same device.
+
+If you stop the calibration, the shutter first goes to one of its ends with the next move, to find its position again.
+
+```yaml
+button:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    calibrate:
+      name: "Calibrate Office Shutter"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Button Component](/components/button/)
+- [Cover Component](/components/cover/)
 - [Event Component](/components/event/)
+- [Light Component](/components/light/)
 - [Sensor Component](/components/sensor/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
