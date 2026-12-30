@@ -586,6 +586,96 @@ on_...:
 >                     max_brightness: 90%
 >             - delay: 0.1s
 > ```
+>
+> To dim smoothly while a button is held, [`light.move`](#light-move-action) is simpler.
+
+### `light.move` Action
+
+This [Action](/automations/actions/#all-actions) changes the brightness of a light that supports brightness at a
+constant speed until it reaches its limit or a [`light.stop`](#light-stop-action) action runs. Use it for hold-to-dim
+buttons.
+
+```yaml
+on_...:
+  then:
+    - light.move:
+        id: light_1
+        direction: UP
+```
+
+**Configuration variables:**
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the light.
+- **direction** (**Required**, [templatable](/automations/templates/), `UP` or `DOWN`): The direction of the move. In a
+  lambda, return `true` for `UP` and `false` for `DOWN`.
+- **duration** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): The time
+  the move takes to cross the **whole** range from 0% to 100%, whatever the `brightness_limits`. A move over part of the
+  range takes the same share of this time: from 10% to 90% with `duration: 4s` takes 3.2 seconds. Must be more than
+  `0s`. Defaults to `5s`. In a lambda, return the time in milliseconds; `0` or less changes the brightness at once.
+- **brightness_limits** (*Optional*): Limits for the move.
+  - **min_brightness** (*Optional*, percentage): The brightness to dim down to. A move `UP` from below it starts at
+    it. Must be below `max_brightness`. Defaults to `1%`.
+  - **max_brightness** (*Optional*, percentage): The brightness to brighten up to. Defaults to `100%`.
+
+How a move behaves:
+
+- The speed is constant. The light moves toward `max_brightness` (`UP`) or `min_brightness` (`DOWN`).
+- A move `UP` on a light that is off turns it on at `min_brightness`. `DOWN` on a light that is off does
+  nothing.
+- With `min_brightness: 0%`, the light stays on while it dims and turns off when it reaches 0%.
+- When the move starts, the light reports the limit it moves toward as its state, as it does for the end value of a
+  transition. A [`light.stop`](#light-stop-action) reports the value the light got to.
+- The color and the color temperature stay where they are, also when the move takes over a running transition.
+- A move toward a limit the light is already at changes nothing: a running move stops there, and a color or color
+  temperature fade that stays at that brightness goes on to its end. A fade or flash that leads to another brightness is
+  held where it is.
+- Halfway through a fade between two colors, the light is dimmer. A move that takes over such a fade steps the color up
+  to full if the white channels are lit too, and steps the light up to `min_brightness` if it is dimmer than that.
+- On a light that shows color and white together, a brightness move that takes over a color temperature fade brings
+  the white channels back to full by its end. A `light.stop` before that holds them where they are.
+- On an addressable light without an effect, a move sets one color on all LEDs, as `light.turn_on` does.
+- Effects that set the light themselves, such as `pulse`, `strobe` and `flicker`, replace a running move at their next
+  step, as they do with a transition. Stop such an effect first with `effect: none`.
+- An effect started during a move to 0% can leave the light on at 0% when the effect ends. It then stays dark until the
+  next command.
+- A flash stops a running move, and the light then comes back to the brightness the move had reached. A move started
+  during a flash starts from what the flash shows, and the flash does not come back.
+- On a [Home Assistant light](/components/light/homeassistant/), the brightness changes on the remote light only when
+  the move stops or reaches its limit.
+
+### `light.stop` Action
+
+This [Action](/automations/actions/#all-actions) stops a running [`light.move`](#light-move-action) where the light is
+now. It does not stop normal transitions, flashes or effects, and it does nothing when nothing is moving.
+
+```yaml
+on_...:
+  then:
+    - light.stop:
+        id: light_1
+    # Shorthand
+    - light.stop: light_1
+```
+
+**Configuration variables:**
+
+- **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the light.
+
+> [!NOTE]
+> Example: dimming a light while a button is held
+>
+> ```yaml
+> binary_sensor:
+>   - platform: gpio
+>     # ...
+>     on_press:
+>       - light.move:
+>           id: light_1
+>           direction: DOWN
+>           duration: 4s
+>     on_release:
+>       - light.stop: light_1
+> ```
 
 ### `light.effect.next` / `light.effect.previous` Action
 
