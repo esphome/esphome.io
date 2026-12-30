@@ -31,7 +31,17 @@ either. The Room Thermostat 230 V is supported for floor heating.
 ## Radio
 
 The devices use the 868 MHz band and the packet format of a CC1101 radio. An [SX126x](/components/sx126x/) radio can
-send and receive it. This example is for the [Heltec Wireless Stick V3](https://heltec.org/project/wireless-stick-v3) in
+send and receive it as well.
+
+The easiest way is a finished board with an ESP32 and an SX1262, such as the one below. There is nothing to solder, and
+it has a connector for a proper antenna.
+
+A [CC1101](/components/cc1101/) handles the packet format, including the whitening, in hardware, so on paper it is the
+better match. But there are few finished boards with it, and the usual modules are hard to solder: the pads are only
+2 mm apart, and some are partly cut off. Some modules are also off frequency and receive little or nothing, see
+[Frequency Offset](/components/cc1101/#frequency-offset).
+
+This example is for the [Heltec Wireless Stick V3](https://heltec.org/project/wireless-stick-v3) in
 its version for 863 to 928 MHz, which has the ESP32 and an SX1262 on one board. For other boards, such as the
 [XIAO ESP32S3 with Wio-SX1262](https://wiki.seeedstudio.com/wio_sx1262_with_xiao_esp32s3_kit/), change the pins,
 `hw_version`, `rf_switch` and `tcxo_voltage`:
