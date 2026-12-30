@@ -37,6 +37,9 @@ update:
 - **[HTTP Request](/components/http_request/) able to follow GitHub's download links.** Set `buffer_size_tx` to
   at least `2048`, and leave `follow_redirects` enabled with a `redirect_limit` of at least `2`. ESPHome
   refuses the configuration otherwise.
+- **Outbound network access from the ESP32.** The ESP32 itself reads the manifest and downloads the firmware;
+  Home Assistant only starts the update. If the ESP32 may not open connections to GitHub, serve the files
+  from a local server it can reach (see [Updating Without Internet Access](#updating-without-internet-access)).
 
 ## How an Update Runs
 
@@ -152,6 +155,39 @@ optional.
 
 An update is offered when `version` is newer than the installed version. At equal version numbers, a release
 is newer than a pre-release such as `v1.2.1-rc1`.
+
+## Updating Without Internet Access
+
+Copy `manifest.json` and the firmware binary of a release onto a web server that the ESP32 can reach, in the
+same folder, and point `source` at the manifest. A `path` without `http://` or `https://` is read relative to
+the manifest, so the copied manifest only needs the file name:
+
+```json
+{
+  "version": "v1.2.1",
+  "builds": [
+    {
+      "chipFamily": "SAMD21",
+      "ota": {
+        "path": "emon32-v1.2.1-955a341.bin",
+        "sha256": "fc291a2d466369619cfd76180aff8eabc844e1297a354f8ff784d0ad90fa90f3"
+      }
+    }
+  ]
+}
+```
+
+```yaml
+update:
+  - platform: emontx
+    name: emonTx firmware
+    source: http://192.168.1.10:8000/manifest.json
+```
+
+A `path` starting with `/` is read from the root of the server instead.
+
+Until the manifest has been read once, the entity shows the installed version as the latest one, and the logs
+show the latest version as not checked yet.
 
 ## See Also
 
