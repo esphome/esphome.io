@@ -23,6 +23,8 @@ zephyr_ble_server:
 
 - **on_numeric_comparison_request** (*Optional*, [Automation](/automations)): An automation to
   compare the passkeys shown on the two BLE devices. See [`on_numeric_comparison_request`](#on_numeric_comparison_request).
+- **max_bonds** (*Optional*, int): How many paired devices to remember, from 1 to 8. When a new device pairs and there
+  is no room left, one of the others is forgotten. Requires `on_numeric_comparison_request`. Defaults to `1`.
 
 ## BLE Server Automation
 
@@ -40,6 +42,11 @@ zephyr_ble_server:
       - ble_server.numeric_comparison_reply:
           accept: true
 ```
+
+> [!NOTE]
+> The BLE server also comes up when the device is in [safe mode](/components/safe_mode/), so a device stuck in a boot
+> loop can still be updated over BLE. This automation does not run while the device is in safe mode, so the device then
+> rejects every new pairing request. Computers that are already paired (bonded) with the device can still connect.
 
 ## `ble_server.numeric_comparison_reply` Action
 
@@ -89,5 +96,6 @@ zephyr_ble_server:
 
 ## See Also
 
+- [Adafruit BLE OTA](/components/ota/adafruit_ble/)
 - [BLE Client](/components/ble_client)
 - [Automations](/automations)

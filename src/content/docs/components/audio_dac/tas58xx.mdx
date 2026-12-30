@@ -43,6 +43,10 @@ audio_dac:
   - `btl`: Bridge tied load, two speakers (stereo).
   - `pbtl`: Parallel bridge tied load, one speaker driven by both output channels. Requires `mixer_mode` to be
     `mono`, `left` or `right`.
+- **fault_output** (*Optional*, enum): The amplifier pin that reports faults. The pin goes low while a fault is present
+  (the `FAULTZ` signal of the datasheet). With `none` the pin is not configured and keeps its power on state.
+  - `tas5805m`: `adr` or `none`. Defaults to `adr`.
+  - `tas5825m`: `gpio0`, `gpio1`, `gpio2` or `none`. Defaults to `gpio1`.
 - **mixer_mode** (*Optional*, enum): How the left and right input channels are routed to the outputs.
   Defaults to `stereo`.
   - `stereo`: Left input to the left output, right input to the right output.
@@ -50,6 +54,11 @@ audio_dac:
   - `mono`: Left and right mixed (each at -6 dB) to both outputs.
   - `left`: Left input to both outputs.
   - `right`: Right input to both outputs.
+- **modulation** (*Optional*, enum): The modulation scheme of the output stage. Defaults to `bd_mode`.
+  - `bd_mode`: BD modulation, lower distortion, lower efficiency.
+  - `1spw_mode`: 1SPW modulation, higher efficiency and less heat at the cost of slightly higher distortion. Use it
+    at higher supply voltages, where the amplifier cannot sustain full power without cooling (a heatsink, a fan or
+    both).
 - **volume_min_db** (*Optional*, dB): The digital volume that maps to the minimum volume (0%). Must be less than
   `volume_max_db`. Range: `-103dB` to `24dB`. Defaults to `-103dB`.
 - **volume_max_db** (*Optional*, dB): The digital volume that maps to the maximum volume (100%). Must be greater than
@@ -57,9 +66,13 @@ audio_dac:
 - **address** (*Optional*, int): The I²C address of the amplifier. The address is selected with a resistor on the
   `ADR` pin (see the datasheet). Defaults to `0x2D` for `tas5805m` and `0x4C` for `tas5825m`.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the fault and power state
-  registers are read. Defaults to `1s`.
+  registers are read. With DSP filters configured, `never` is not allowed since a failed filter write is also
+  retried each update. Defaults to `1s`.
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the
   amplifier is connected to.
+- **dsp_filters** (*Optional*, mapping): The filters run by the amplifier's DSP. Only available on ESP32.
+  - **always_on** (*Optional*, list): Filters that are always active. The filters are raw biquads, designed elsewhere
+    and loaded into the equalizer (EQ) of the amplifier's DSP. See [Raw Biquads](#raw-biquads).
 - All other options from [Audio DAC](/components/audio_dac/#config-audio_dac).
 
 The volume is mapped linearly in dB between `volume_min_db` and `volume_max_db`, in `0.5dB` steps. A volume of 0%
@@ -75,17 +88,67 @@ power state changes start with the I²C address of the amplifier.
 
 ### Operation
 
-The amplifier enters play mode after setup. It stays in Hi-Z (outputs off) until an I²S clock is present, and the
-mixer settings from `mixer_mode` are written each time the device enters play mode.
+The amplifier enters play mode after setup. It stays in Hi-Z (outputs off) until an I²S clock is present. The mixer
+setting (`mixer_mode`, or the mode chosen with the [mixer mode select](#select)) is written when audio first starts,
+and the amplifier keeps it while the clock stops and starts again.
 
 The fault registers are read every `update_interval`, and a log message is written each time a fault appears or
 clears. Faults that only report a past event are cleared automatically, so the fault state follows the current
-condition. The ADR pin is configured as a fault output after startup, since the I²C address is only latched at
-power up.
+condition. The `fault_output` pin is configured after startup. On the TAS5805M, the default fault output pin is the
+ADR pin. It also selects the I²C address, but the address is latched at power up, so the pin is free to use for
+reporting faults afterwards.
 
 > [!IMPORTANT]
 > DC and over current faults are not cleared automatically. After one of these faults the output stays off until
 > `tas58xx.activate` is called or the amplifier is power cycled. Fix the cause of the fault first.
+
+### Raw Biquads
+
+The DSP of the TAS5805M and TAS5825M has 15 biquad filters per channel. Raw biquads, listed under `always_on` in
+`dsp_filters`, load filter coefficients designed elsewhere into these biquads.
+
+```yaml
+audio_dac:
+  - platform: tas58xx
+    model: tas5805m
+    id: amp
+    dsp_filters:
+      always_on:
+        - coefficients: [0.99980853, -1.99894535, 0.99915382, 1.99894535, -0.99896235]
+        - words: [0x07FB2FA0, 0xF00E1A3C, 0x07F6BBBD, 0x0FF1E5C4, 0xF80E14A4]
+          channel: left
+```
+
+Configuration variables for each entry:
+
+- **coefficients** (*Optional*, list of 5 floats): b0, b1, b2, a1 and a2, normalized so that a0 is 1, with a1 and a2
+  in the TI sign convention (negative of the textbook form). Each value must be between `-16` and `16`.
+- **words** (*Optional*, list of 5 integers): The five 32-bit words in 5.27 fixed point as the TI tuning software
+  exports them, written unchanged.
+- **channel** (*Optional*, enum): The channel the filter applies to: `left`, `right` or `both`. Defaults to `both`.
+  A filter that boosts any frequency (by more than `0.1dB`) must set `channel`, otherwise validation fails: a boost
+  meant for one speaker could damage another. Write `both` when the boost is meant for every speaker.
+
+Each entry has exactly one of `coefficients` or `words`. The filters must be designed for the DSP's 96 kHz sample
+rate. A filter that is not stable, for example one with the textbook signs for a1 and a2, or one with b0, b1 and b2
+all zero, fails validation.
+
+The DSP runs at 96 kHz with 48 kHz or 96 kHz input audio. With 44.1 kHz or 88.2 kHz input it runs at 88.2 kHz, so
+every filter frequency is about 8% lower: a filter at 1000 Hz acts at 919 Hz. Use a 48 kHz or 96 kHz input sample
+rate, for example by sending the audio through a [Resampler Speaker](/components/speaker/resampler/) with
+`sample_rate: 48000`.
+
+The biquads of each channel are filled in the order listed, up to 15 per channel. With `dac_mode: pbtl` only the
+left channel is output: `both` only applies to the left channel and `right` fails validation.
+
+The filters are written when audio first starts, after the mixer is written. Until every filter has been written the
+amplifier is muted, so the speakers never play without their filters. An unmute before then takes effect once the
+filters are written. If writing the mixer or a filter fails, the output stays muted, the component shows a warning
+status and logs a warning, and the write is retried every `update_interval`.
+
+> [!TIP]
+> Set the I²C bus to `frequency: 400kHz`. At the default frequency writing the filters takes significantly
+> longer: at 400 kHz, 30 biquads take about 30 ms.
 
 ## Automations
 
@@ -167,6 +230,53 @@ A sensor marked as only available on TAS5825M fails validation when the amplifie
 All sensors accept the options from [Binary Sensor](/components/binary_sensor/). They default to the `problem` device
 class and the `diagnostic` entity category.
 
+## Switch
+
+The `activate` switch activates the amplifier or puts it into deep sleep. Turning the switch ON does the
+`tas58xx.activate` action, and turning it OFF does `tas58xx.deactivate`.
+
+```yaml
+switch:
+  - platform: tas58xx
+    activate:
+      name: "Amplifier"
+```
+
+### Switch Configuration Variables
+
+- **tas58xx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `tas58xx` platform. Required
+  when more than one amplifier is configured.
+- **activate** (*Optional*): ON activates the amplifier, OFF puts it into deep sleep. All options from
+  [Switch](/components/switch/), except `restore_mode`, `restore_state` and `initial_state`. Defaults to the `config`
+  entity category.
+
+The switch shows whether the amplifier is active, and changes only after the amplifier accepted the command, whether
+it came from the switch or from the `tas58xx.activate` and `tas58xx.deactivate` actions. At every boot the amplifier
+starts in play mode, which is activated, so the switch is always ON after a boot. The restore options have no effect,
+so `restore_mode`, `restore_state` and `initial_state` are not supported and fail validation.
+
+## Select
+
+The `tas58xx` select platform changes the mixer mode while the device is running.
+
+```yaml
+select:
+  - platform: tas58xx
+    mixer_mode:
+      name: "Amplifier Mixer Mode"
+```
+
+### Select Configuration Variables
+
+- **tas58xx_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `tas58xx` platform. Required
+  when more than one amplifier is configured.
+- **mixer_mode** (*Optional*): A select for the input mixer, with the options `Stereo`, `Stereo inverse`, `Mono`,
+  `Left` and `Right`, as described for `mixer_mode` above. With `dac_mode: pbtl` only `Mono`, `Left` and `Right` are
+  available. All options from [Select](/components/select/). Defaults to the `config` entity category.
+
+At every restart the select starts with the `mixer_mode` of the `audio_dac`, so a selected mode lasts until the next
+restart. A new mode is written immediately if audio is playing, otherwise when audio next starts.
+
 ## Configuration Examples
 
 ### Stereo Speakers
@@ -196,6 +306,22 @@ speaker:
     dac_type: external
     channel: stereo
     audio_dac: amp
+```
+
+### Bass Cut and Left Channel Boost
+
+A `-4dB` cut at 63 Hz on both speakers and a boost of about `+3dB` at 630 Hz on the left speaker only:
+
+```yaml
+audio_dac:
+  - platform: tas58xx
+    model: tas5805m
+    id: amp
+    dsp_filters:
+      always_on:
+        - coefficients: [0.99980853, -1.99894535, 0.99915382, 1.99894535, -0.99896235]
+        - coefficients: [1.00563275, -1.97418004, 0.97022009, 1.97418004, -0.97585284]
+          channel: left
 ```
 
 ### Single Speaker (PBTL)

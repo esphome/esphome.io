@@ -59,8 +59,8 @@ emontx:
 
 In `emontx` platform:
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID used for code generation or multiple hubs.
-- **uart_id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID of the [UART Component](/components/uart) if you want to use multiple UART buses.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation or multiple hubs.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart) if you want to use multiple UART buses.
 - **lock_on_reboot** (*Optional*, boolean or `auto`): The ESPHome device sends `emonlock` to the EmonTx right before it reboots (OTA update, restart, safe mode, ...), and `emonunlock` once it has booted. While locked, the EmonTx ignores configuration commands, so serial noise during the reboot cannot change its settings. A crash, watchdog reset or power loss skips the lock. These commands need EmonTx firmware v1.2.0 or later: older firmware reads them as a request to enter the bootloader. Defaults to `auto`.
   - `auto`: ESPHome asks the EmonTx for its firmware version with the `v` command after it boots, and only sends the lock commands to firmware v1.2.0 or later. Nothing else is sent to older firmware. If no version arrives (ESPHome asks up to three times), no lock command is sent either: an EmonTx locked before the reboot then stays locked until it restarts or receives `emonunlock` (see [emontx.send_command](#actions)).
   - `true`: always send the lock commands. Only use this with firmware v1.2.0 or later.
@@ -94,8 +94,8 @@ button:
 
 #### Configuration variables
 
-- **id** (*Required*, [ID](/guides/configuration-types#id)): The ID of the EmonTx hub.
-- **command** (*Required*, string, [templatable](/automations/actions#all-actions)): The command string to send.
+- **id** (*Required*, [ID](/guides/configuration-types/#id)): The ID of the EmonTx hub.
+- **command** (*Required*, string, [templatable](/automations/actions/#all-actions)): The command string to send.
 
 ### `emontx.pause` / `emontx.resume` Actions
 
@@ -419,8 +419,8 @@ The `version` text sensor reports the firmware version of the EmonTx, for exampl
 the EmonTx for it with the `v` command once it has booted, and again whenever the EmonTx restarts (seen
 when the `MSG` counter in its data goes back down), as it does after a firmware update. It also asks after
 `emontx.resume`, since the firmware may have been changed while the UART was paused. The `v` command is
-sent when this text sensor is configured or when [lock_on_reboot](#configuration-variables) is `auto`, the
-default.
+sent when this text sensor or the [EmonTx update platform](/components/update/emontx/) is configured, or when
+[lock_on_reboot](#configuration-variables) is `auto`, the default.
 
 ```yaml
 # Example configuration entry
@@ -434,6 +434,11 @@ text_sensor:
 
 - **version** (*Optional*): The firmware version of the EmonTx. All options from
   [Text Sensor](/components/text_sensor/#config-text_sensor).
+
+## Firmware Update
+
+On an ESP32, the [EmonTx update platform](/components/update/emontx/) updates the firmware of an emonTx6 or
+emonPi3 over the same UART, and shows in Home Assistant when a new release is available.
 
 ## Data Forwarding with on_json
 
@@ -670,5 +675,6 @@ See the [MQTT documentation](/components/mqtt) for more details on how to config
 
 ## See Also
 
-- [Sensor Filters](/components/sensor#sensor-filters)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- [EmonTx Firmware Update](/components/update/emontx/)
 - [OpenEnergyMonitor](https://openenergymonitor.org/)
