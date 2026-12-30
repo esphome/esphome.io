@@ -48,13 +48,18 @@ update, the device only asks over an [encrypted](/components/api/#configuration-
 plaintext one when its [ESPHome OTA](/components/ota/esphome/) has no password and so already accepts firmware from
 the network.
 
-The device downloads the manifest itself when no such client is connected (for example with only
-[MQTT](/components/mqtt/), or an older Home Assistant), and when the client cannot reach the manifest or does not
-answer within a minute. After boot it first waits up to five minutes from when the network comes up for such a client
-to connect and check. When nothing else shows the result (no MQTT, web server, Prometheus or `on_update_available`
-automation), a scheduled check with no API client connected waits until one connects. A device whose
-[HTTP Request](/components/http_request/) has `verify_ssl` on and a `ca_certificate_path` always checks the manifest
-itself. Pressing the check button checks right away.
+The device downloads the manifest itself:
+
+- When no client that checks manifests is connected, for example with only [MQTT](/components/mqtt/) or with an
+  older Home Assistant. With no API client connected at all, a scheduled check waits until one connects, unless
+  MQTT, the web server, Prometheus or an `on_update_available` automation shows the result.
+- When the client cannot reach the manifest or does not answer within a minute.
+- Always, when its [HTTP Request](/components/http_request/) has `verify_ssl` on and a `ca_certificate_path`.
+
+After boot, the device first waits up to five minutes from when the network comes up for such a client to connect
+and check. A check asked for with the [`update.check`](/components/update/#update-check-action) action or from Home
+Assistant does not wait: the device asks a connected client that checks manifests, and downloads the manifest itself
+when there is none.
 
 The release notes (`summary`) are kept on the device while MQTT, the web server, an `on_update_available` automation
 or a connected client that does not check manifests may read them, while no client is connected, and always with
@@ -85,7 +90,8 @@ the `ota` block that is structured as follows:
 }
 ```
 
-While `release_url` and `summary` are optional, all other fields shown here are required in the build for the device.
+While `release_url` and `summary` are optional, all other fields shown here are required. Builds for other chip
+families are not checked.
 
 If `path` begins with:
 
