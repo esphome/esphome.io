@@ -15,8 +15,12 @@ These devices are supported:
 | Device                                          | Model                 |
 | ----------------------------------------------- | --------------------- |
 | [Bosch Smart Home Light Control][light-control] | `bosch-light-control` |
+| [Bosch Smart Home Smart Plug][smart-plug]       | `bosch-smart-plug`    |
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
+[smart-plug]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/smart-plug-help/
+
+The Smart Plug Compact is not supported, as it uses Zigbee.
 
 ## Radio
 
@@ -166,11 +170,34 @@ switch:
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
+### Setting of the Plug
+
+After a power failure, the Bosch Smart Plug stays off. This optional switch changes that:
+
+```yaml
+switch:
+  - platform: homematicip
+    homematicip_device_id: office_plug
+    type: turn_on_after_power_failure
+    name: "Office Plug Turns On After Power Failure"
+```
+
+- **type: turn_on_after_power_failure**: If this is on, the plug turns on when the power is back, even if it was off
+  before. All options from [Switch](/components/switch/#base-switch-configuration). **restore_mode** has no effect.
+
+The plug stores this setting, so it also works while the board is off. The switch shows a new value when the plug has
+confirmed it. Until you set it for the first time, it shows off, whatever is stored in the plug. The setting is sent
+again after the plug was reset and paired again.
+
+> [!WARNING]
+> Do not use this setting for anything that must not start by itself, such as a heater or an iron. A plug that was
+> turned on with `homematicip.turn_on_for` can also stay on after a power failure.
+
 ### `homematicip.turn_on_for` Action
 
-This [action](/automations/actions/#all-actions) turns a light on for some time, for example in a staircase. The device
-turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch) or a
-[light](/components/light/) for the same device.
+This [action](/automations/actions/#all-actions) turns a light or a plug on for some time, for example in a staircase.
+The device turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch) or
+a [light](/components/light/) for the same device.
 
 ```yaml
 on_...:
@@ -181,8 +208,8 @@ on_...:
 ```
 
 - **duration** (**Required**, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): How
-  long the light stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is
-  changed to the nearest limit.
+  long it stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is changed to the
+  nearest limit.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, not of its switch or light. Required
   if there is more than one device.
 
@@ -205,7 +232,7 @@ event:
     name: "Office Light Button 1"
 ```
 
-- **channel** (**Required**, int): The button, `1` or `2`.
+- **channel** (**Required**, int): The button, `1` or `2`. A plug does not report its button.
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device with the button. Required if
   there is more than one device.
 - All other options from [Event](/components/event/#config-event).
