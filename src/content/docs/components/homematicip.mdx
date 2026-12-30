@@ -92,8 +92,8 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
   - **number** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
     paired with it, so with another number it has to be paired again.
   - **model** (**Required**, string): The model of the device, from the table above.
-  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID that the switch refers to. Required if there is
-    more than one device.
+  - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
+    `homematicip.turn_on_for` action refer to. Required if there is more than one device.
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
   [packet interface](/components/packet_interface/) to use. Required if there is more than one.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
@@ -181,7 +181,8 @@ on_...:
 ```
 
 - **duration** (**Required**, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): How
-  long the light stays on, from `1s` to `24h`. A lambda returns milliseconds.
+  long the light stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is
+  changed to the nearest limit.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, not of its switch or light. Required
   if there is more than one device.
 
