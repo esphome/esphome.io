@@ -161,30 +161,30 @@ mcp23017:
   - id: 'mcp23017_hub'
     address: 0x20
 
-# Individual outputs
-switch:
+# Individual inputs
+binary_sensor:
   - platform: gpio
     name: "MCP23017 Pin A0"
     pin:
       mcp23xxx: mcp23017_hub
       # Use pin A0
       number: 0
+      # One of INPUT or INPUT_PULLUP
       mode:
-        output: true
+        input: true
+        pullup: true
       inverted: false
 
-# Individual inputs
-binary_sensor:
+# Individual outputs
+switch:
   - platform: gpio
     name: "MCP23017 Pin B7"
     pin:
       mcp23xxx: mcp23017_hub
       # Use pin B7
       number: 15
-      # One of INPUT or INPUT_PULLUP
       mode:
-        input: true
-        pullup: true
+        output: true
       inverted: false
 ```
 
@@ -209,6 +209,10 @@ binary_sensor:
   [Selecting an I2C Expander by Address](/guides/configuration-types/#selecting-an-i2c-expander-by-address).
 - **interrupt** (*Optional*): Set this pin to trigger the port INT pin on the component. Can be one of `CHANGE`, `RISING`, `FALLING`.
 - All other options from [Pin Schema](/guides/configuration-types/#pin-schema)
+
+> [!NOTE]
+> Pins A7 and B7 cannot be used as inputs as [stated by the manufacturer](https://support.microchip.com/s/article/GPA7---GPB7-Cannot-Be-Used-as-Inputs-In-MCP23017)
+and the [datasheet](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-MCP23S17-16-Bit-IO-Expander-with-Serial-Interface-DS20001952.pdf).
 
 ## See Also
 
