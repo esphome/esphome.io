@@ -142,6 +142,10 @@ Image Settings:
   single picture requests are given up after 3 failed conversions in a row. The camera keeps one count, which
   includes stream pictures, so a request made while a stream is failing can get fewer tries.
 
+- **format_conversion** (*Optional*, enum): ESP32-S3 only. Let the camera interface convert the picture in hardware.
+  Requires `pixel_format: yuv422`, which is what the sensor sends. Leave it out for no conversion. The only value is
+  `yuv422_to_rgb565`, which converts to RGB565.
+
 - **jpeg_chroma_subsampling** (*Optional*, enum): Colour resolution of the JPEG made from a non-JPEG `pixel_format`:
   `"4:4:4"`, `"4:2:2"` or `"4:2:0"`. More colour detail makes larger pictures. Defaults to `"4:2:0"`.
   Put the value in quotes: YAML reads an unquoted `4:2:0` as a number, and the configuration is rejected.
@@ -151,7 +155,7 @@ Image Settings:
 - **rgb565_byte_order** (*Optional*, enum): Byte order of the `rgb565` pictures given to the JPEG encoder:
   `big_endian` or `little_endian`. Change it if the colours are wrong. Defaults to `big_endian`.
   Only allowed with `pixel_format: rgb565`, or with `pixel_format: yuv422` and
-  `format_conversion: YUV422_TO_RGB565` on the ESP32-S3, and a `jpeg_quality` other than `0`.
+  `format_conversion: yuv422_to_rgb565` on the ESP32-S3, and a `jpeg_quality` other than `0`.
 
 - **jpeg_buffer_size** (*Optional*, int): The size in bytes of each frame buffer for the `jpeg` pixel format,
   for example `128kB` (1 kB = 1000 bytes). From 1024 bytes to 16 MiB. By default the driver derives the size from the
@@ -328,8 +332,9 @@ window whose size is not the `resolution` is rejected. Their window is counted i
 offset other than `0` also logs the warning; it can be ignored as long as the window fits on the sensor. Other sensors
 cannot read out a window: setting one fails, and a `window` in the configuration is skipped with a warning at startup.
 
-A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda,
-clears the window, so set it again afterwards. If a window cannot be applied, the previous one stays in place.
+A new window replaces the previous one and never nests inside it. Changing the frame size at runtime, from a lambda or
+the `resolution` select, clears the window, so set it again afterwards. If a window cannot be applied, the previous one
+stays in place.
 
 ### `esp32_camera.set_window` Action
 
@@ -397,6 +402,59 @@ on_...:
 
 > [!NOTE]
 > The action pauses the rest of the device until it ends; see [Autofocus](#autofocus) for how long.
+
+## Changing Settings at Runtime
+
+The `esp32_camera` switch, number and select platforms add controls for the camera settings, so they can be changed
+while the camera runs. Each entry is optional and takes the options of its entity type.
+
+```yaml
+switch:
+  - platform: esp32_camera
+    vertical_flip:
+      name: Vertical Flip
+      restore_mode: RESTORE_DEFAULT_ON
+    horizontal_mirror:
+      name: Horizontal Mirror
+
+number:
+  - platform: esp32_camera
+    contrast:
+      name: Contrast
+
+select:
+  - platform: esp32_camera
+    resolution:
+      name: Resolution
+```
+
+- **esp32_camera_id** (*Optional*, [ID](/guides/configuration-types/#id)): The camera. Each platform takes one block
+  per camera: put all of a camera's switches, numbers or selects in that block.
+
+| Platform | Options |
+| -------- | ------- |
+| `switch` | `vertical_flip`, `horizontal_mirror`, `aec2`, `test_pattern` |
+| `number` | `contrast`, `brightness`, `saturation`, `ae_level`, `aec_value`, `agc_value`, `jpeg_quality` |
+| `select` | `special_effect`, `wb_mode`, `aec_mode`, `agc_mode`, `agc_gain_ceiling`, `resolution` |
+
+Numbers and selects start from the values of the `esp32_camera` configuration and are not saved across reboots. A
+switch also starts from the configuration, unless it sets one of the [switch](/components/switch/) start options:
+
+- `restore_mode: ALWAYS_ON` or `ALWAYS_OFF`, or `initial_state` alone, always starts in that state.
+  `restore_state: none` or `state: INITIAL` does too, and starts off without `initial_state`.
+- A `RESTORE_*` mode, `restore_state: all`, or `state: KEEP` or `INVERT` uses the saved state. Before one is saved, it
+  uses the `DEFAULT_ON` or `DEFAULT_OFF` part of the mode, or `initial_state`, which is off when not set.
+
+`vertical_flip` and `horizontal_mirror` default to `true`, so the example uses `RESTORE_DEFAULT_ON` to keep the
+picture unchanged on the first boot.
+
+Changing the resolution restarts the camera. This clears a [window](#reading-out-a-window). When
+[autofocus](#autofocus) is used, an OV5640 needs its firmware again: with `mode: auto` it is uploaded during the
+restart, and with `mode: manual` at the next focus request. The select then shows the size the camera runs at,
+which can be smaller when the sensor does not take the one picked.
+
+The `jpeg_quality` number covers `6` to `63`. It cannot be added when a `pixel_format` other than `jpeg` is used with
+`jpeg_quality: 0` on `esp32_camera`, because no conversion to JPEG is then built in.
 
 ## Configuration examples
 
