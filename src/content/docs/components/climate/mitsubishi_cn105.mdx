@@ -256,7 +256,9 @@ Installer numbers require a top-level `mitsubishi_cn105:` hub, as shown in the
 > With installer numbers configured, discovery runs after every reboot, OTA update, or brown-out. Heating or cooling
 > can therefore be interrupted without a button press or number command, up to three times if discovery fails.
 > ESPHome saves local climate settings before installer access and attempts to restore them afterward. Newer pending
-> climate commands take precedence. Restoration requires working communication and the unit accepting the commands.
+> climate commands take precedence. After a missed installer reply, ESPHome checks whether the unit still answers its
+> normal climate poll. If that poll also times out, ESPHome reconnects and uses the settings reported by the unit.
+> Check that the unit has resumed operation after a communication or restoration warning.
 
 ### Selected Functions
 
@@ -301,8 +303,9 @@ confirmed readback rather than immediately showing the requested value. A missin
 write-response status triggers readback without automatically repeating the write. Nonzero response statuses are logged.
 
 A pending climate command can cancel an installer operation; the cancellation is logged.
-Only one installer operation can be outstanding. Additional requests are refused and logged. Failed reads or
-unverified writes report unknown values and log the failure. Installer values are not polled periodically, so changes
+Only one installer operation can be outstanding. Wait for the current operation to finish before requesting another
+change. Additional requests are refused and logged. An unverified write or a failed read can leave the installer
+values unknown. Installer values are not polled periodically, so changes
 made through another controller may not appear until the next installer transaction.
 
 ### Querying Installer Settings
