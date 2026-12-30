@@ -99,6 +99,9 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
   - **model** (**Required**, string): The model of the device, from the table above.
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
     `homematicip.turn_on_for` action refer to. Required if there is more than one device.
+  - **slat_time** (*Optional*, [Time](/guides/configuration-types/#time)): Only for a shutter control. How long it needs
+    to turn the slats of a blind, up to `60s`. It then closes them after each move, except when it opens completely.
+    Their angle cannot be set. Defaults to `0s`, for a shutter.
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
   [packet interface](/components/packet_interface/) to use. Required if there is more than one.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
@@ -253,7 +256,7 @@ cover:
 The `button` platform has a button that starts a calibration. The shutter then opens, closes and opens again, and the
 device measures how long this takes. The button needs a cover for the same device.
 
-If you stop the calibration, the next move first closes the shutter completely, to find its position again.
+If you stop the calibration, the shutter first goes to one of its ends with the next move, to find its position again.
 
 ```yaml
 button:
