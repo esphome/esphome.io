@@ -31,7 +31,7 @@ micro_wake_word:
   `CONFIG_FREERTOS_UNICORE` is enabled through [sdkconfig_options](/components/esp32/#framework).
   This advanced option can separate inference from other CPU-intensive audio tasks. It does not change
   the task priority, stack size or detection settings. Leave it at the default unless you have measured
-  contention in your configuration.
+  contention in your configuration. With [playback rejection](#playback-rejection) on a dual-core chip, set it to `0`.
 - **task_stack_in_psram** (*Optional*, boolean): If `true`, allocate the inference task stack in PSRAM instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Defaults to `false`.
 - **ring_buffer_duration** (*Optional*, Time): Duration of microphone audio buffered for wake word inference.
   Accepts `120ms` to `1s` and defaults to `120ms`. A longer buffer can absorb temporary delays in the inference
