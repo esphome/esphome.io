@@ -71,6 +71,37 @@ update:
     source: http://example.com/manifest.json
 ```
 
+## Checks by Home Assistant
+
+When a recent Home Assistant is connected through the [Native API](/components/api/), it checks the manifest for the
+device instead. The device asks it whenever a check is due and does not download the manifest itself, which saves the
+20 to 30 KB of memory the secure (HTTPS) connection needs; on a device that also runs a
+[Bluetooth Proxy](/components/bluetooth_proxy/) this keeps the check from running out of memory.
+The answer only sets what the entity shows. Installing an update fetches the manifest on the device and flashes the
+firmware it lists, so a client cannot choose the firmware. Because an answer of no update could still hold back an
+update, the device only asks over an [encrypted](/components/api/#configuration-variables) API connection, or over a
+plaintext one when its [ESPHome OTA](/components/ota/esphome/) has no password and so already accepts firmware from
+the network.
+
+The device downloads the manifest itself:
+
+- When no client that checks manifests is connected, for example with only [MQTT](/components/mqtt/) or with an
+  older Home Assistant. With no API client connected at all, a scheduled check waits until one connects, unless
+  MQTT, the web server, Prometheus or an `on_update_available` automation shows the result.
+- Over a plaintext API connection, unless the device has an [ESPHome OTA](/components/ota/esphome/) without a
+  password.
+- When the client cannot reach the manifest or does not answer within a minute.
+- Always, when its [HTTP Request](/components/http_request/) has `verify_ssl` on and a `ca_certificate_path`.
+
+After boot, the device first waits up to five minutes from when the network comes up for such a client to connect
+and check. A check asked for with the [`update.check`](/components/update/#update-check-action) action or from Home
+Assistant does not wait: the device asks a connected client that checks manifests, and downloads the manifest itself
+when there is none.
+
+The release notes (`summary`) are kept on the device while MQTT, the web server, an `on_update_available` automation
+or a connected client that does not check manifests may read them, while no client is connected, and always with
+`update_interval: never`. Home Assistant reads them from its own check.
+
 <span id="update_http_request-manifest_format"></span>
 
 ## Update Manifest Format
@@ -100,15 +131,66 @@ that block is called `ota`, and the manifest is structured as follows:
 While `release_url` and `summary` are optional, all other fields shown here are required. A build entry is selected
 by the update target, so the fields it is matched on - `chipFamily` for the OTA target - and the name of the block
 holding the image depend on which target the `update:` entry installs through. The contents of that block are the
-same for every target.
+same for every target. Entries the target does not claim are skipped.
 
 If `path` begins with:
 
-- `http` or `https` : `path` is treated as full URL which will be used to obtain the firmware binary.
+- `http://` or `https://` : `path` is treated as full URL which will be used to obtain the firmware binary.
 - A forward slash (`/` ): `path` will be appended to the hostname (an "absolute" path) specified for `source` (as above).
 - Any other character: `path` will be appended to `source` (as specified above) after trimming the manifest file name.
 
-Note that there may be multiple `builds` specified within a single JSON file.
+Note that there may be multiple `builds` specified within a single JSON file. The first build the target claims is
+used; for the OTA target that is the first whose `chipFamily` matches the device, and builds without a `chipFamily`
+are skipped.
+
+## Delta Patches
+
+On the ESP32 (ESP-IDF or Arduino framework), the `ota` block can also list patches against earlier firmware.
+A device whose [ESPHome OTA platform](/components/ota/esphome/#delta-updates-on-esp32) has `allow_delta: true`
+and runs one of those firmwares downloads the patch instead of the whole image. Its `builds` entry looks the same as the
+example above, with a `delta` list added to the `ota` block:
+
+```json
+{
+  "name": "My ESPHome Project",
+  "version": "2024.6.1",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "ota": {
+        "md5": "1234567890abcdef1234567890abcdef",
+        "path": "/local/esp32c3/firmware.bin",
+        "release_url": "http://example.com/releases/10",
+        "summary": "Another update",
+        "delta": [
+          {
+            "from_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "path": "previous-to-new.delta.bin",
+            "md5": "abcdef0123456789abcdef0123456789"
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+- `from_sha256` is the SHA-256 the device reports for its running firmware: the one appended to the image, not the
+  hash of the whole file.
+- `path` follows the same rules as the `path` of the full image.
+- `md5` is the MD5 of the patch file. The `md5` directly in the `ota` block stays the MD5 of the full new image,
+  which the patch has to rebuild.
+
+If the patch can't be downloaded or applied, the device downloads the full image in the same update. Devices without
+`allow_delta`, and devices running other firmware, ignore the list.
+
+To make a patch and the values for its entry, run:
+
+```shell
+python -m esphome.cli.delta_patch previous.ota.bin firmware.ota.bin previous-to-new.delta.bin
+```
+
+It writes the patch and prints `from_sha256`, the patch MD5 and its size.
 
 ## See Also
 

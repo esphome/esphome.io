@@ -259,7 +259,7 @@ async function buildAnchorCache() {
         pagePath = pagePath.replace(/\\/g, "/");
 
         const content = await readFile(fullPath, "utf-8");
-        const anchors = collectPageAnchors(content);
+        const anchors = collectPageAnchors(content, fullPath);
 
         cache.set(pagePath, anchors);
       }
@@ -334,7 +334,7 @@ async function checkInternalLinks(fname, content, anchorCache) {
     if (linkUrl.startsWith("/images/") && /\.(png|jpg|jpeg|gif|svg|webp|pdf|zip)$/i.test(linkUrl)) {
       continue;
     }
-    if (linkUrl.startsWith("/files/") && /\.(bin|zip)$/i.test(linkUrl)) {
+    if (linkUrl.startsWith("/files/") && /\.(bin|xml|zip)$/i.test(linkUrl)) {
       continue;
     }
 

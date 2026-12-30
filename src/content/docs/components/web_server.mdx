@@ -5,7 +5,6 @@ title: "Web Server Component"
 
 import { Image } from 'astro:assets';
 import Figure from '@components/Figure.astro';
-import webServerImg from './images/web_server.png';
 import webServerV2Img from './images/web_server-v2.png';
 import webServerV3Img from './images/web_server-v3.png';
 import numberSliderPopupImg from './images/number-slider-popup.png';
@@ -22,13 +21,6 @@ through any browser and a simple [REST API](/web-api/#api-rest). The component s
 flash, though significantly less than in older releases, and it has been heavily optimized to be much
 cheaper to include, including on the ESP8266; each connected client uses some memory, so check your
 device's free heap if you combine it with many other features on a memory-constrained board.
-
-<Figure
-  src={webServerImg}
-  alt=""
-  caption="Web server version 1"
-  layout="constrained"
-/>
 
 <Figure
   src={webServerV2Img}
@@ -56,19 +48,23 @@ web_server:
 ## Configuration variables
 
 - **port** (*Optional*, int): The port the web server should open its socket on.
-- **css_url** (*Optional*, url): The URL that should be used for the CSS stylesheet. Defaults
-  to [https://oi.esphome.io/v1/webserver-v1.min.css](https://oi.esphome.io/v1/webserver-v1.min.css) (updates will go to `v2`, `v3`, etc). Can be set to empty string.
+- **css_url** (*Optional*, url): The URL that should be used for the CSS stylesheet. Defaults to an empty
+  string, which loads no extra stylesheet.
 
 - **css_include** (*Optional*, local file): Path to local file to be included in web server index page.
   Contents of this file will be served as `/0.css` and used as CSS stylesheet by internal webserver.
   Useful when building device without internet access, where you want to use built-in AP and webserver.
 
 - **js_url** (*Optional*, url): The URL that should be used for the JS script. Defaults
-  to [https://oi.esphome.io/v1/webserver-v1.min.js](https://oi.esphome.io/v1/webserver-v1.min.js). Can be set to empty string.
+  to [https://oi.esphome.io/v2/www.js](https://oi.esphome.io/v2/www.js) on version 2 and
+  [https://oi.esphome.io/v3/www.js](https://oi.esphome.io/v3/www.js) on version 3. Can be set to empty string.
 
 - **js_include** (*Optional*, local file): Path to local file to be included in web server index page.
   Contents of this file will be served as `/0.js` and used as JS script by internal webserver.
   Useful when building device without internet access, where you want to use built-in AP and webserver.
+  The page loads the file as a JavaScript module, so it can also `import` add-ons by URL
+  while the main script keeps rendering the interface.
+  See [Loading Add-on Modules](#loading-add-on-modules).
 
 - **auth** (*Optional*): Enables HTTP authentication with a username and password.
 
@@ -116,17 +112,16 @@ web_server:
 - **local** (*Optional*, boolean): Include the supporting JavaScript locally, allowing it to work without
   internet access.
   Defaults to `false`, except when the [WiFi](/components/wifi/) configuration has only an access point
-  (`ap:` and no `ssid`/`networks`), where it defaults to `true` on version 2 and 3 (version 1 has no
-  local mode); see [Access point mode](#access-point-mode).
+  (`ap:` and no `ssid`/`networks`), where it defaults to `true`; see [Access point mode](#access-point-mode).
 
 - **compression** (*Optional*, string): The compression algorithm used for embedded web assets when `local` is enabled.
   Options are `gzip` or `br` (Brotli). Brotli provides smaller embedded web assets (~10% smaller than gzip), but some
   browsers only support Brotli over HTTPS connections. Since ESPHome devices typically serve over HTTP, gzip
   is recommended for maximum compatibility. Defaults to `gzip`.
 
-- **version** (*Optional*, string): `1`, `2` or `3`. Version 1 displays as a table. Version 2 uses web components
-  and has more functionality. Version 3 uses HA-Styling. Defaults to `2`. Version 1 is deprecated and will be removed
-  in 2027.1.0; please migrate to version 2 (the default) or version 3.
+- **version** (*Optional*, int): `2` or `3`. Version 2 uses web components. Version 3 uses HA-Styling.
+  Defaults to `2`. Version 1 was removed in 2027.1.0; a configuration with `version: 1` fails validation, so
+  change it to `2` or `3`.
 
 - **sorting_groups** (*Optional*, list): Available only on `version: 3`. A list of group ID's and names to group the
   entities. See [Webserver Entity Grouping](#config-webserver-grouping).
@@ -137,9 +132,9 @@ web_server:
 
   `sorting_weight` will be displayed first. Defaults to `50`
 
-To conserve flash size, the CSS and JS files used on the root page to show a simple user
-interface are externally hosted at oi.esphome.io. If you want to use your own service, use the
-`css_url` and `js_url` options in your configuration.
+To conserve flash size, the JS file used on the root page to show the user interface is hosted
+externally at oi.esphome.io. If you want to use your own service, use the `js_url` option in your
+configuration; `css_url` adds a stylesheet of your own.
 
 > [!NOTE]
 > **OTA Updates via Web Interface**
@@ -227,18 +222,6 @@ web_server:
 > [!IMPORTANT]
 > Always enable authentication when using the web server. See the [Security Best Practices](/guides/security_best_practices/#web-server-authentication) guide for recommendations.
 
-Use version 1 user interface:
-
-> [!WARNING]
-> Version 1 is deprecated and will be removed in 2027.1.0; please migrate to version 2 (the default) or version 3.
-
-```yaml
-# Example configuration entry
-web_server:
-  port: 80
-  version: 1
-```
-
 No internet/intranet required on the clients (all assets are inlined, compressed and served from flash):
 
 ```yaml
@@ -299,19 +282,6 @@ in charge of the access point and shows its own WiFi setup page instead.
 
 The following assume copies of the files with local paths - which are config dependent.
 
-Example `web_server` version 1 configuration with CSS and JS included from a local folder.
-CSS and JS URL's are set to empty value, so no internet access is needed for this device to show it's web interface.
-
-```yaml
-web_server:
-  port: 80
-  version: 1
-  css_include: "<some_folder>/webserver-v1.min.css"
-  css_url: ""
-  js_include: "<some_folder>/webserver-v1.min.js"
-  js_url: ""
-```
-
 Example `web_server` version 2 configuration with JS included from a local file.
 CSS and JS URL's are set to empty value, so no internet access is needed for this device to show it's web interface.
 V2 embeds the css within the js file so is not required, however you could include your own CSS.
@@ -325,6 +295,39 @@ web_server:
 ```
 
 Copy [https://oi.esphome.io/v2/www.js](https://oi.esphome.io/v2/www.js) to a V2 folder in your yaml folder.
+
+### Loading Add-on Modules
+
+To extend the hosted interface with an add-on, such as an extra panel for one of your sensors, keep `js_url` at its
+default, leave `local` off and point `js_include` at a small file next to your YAML:
+
+```yaml
+web_server:
+  version: 3
+  js_include: "addons.js"
+```
+
+The device serves `addons.js` as `/0.js`. The page loads it with `<script type="module">`, so it
+can import the add-on by URL:
+
+```js
+// addons.js
+import "https://example.com/my-addon.js";
+```
+
+Module scripts run after the page has been parsed. The main script has therefore defined
+`<esp-app>` by the time `addons.js` runs. Each further add-on is one more `import` line in the same file.
+
+With `local: true`, the device serves the embedded interface in place of this page. The device still serves
+`/0.js`, but the embedded interface does not load it, so the add-on never runs.
+
+> [!WARNING]
+> An imported add-on runs with the same access as the web interface, so it can read and control the device's
+> entities. Only import code you trust.
+
+> [!NOTE]
+> Browsers fetch module scripts with CORS. The add-on's host must send an `Access-Control-Allow-Origin` header that
+> admits the device's origin. Public CDNs such as jsDelivr send one, but a plain file server on your LAN may not.
 
 <span id="config-webserver-version-3-options"></span>
 
