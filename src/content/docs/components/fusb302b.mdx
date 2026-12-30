@@ -13,7 +13,9 @@ The FUSB302B communicates over [I²C](/components/i2c/), so an I²C bus must be 
 only supported on ESP32. Do not run the I²C bus slower than its default `50kHz`, or the answer to the source can come
 too late and the source resets the connection. Do not put the FUSB302B behind an I²C multiplexer such as the
 [TCA9548A](/components/tca9548a/). Reads from the component's own task can clash with transfers to devices on other
-channels of the multiplexer.
+channels of the multiplexer. If a multiplexer is on the same bus as the FUSB302B, do not set a `frequency` for the
+multiplexer or its channels. The whole bus changes to that frequency during their transfers, so an answer to the source
+can be sent too slowly.
 
 ```yaml
 # Example configuration entry
