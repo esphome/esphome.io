@@ -192,6 +192,24 @@ stays that way. The switch or light shows a few seconds late that the time is ov
 Do not use this action for door openers. If the answer of the device is lost, the command is sent again, so a short time
 can run twice and a longer one can last some seconds longer.
 
+## Light
+
+For a lamp, the `light` platform can be used instead of the [switch](#switch). It shows the new state at once. If
+the command does not reach the device, the light goes back to the last reported state after a few seconds, with a
+warning in the log. After a restart, it shows off until the device reports its state.
+
+```yaml
+light:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    name: "Office Light"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that switches the lamp.
+  Required if there is more than one device.
+- All other options from [Light](/components/light/#config-light), except **effects**, which would use up the airtime,
+  and **initial_state**, **restore_mode** and **restore_state**, as the device keeps its state itself.
+
 ## Event
 
 Each button of a light control can start an automation, with a different event for a short and a long press: `press` and
@@ -225,5 +243,6 @@ ignored press.
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
 - [Event Component](/components/event/)
+- [Light Component](/components/light/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
