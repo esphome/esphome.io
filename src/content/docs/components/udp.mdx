@@ -47,6 +47,14 @@ udp:
   to that group, whichever family the group is in: IPv4 broadcast packets (`255.255.255.255`) and IPv6 unicast
   datagrams sent to the device's own address are no longer received. Outgoing `addresses` are unaffected.
 
+- **max_packet_size** (*Optional*, int): The largest received packet, in bytes, that is passed to `on_receive`. A
+  longer packet will be dropped, and a warning naming the sender logged, at most once a minute. Range `508` to
+  `1472`, defaults to `508`. Raise it to receive packets from other devices that send larger packets. In a 1500-byte
+  Ethernet or Wi-Fi frame, a packet longer than `1472` bytes over IPv4, or `1452` bytes over IPv6, will be sent in
+  fragments, which ESP32 devices using ESP-IDF discard. The [Packet Transport Component](/components/packet_transport/)
+  never sends packets longer than `508` bytes. When any `udp:` block sets a value above `508`, one receive buffer of
+  the largest value set will be reserved and shared by all blocks.
+
 ## Reliability
 
 UDP, like any other network protocol, does not provide a guarantee that data will be delivered, but unlike TCP it does not
