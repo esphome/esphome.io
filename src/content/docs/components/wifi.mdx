@@ -706,8 +706,9 @@ wifi:
   > connections to APs with weaker signals when multiple APs share the same SSID.
 
 - **priority** (*Optional*, int): The priority of this network (range: -128 to 127). The network with
-  the highest priority is chosen. After each connection failure, the priority is decreased by one.
-  If all tracked BSSIDs have identical priorities, they are automatically reset to 0 to start fresh.
+  the highest priority is chosen. The first connection failure lowers the priority by one. If an access
+  point is still visible but fails again, its priority drops below that of the other access points, so
+  that they are tried too. The configured priority applies again after a successful connection.
   Defaults to `0`.
 
 ## Connecting to a Hidden Network
