@@ -170,6 +170,8 @@ switch:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
   is more than one.
+- **type** (*Optional*, string): `relay` to switch the device, or `child_lock` for the child lock of a thermostat, as
+  described in [Settings of the Thermostat](#settings-of-the-thermostat). Defaults to `relay`.
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
@@ -270,12 +272,14 @@ switch:
     name: "Office Child Lock"
 ```
 
-- **heating_type** and **valve_type**: A `select` needs at least one of them. All options from
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The thermostat, as for the climate
+  entity. Required if there is more than one device.
+- **heating_type** (*Optional*) and **valve_type** (*Optional*): A `select` needs at least one of them. All options from
   [Select](/components/select/#base-select-configuration).
-- **temperature_offset**: Corrects the measured temperature, from -3.5 to 3.5 °C in steps of 0.1 °C. All options from
-  [Number](/components/number/#base-number-configuration).
-- **type: child_lock**: Locks the controls of the thermostat. All options from
-  [Switch](/components/switch/#base-switch-configuration). **restore_mode** has no effect.
+- **temperature_offset** (**Required**): Corrects the measured temperature, from -3.5 to 3.5 °C in steps of 0.1 °C. All
+  options from [Number](/components/number/#base-number-configuration).
+- **type** (**Required**, string): `child_lock` for the switch that locks the controls of the thermostat. All options
+  from [Switch](/components/switch/#base-switch-configuration). **restore_mode** has no effect.
 
 With a `select`, the option that was last selected counts, even after a restart or an update. The one in the
 configuration replaces it when you change the configuration, and on a new board. So change the configuration as well.
