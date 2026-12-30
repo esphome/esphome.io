@@ -464,6 +464,38 @@ switch:
       name: "AC X-Fan"
 ```
 
+#### Swing Selects
+
+Fixed vane positions and narrow swing modes can be controlled with select entities. Availability depends on the
+selected GREE model:
+
+| Model | `vertical_swing` | `horizontal_swing` |
+| --- | --- | --- |
+| `yac`, `yag`, `yaw1f`, `yag1fb3` | yes | yes |
+| `yan`, `yaa1fb8` | yes | no |
+
+Configuring an unsupported select for a model is a validation error. Selecting a swing or fixed option keeps the
+climate entity's `swing_mode` synchronized in both directions, and frames received via `receiver_id` update the selects
+automatically.
+
+- **gree_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the `gree` climate to which the selects
+  belong.
+- **vertical_swing** (*Optional*, [Select](/components/select/#config-select)): Controls the vertical vane position.
+  Options: `Off`, `Swing`, `Up`, `Middle Up`, `Middle`, `Middle Down`, `Down`, `Swing Up`, `Swing Middle`, `Swing Down`.
+- **horizontal_swing** (*Optional*, [Select](/components/select/#config-select)): Controls the horizontal vane position.
+  Options: `Off`, `Swing`, `Left`, `Middle Left`, `Middle`, `Middle Right`, `Right`, `Left and Right`, `Swing Outward`.
+
+```yaml
+# Example configuration entry for swing selects of the climate
+select:
+  - platform: gree
+    gree_id: my_gree_ac
+    vertical_swing:
+      name: "AC Vertical Swing"
+    horizontal_swing:
+      name: "AC Horizontal Swing"
+```
+
 #### iFeel
 
 With iFeel, the unit regulates on the room temperature reported by the remote instead of its own sensor, which sits in
