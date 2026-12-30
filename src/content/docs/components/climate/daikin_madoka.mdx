@@ -48,7 +48,55 @@ climate:
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   device for state updates. Defaults to `10s`.
 - All other options from [Climate](/components/climate/#config-climate).
+- **vmc_mode** (*Optional*, boolean): Enable this to control a Daikin VMC (VAM) ventilation unit instead of an air conditioner. When enabled, the component uses the ventilation function (`0x0031`/`0x4031`) to control airflow and ventilation mode. Defaults to `false`.
 
+## VMC (VAM) Ventilation Units
+
+When `vmc_mode` is set to `true`, the component controls a Daikin VMC (VAM) ventilation unit. The climate entity provides:
+- **Mode**: `Off` or `Fan only`
+- **Fan mode**: `Low` or `High`
+
+The ventilation mode (Auto, Heat recovery, Bypass) is controlled through a separate `select` entity.
+
+```yaml
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 1100ms
+    window: 110ms
+    connection_scan_window: 30ms
+    active: false
+
+esp32_ble:
+  io_capability: display_yes_no
+  max_connections: 2
+
+ble_client:
+  - mac_address: XX:XX:XX:XX:XX:XX
+    id: vmc_giorno
+    auto_connect: true
+    on_numeric_comparison_request:
+      then:
+        - ble_client.numeric_comparison_reply:
+            id: vmc_giorno
+            accept: true
+
+climate:
+  - platform: daikin_madoka
+    name: "VMC Giorno"
+    ble_client_id: vmc_giorno
+    update_interval: 15s
+    vmc_mode: true
+
+select:
+  - platform: daikin_madoka
+    name: "VMC Giorno - Ventilation Mode"
+    daikin_madoka_id: vmc_giorno
+```
+The select entity has the following options:
+- **Auto**: The unit automatically switches between heat recovery and bypass.
+- **Heat recovery**: The outdoor air passes through the heat exchanger.
+- **Bypass**: The outdoor air bypasses the heat exchanger.
+    
 ## Pairing
 
 The controller expects to pair with a smartphone and compares a pairing code with it, so `esp32_ble`
