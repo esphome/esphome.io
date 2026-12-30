@@ -107,9 +107,9 @@ display:
 
 - **max_queue_age** (*Optional*, [Time](/guides/configuration-types#time)): Maximum age in milliseconds for queued commands before they are automatically
   removed. This helps prevent stale commands from being executed after delays. Set to ``0`` to disable age-based
-  removal (commands are only limited by queue size). With `command_spacing`, the age counts from when the command was
-  sent, or from when it was queued while it still waits. With a `command_spacing` above `0ms`, unanswered commands are
-  also removed after 1 s, even when this is set to `0`; see `command_spacing`.
+  removal (commands are only limited by queue size). The age counts from when the command was sent, or from when it
+  was queued while it still waits; this holds for every `command_spacing`, also `0ms`. Only with a `command_spacing`
+  above `0ms` are unanswered commands also removed after 1 s, even when this is set to `0`; see `command_spacing`.
   **Note:** Very low values (e.g., \<50ms) may cause commands
   to be dropped before transmission due to ESPHome's loop timing (~16ms). Recommended minimum is 100ms when enabled.
   Range: 0-65535. Defaults to ``8000`` (8 seconds).
