@@ -341,13 +341,15 @@ The `fujitsu_general` button platform has the following options:
     unit with a YAW1F remote ignores `yag`.
   - `yaa1fb8`: units with a YAA1FB8 remote. Each command is sent as the three messages this remote sends, with all
     five fan speeds. Supports [iFeel](#ifeel).
+  - `yag1fb3`: units with a YAG1FB3 remote. Uses the three-message protocol with all five fan speeds, extended 8 to
+    30 °C temperature range, and [iFeel](#ifeel).
 
 - **use_fahrenheit** (*Optional*, boolean): Show the setpoint in Fahrenheit on the air conditioner's own display,
   for every whole degree from 61 °F to 86 °F. This does not change the unit Home Assistant shows. Sent for every
   model, but only tested with `yx1ff`. Defaults to `false`.
 
 - **ifeel** (*Optional*, boolean): Send the temperature of `sensor` to the unit, so it regulates on that temperature
-  instead of the one measured by its own sensor. Only for model `yaa1fb8`, and requires `sensor`. See
+  instead of the one measured by its own sensor. Only for models `yaa1fb8` and `yag1fb3`, and requires `sensor`. See
   [iFeel](#ifeel). Defaults to `false`.
 
 - **ifeel_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often the temperature is sent while
@@ -367,14 +369,21 @@ Models `yx1ff`, `yac1fb9` and `yaa1fb8` also offer the `sleep` preset.
 
 The `yaa1fb8` model offers auto and five fan speeds (quiet, low, medium, middle and high), and vertical swing only.
 
-All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
-GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C, fan speed, and
-the swing axes supported by the selected model. Timer and other auxiliary fields do not change the climate state.
+The `yag1fb3` model offers auto and five fan speeds (quiet, low, medium, middle and high), horizontal and vertical
+swing, target temperatures down to 8 °C, and the `eco` preset. The `eco` preset only applies in cooling mode: chosen
+in another mode, it is remembered and applied when the unit returns to cooling. In dry mode, the unit is always sent
+the quiet fan speed; the fan speed shown keeps the one chosen before, also when the remote sends a dry mode command.
 
-The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, and `yaa1fb8` models use the common GREE state fields
-while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and otherwise unused
-fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot. The `yaa1fb8` remote
-sends three messages per command: the receiver reads the fan speed from the second and ignores the fixed third.
+All GREE models can receive commands from the original remote and update the climate state. The receiver validates the
+GREE transport and checksum, then decodes power, operating mode, target temperature from 16 to 30 °C (8 to 30 °C on
+`yag1fb3`), fan speed, the swing axes supported by the selected model, and the `sleep` or `eco` preset on the models
+that offer it. Timer and other auxiliary fields do not change the climate state.
+
+The `generic`, `yan`, `yaa`, `yac`, `yac1fb9`, `yag`, `yaw1f`, `yaa1fb8`, and `yag1fb3` models use the common GREE
+state fields while allowing OEM-specific values in timer, display-temperature, I-Feel, WiFi, vane-position, and
+otherwise unused fields. This is useful for GREE-compatible units sold under other brands such as Tadiran or Tosot.
+The `yaa1fb8` and `yag1fb3` remotes send three messages per command, and the receiver reads the fan speed from the
+second. The third is fixed on `yaa1fb8` and ignored; on `yag1fb3` it carries target temperatures from 8 to 15 °C.
 
 The `yb1fa` and `yx1ff` models have stricter model-specific validation because their captured frame formats and
 feature interactions are known. Both expose only vertical swing control. The `yb1fa` model maps the three numbered
@@ -412,15 +421,17 @@ The following additional features can be controlled with switches. Availability 
 
 | Model | `light` | `turbo` | `health` | `xfan` |
 | --- | --- | --- | --- | --- |
-| `yan`, `yaa`, `yac`, `yac1fb9`, `yaa1fb8` | yes | yes | yes | yes |
+| `yan`, `yaa`, `yac`, `yac1fb9`, `yaa1fb8`, `yag1fb3` | yes | yes | yes | yes |
 | `yb1fa` | yes | yes | no | yes |
 | `yx1ff` | yes | no | no | no |
 
 The `generic`, `yag`, and `yaw1f` models have no feature switches; configuring one is a validation error.
 
 For models with supported GREE feature switches, received feature bits update the configured switches and are preserved
-when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`, and
-`yaa1fb8`, switch states are restored at startup.
+when a later climate or feature change transmits a complete GREE state frame. On `yan`, `yaa`, `yac`, `yac1fb9`,
+`yaa1fb8`, and `yag1fb3`, switch states are restored at startup but not sent then: the unit gets them with the next
+climate or switch change. On every model, a switch changed before the climate is set up, for example by an early
+`on_boot` automation, sends nothing.
 
 On `yb1fa` and `yx1ff`, feature switches do not restore a saved state or transmit IR during startup. They initially
 publish the protocol default state and are synchronized by the first valid frame received from the physical remote.
@@ -764,12 +775,35 @@ This platform controls Pioneer mini-split air conditioners that use the PD Pione
 These units are manufactured by Parker Davis (the "PD" in the protocol name). It has been tested with
 the ESPIR1 IR adapter module. Other Pioneer mini-split models that use the same protocol may also work.
 
-Supported modes are Off, Cool, Heat, Dry, and Fan Only. Fan speeds Auto, Low, Medium, and High are supported.
-Swing modes Off, Vertical, Horizontal, and Both are supported. The ECO preset is supported.
+Supported modes are Off, Cool, Heat, Dry, and Fan Only. Fan speeds Auto, Low, Medium, and High are supported,
+along with the custom fan modes described below. Swing modes Off, Vertical, Horizontal, and Both are supported.
+The ECO preset is supported.
 
 - **use_fahrenheit** (*Optional*, boolean): When enabled, the target temperature is sent in half-degree
   Fahrenheit steps and the unit display shows Fahrenheit. When disabled, whole-degree Celsius is used.
   Defaults to `false`.
+
+The remote's fan button cycles through eight steps. Besides the standard fan modes, each step is available as a
+custom fan mode:
+
+| Custom fan mode | Remote step | Same as standard fan mode |
+|-----------------|-------------|---------------------------|
+| `Oscillate`     | The fan pulses from low to high | Auto |
+| `Speed 1`       | Lowest speed | Low |
+| `Speed 2`       | Second speed | |
+| `Speed 3`       | Third speed | Medium |
+| `Speed 4`       | Fourth speed | |
+| `Speed 5`       | Fifth speed | |
+| `Speed 6`       | Sixth speed | High |
+| `Strong`        | One step above speed 6 | |
+
+When the remote is used, the entity shows:
+
+- the fan mode it already shows, if the remote sends that same step (for example, `Speed 1` stays `Speed 1` rather
+  than changing to Low);
+- otherwise, the standard fan mode (Auto, Low, Medium or High) for a step that has one (Oscillate, Speed 1, Speed 3
+  or Speed 6);
+- otherwise, the custom fan mode (Speed 2, Speed 4, Speed 5 and Strong).
 
 ```yaml
 # Example configuration entry
