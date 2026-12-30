@@ -299,8 +299,8 @@ on_...:
 WiFi and Bluetooth share one radio. When the WiFi link is weak or the channel is busy, frames
 pile up in the WiFi driver while the scan holds the radio, and the device can become hard to
 reach. With the default `scan_pause`, the tracker watches how many frames wait in the WiFi
-driver. Once 12 or more have waited for a second, WiFi counts as congested for 30 seconds,
-renewed while it lasts. While congested, the scan stops for about `pause_time` after each scan
+driver. Once 12 or more have waited for a second, WiFi counts as congested. It stays congested
+until 30 seconds after the last time 12 or more were still waiting, or until WiFi disconnects. While congested, the scan stops for about `pause_time` after each scan
 part of about `scan_time`. Both times vary by up to 30% so that a device advertising at a fixed rate
 is not missed every time.
 
