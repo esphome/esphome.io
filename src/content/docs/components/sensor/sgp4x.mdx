@@ -25,6 +25,7 @@ The [I²C Bus](/components/i2c) is required to be set up in your configuration f
 # Example configuration entry
 sensor:
   - platform: sgp4x
+    id: my_sgp4x
     voc_index:
       name: "VOC Index"
     nox_index:
@@ -89,6 +90,37 @@ sensor:
   compensation:
     humidity_source: dht1_hum
     temperature_source: dht1_temp
+```
+
+## Idle Operation Mode
+
+The stop and start actions below allow users to manually pause and resume gas sensing.
+This is useful for battery-powered devices during extended idle periods. Note that after
+the sensor is restarted, it has a warm-up period before outputting valid measurements.
+
+### `sgp4x.stop_measurement` Action
+
+This [action](/automations/actions/#all-actions) stops gas sampling and switches off the sensor heater.
+
+```yaml
+on_...:
+  then:
+    - sgp4x.stop_measurement: my_sgp4x
+```
+
+### `sgp4x.start_measurement` Action
+
+This [action](/automations/actions/#all-actions) resumes gas sampling. On the SGP41, it resets the NOx algorithm
+and starts NOx conditioning before regular measurements resume. The sensor publishes fresh indices after stabilization.
+
+The VOC algorithm reuses its in-memory baseline if it has processed at least three hours of successful 1 Hz samples
+and sampling has been interrupted for at most 10 minutes. Otherwise it starts learning a new baseline. The
+`store_baseline` option controls loading a saved VOC baseline at boot.
+
+```yaml
+on_...:
+  then:
+    - sgp4x.start_measurement: my_sgp4x
 ```
 
 ## See Also
