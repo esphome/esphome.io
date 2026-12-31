@@ -1,5 +1,5 @@
 ---
-description: "Setting up the M5Stack Unit 8 Angle input device with 8 knobs."
+description: "Setting up the M5Stack Unit 8 Angle input device with 8 knobs and 9 RGB LEDs."
 title: "M5Stack Unit 8 Angle"
 ---
 
@@ -81,7 +81,7 @@ binary_sensor:
 
 ## Lights
 
-The 9 LEDs can be used a addressable light output.
+The 9 LEDs can be used as one addressable light output.
 
 ```yaml
 light:
@@ -95,8 +95,33 @@ light:
 
 ### Configuration Variables
 
-- **type** (*Optional*, string): `rgb` for the nine RGB LEDs (default), or `virtual` for a knob-controlled light.
+- **type** (*Optional*, string): `rgb` for the addressable nine-LED output (default), `rgb_channel` for one
+  individual RGB LED, or `virtual` for a knob-controlled light.
 - All options from [Light](/components/light/#config-light).
+
+## Individual RGB Channel Lights
+
+The nine RGB LEDs can also be exposed as individual RGB lights. Each `rgb_channel` entry controls one LED.
+LEDs 1 through 8 correspond to the eight knob LEDs, and LED 9 corresponds to the switch LED.
+
+```yaml
+light:
+  - platform: m5stack_8angle
+    type: rgb_channel
+    m5stack_8angle_id: m5stack_8angle_base
+    led: 1
+    name: "RGB 1"
+```
+
+### Configuration Variables
+
+- **type** (**Required**, string): Set to `rgb_channel`.
+- **led** (**Required**, int): LED number from 1 to 9. LEDs 1 through 8 correspond to the knobs and LED 9
+  corresponds to the switch.
+- All other options from [Light](/components/light/#config-light).
+
+RGB channel mode can be used together with the knob sensors and switch binary sensor. It cannot be
+combined with the addressable `rgb` light type or with virtual lights on the same hub.
 
 ## Read Knob Positions and Switch State in Lambdas
 
