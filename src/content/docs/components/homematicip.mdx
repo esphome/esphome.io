@@ -15,7 +15,7 @@ These devices are supported:
 | Device | Model | Platform |
 | --- | --- | --- |
 | [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, sensor, binary sensor |
-| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration), [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
+| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button][cal], [Number][rt], [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
@@ -24,6 +24,8 @@ either. The Room Thermostat 230 V is supported for floor heating.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
+[cal]: #calibration
+[rt]: #running-times
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 [thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
 [room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
@@ -404,7 +406,7 @@ shows the direction, and the new position when it stops. If the device is out of
 [switch](#switch). While the position is not known, for example during a calibration, it shows 50 %.
 
 The device works out the position from the time that the shutter moves. After pairing, [calibrate](#calibration) it
-once.
+once, or set its [running times](#running-times).
 
 After a power failure, the device takes the shutter for open until it has reached an end. If the position is wrong,
 close the shutter completely once.
@@ -438,6 +440,34 @@ button:
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
   Required if there is more than one device.
 - **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
+
+### Running Times
+
+These optional numbers show how long the shutter needs. You can also set the times, instead of a calibration or to
+correct it. Measure each time from one end to the other.
+
+```yaml
+number:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    running_time_down:
+      name: "Office Shutter Running Time Down"
+    running_time_up:
+      name: "Office Shutter Running Time Up"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- **running_time_down** (*Optional*): The time to close the shutter completely, from 1 to 300 seconds in steps of 0.1
+  seconds. All options from [Number](/components/number/#base-number-configuration).
+- **running_time_up** (*Optional*): The same for opening it. At least one of the two is required.
+
+Unlike the calibration button, the numbers do not need a cover.
+
+A number shows a new time when the device has confirmed it. The time is sent again after the device was reset and paired
+again. After each change, the cover shows 50 %, and the shutter first goes to one of its ends with the next move.
+
+A calibration replaces both times, and the numbers then show what the device measured.
 
 ## Binary Sensor
 
