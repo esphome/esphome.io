@@ -19,10 +19,9 @@ These devices are supported:
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, binary sensor |
 | [Bosch Smart Home Door/Window Contact][contact] | `bosch-door-window-contact` | [Binary Sensor](#binary-sensor), [Sensor](#sensor) |
 
-The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
-Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
-either. The Room Thermostat 230 V is supported for floor heating. The newer Door/Window Contact II also uses Zigbee and
-is not supported.
+The newer [Light/Shutter Control II][light-shutter-control-2], [Room Thermostat II 230 V][room-thermostat-2] and
+Door/Window Contact II use Zigbee and are not supported. The battery-powered Room Thermostat is not supported either.
+The Room Thermostat 230 V is supported for floor heating.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
@@ -413,17 +412,19 @@ button:
 A binary sensor shows whether the board can reach a device. A door/window contact also has one for the opening and one
 for a low battery.
 
-The sensor `connected` is off when the device does not reply, and on again as soon as the board hears from it. After a
-restart it has no state until the board has asked each device once, one at a time.
+The sensor `connected` is off when the board has lost contact with the device, and on again as soon as the board hears
+from it.
 
-Most devices send something about every two hours, even if nothing changes. The board asks them only if they have been
-silent for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after
-you send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices
-within about two hours, or any device as soon as you send it a command.
+After a restart, the board asks each device once, one at a time, and `connected` has no state until then. Most devices
+send something about every two hours, even if nothing changes. The board asks them again only if they have been silent
+for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after you
+send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices within
+about two hours, or any device as soon as you send it a command.
 
-A door/window contact reports each change at once, and its state every 2 to 3 minutes. The board never asks it, as it
-sleeps in between. If it is silent for 15 minutes, `connected` is off and `opening` is unknown. After a restart of the
-board, both are unknown until the next message.
+A door/window contact is different. It reports each change at once, and its state every 2 to 3 minutes. The board never
+asks it, as it sleeps in between. After a restart of the board, its sensors are unknown until the next message. If no
+message comes for 15 minutes, `connected` is off and `opening` is unknown. The battery sensors keep their last values,
+as an empty battery may be the reason.
 
 > [!WARNING]
 > Someone who blocks the radio near the board can hide that a window was opened. Do not use a contact as the only
