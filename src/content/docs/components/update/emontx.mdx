@@ -156,11 +156,15 @@ optional.
 An update is offered when `version` is newer than the installed version. At equal version numbers, a release
 is newer than a pre-release such as `v1.2.1-rc1`.
 
+Until the manifest has been read once, the entity shows the installed version as the latest one, and the
+configuration shown in the logs gives the latest version as `(no manifest read yet)`. A failed check is logged
+when it happens, for example `Failed to fetch manifest from ...`.
+
 ## Updating Without Internet Access
 
 Copy `manifest.json` and the firmware binary of a release onto a web server that the ESP32 can reach, in the
-same folder, and point `source` at the manifest. A `path` without `http://` or `https://` is read relative to
-the manifest, so the copied manifest only needs the file name:
+same folder. In the copied manifest, replace the GitHub URL in `path` with the file name of the binary, then point
+`source` at the manifest. A `path` without `http://` or `https://` is read relative to the manifest:
 
 ```json
 {
@@ -185,10 +189,6 @@ update:
 ```
 
 A `path` starting with `/` is read from the root of the server instead.
-
-Until the manifest has been read once, the entity shows the installed version as the latest one, and the
-configuration shown in the logs gives the latest version as `(no manifest read yet)`. A failed check is logged
-when it happens, for example `Failed to fetch manifest from ...`.
 
 ## See Also
 
