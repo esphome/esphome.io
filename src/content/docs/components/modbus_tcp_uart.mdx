@@ -37,12 +37,14 @@ modbus:
 
 When `role` is `server`, each request from the TCP peer is turned into one RTU frame, one at a time: the next request
 waits for the reply to go out, or one second plus twice the longest `turnaround_time` + `send_wait_time` of a client
-`modbus` hub. With a UART bridge from this link to a serial bus, the wait also covers a 256-byte request and a
-256-byte reply on that bus: about 2.1 s more at 2400 baud, 0.5 s more at 9600 baud. The reply is sent back with that
-request's transaction id. Address 0 is not answered, and the next request after it waits 200 ms, so the devices on
-the bus are ready again. With a UART bridge, that wait also covers a 256-byte frame on the slowest bridged bus: about
-1.1 s more at 2400 baud, 0.3 s more at 9600 baud. If the hub has a Modbus Server, a request to an address that no
-Modbus Server on the hub uses is answered at once with gateway exception 0x0B.
+`modbus` hub. A `modbus` hub on this link adds the time of a 256-byte reply at the baud rate of the TCP UART: about
+0.27 s at the default 9600 baud. With a UART bridge from this link to a serial bus, the wait also covers a 256-byte
+request and a 256-byte reply on that bus: about 2.1 s more at 2400 baud, 0.5 s more at 9600 baud. The reply is sent
+back with that request's transaction id. Address 0 is not answered, and the next request after it waits 200 ms, so
+the devices on the bus are ready again. With a UART bridge, that wait also covers a 256-byte frame on the slowest
+bridged bus: about 1.1 s more at 2400 baud, 0.3 s more at 9600 baud. If the hub has a Modbus Server, a request to an
+address that no Modbus Server on the hub uses is answered at once with gateway exception 0x0B. If the TCP UART has no
+room to send that answer, because the client reads no replies, the request is dropped after 5 seconds.
 With several connections on the TCP UART, a request keeps the turn until its reply is sent or overdue, so each
 client gets the reply to its own request.
 In this example, `inbound` is a TCP UART with `role: server`.
