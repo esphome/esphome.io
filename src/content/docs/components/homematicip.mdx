@@ -17,7 +17,7 @@ These devices are supported:
 | [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, sensor, binary sensor |
 | [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration), [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
-| [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, binary sensor |
+| [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, sensor, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
@@ -377,9 +377,9 @@ light:
 
 ## Sensor
 
-A light control measures the energy, power, current and voltage of its lamp, and the frequency of the mains. It reports
-them from time to time, and some seconds after the power changes. It counts the energy itself, also while the board is
-off.
+A light control or a plug measures the energy, power, current and voltage of what it switches, and the frequency of the
+mains. It reports them from time to time, and some seconds after the power changes. It counts the energy itself, also
+while the board is off.
 
 If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
 becomes unknown when the device does not reply, until the board hears from it again. The board asks a device that has
@@ -399,13 +399,15 @@ sensor:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
   is more than one device.
-- **energy** (*Optional*): The energy that the lamp has used, in Wh. All options from [Sensor](/components/sensor/).
+- **energy** (*Optional*): The energy that the lamp or the load has used, in Wh. All options from
+  [Sensor](/components/sensor/).
 - **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
 - **current** (*Optional*): The current in A. All options from [Sensor](/components/sensor/).
 - **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
 - **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
 - **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. Every
-  device has it, while the other sensors need a light control. All options from [Sensor](/components/sensor/).
+  device has it, while the other sensors need a light control or a plug. All options from
+  [Sensor](/components/sensor/).
 
 At least one of the sensors is required.
 
