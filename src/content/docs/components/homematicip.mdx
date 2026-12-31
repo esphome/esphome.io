@@ -83,6 +83,9 @@ have any layers, such as `addressing`, as the devices do not know them.
 The band may be used for only 1 % of the time, so the component sends for at most 36 seconds in any hour. A restart
 begins a new count. When the limit is reached, commands are not carried out, with a warning in the log.
 
+A device can get ten commands in a row, and then one every 30 seconds, so that an automation in a loop does not use up
+this time. Only the last command counts, and stopping a cover is never delayed.
+
 ## Example Configuration
 
 A [time](/components/time/) component is required. Devices can only be paired when the time is known, and a new board
@@ -252,12 +255,17 @@ switch:
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect.
 
-The board uses the plug when a device does not reply directly. The first command then takes one or two seconds, and the
-next ones take less than a second. With several plugs, the board tries one after the other, which takes about four
-seconds for each plug that does not reach the device. A message can only go over one plug. If a device is in reach
-again, the board goes back to the direct way.
+The board uses the plug when a device does not reply directly. The first command then takes about a second, or up to
+four seconds if the plug has to look for the device. The next ones take less than a second. With several plugs, the
+board tries one after the other, which takes about four seconds for each plug that does not reach the device. A message
+can only go over one plug. If a device is in reach again, the board goes back to the direct way.
 
 - Pair a device near the board, and then move it to its place.
+- If a device does not reply over the plug either, its command is dropped after about 10 seconds, with a warning in the
+  log.
+- If you stop several covers behind the plug at once, they stop one after the other, about half a second apart.
+- The board repeats a stop for up to 6 seconds after a cover started to move, as the plug may still pass on the older
+  command. If someone moves the cover at its wall button in this time, it stops again.
 - Turn the switch on only for the plugs that you need, as the board tries each of them when a device does not reply.
 - The signal strength of a device that is reached over a plug is that of the plug.
 - If the plug loses its power, the devices behind it are out of reach. The board uses the plug again when it sends
