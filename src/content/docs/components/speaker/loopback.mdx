@@ -70,8 +70,9 @@ speaker:
 ```
 
 Up to 3 loopback speakers can be merged into one. A merged loopback speaker has no microphone task of its own.
-Each output's playback is weighted by its volume, so a quieter output adds less to the microphone than the loudest
-one.
+Each loopback speaker of the group needs its own output speaker; two of them cannot write to the same output, not even
+through a resampler. Each output's playback is weighted by its volume, so a quieter output adds less to the microphone
+than the loudest one.
 
 On a chip with two cores, the microphone task runs on core 1. If you use it with Micro Wake Word, set
 [`task_core: 0`](/components/micro_wake_word/#configuration-variables) there. Otherwise playback audio can get lost
@@ -93,7 +94,8 @@ when two sounds start at the same time.
   - All options from [Base Microphone Configuration](/components/microphone/#config-microphone).
 
 - **merge_into** (*Optional*, [ID](/guides/configuration-types/#id)): Another loopback speaker with a microphone.
-  This speaker's playback is added to that microphone. The other loopback speaker must have the same `sample_rate`.
+  This speaker's playback is added to that microphone. The other loopback speaker must have the same `sample_rate`
+  and a different `output_speaker`.
 
 - **task_stack_in_psram** (*Optional*, boolean): Whether to put the 8 KiB stack of the microphone task in PSRAM
   instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Defaults to `false`.
