@@ -15,8 +15,10 @@ The training process is described on the [microWakeWord GitHub repository](https
 micro_wake_word:
   models:
     - model: okay_nabu
+```
 
-# Github shorthand URL
+```yaml
+# GitHub shorthand URL
 micro_wake_word:
   models:
     - model: github://esphome/micro-wake-word-models/models/v2/okay_nabu.json
@@ -150,10 +152,18 @@ Checks if the given model is enabled.
 
 ## Example usage
 
+This example uses a configured microphone with the ID `mic_id` and the [native API](/components/api/).
+Set `voice_assistant.micro_wake_word` to the component ID (`mww`). Each entry under `models` has its own model ID.
+The `on_wake_word_detected` automation on `micro_wake_word` calls
+`voice_assistant.start` when a local model detects a wake word. The [Voice Assistant](/components/voice_assistant/)
+option `use_wake_word` controls wake word detection in the Assist pipeline. This example leaves it at its default
+of `false` for local detection.
+
 ```yaml
 micro_wake_word:
+  id: mww
   microphone:
-    microphone: ...
+    microphone: mic_id
     channels: 0
     gain_factor: 4
   vad:
@@ -162,11 +172,18 @@ micro_wake_word:
       id: okay_nabu_model
     - model: hey_mycroft
       id: hey_mycroft_model
-wake_word:
   on_wake_word_detected:
     then:
       - voice_assistant.start:
           wake_word: !lambda return wake_word;
+
+voice_assistant:
+  microphone: mic_id
+  micro_wake_word: mww
+  on_client_connected:
+    - micro_wake_word.start:
+  on_end:
+    - micro_wake_word.start:
 ```
 
 ## Model JSON
