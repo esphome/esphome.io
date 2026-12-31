@@ -419,8 +419,8 @@ The `version` text sensor reports the firmware version of the EmonTx, for exampl
 the EmonTx for it with the `v` command once it has booted, and again whenever the EmonTx restarts (seen
 when the `MSG` counter in its data goes back down), as it does after a firmware update. It also asks after
 `emontx.resume`, since the firmware may have been changed while the UART was paused. The `v` command is
-sent when this text sensor is configured or when [lock_on_reboot](#configuration-variables) is `auto`, the
-default.
+sent when this text sensor or the [EmonTx update platform](/components/update/emontx/) is configured, or when
+[lock_on_reboot](#configuration-variables) is `auto`, the default.
 
 ```yaml
 # Example configuration entry
@@ -434,6 +434,11 @@ text_sensor:
 
 - **version** (*Optional*): The firmware version of the EmonTx. All options from
   [Text Sensor](/components/text_sensor/#config-text_sensor).
+
+## Firmware Update
+
+On an ESP32, the [EmonTx update platform](/components/update/emontx/) updates the firmware of an emonTx6 or
+emonPi3 over the same UART, and shows in Home Assistant when a new release is available.
 
 ## Data Forwarding with on_json
 
@@ -671,4 +676,5 @@ See the [MQTT documentation](/components/mqtt) for more details on how to config
 ## See Also
 
 - [Sensor Filters](/components/sensor/#sensor-filters)
+- [EmonTx Firmware Update](/components/update/emontx/)
 - [OpenEnergyMonitor](https://openenergymonitor.org/)

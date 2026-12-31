@@ -73,6 +73,8 @@ uart:
 
 - **rx_full_threshold** (*Optional*, int): ESP32 only. After receiving this number of bytes, the data becomes available for processing.
   The default is calculated at compilation time to be approximately ten milliseconds (about 8 bytes at 9600 baud, 114 bytes at 115200 baud).
+  A bus that is an end of a [UART Bridge](/components/bridge/uart/) defaults to `120` (`10` on a
+  low-power UART), unless its `rx_timeout` is `0`.
   
 - **rx_timeout** (*Optional*, int): ESP32 only. This value specifies a number of bytes used to determine the duration of the timeout. The duration of the timeout is based on the amount of time it would take to receive this number of bytes. In other words, for a given value and baud rate, doubling the baud rate will halve the duration of the timeout. After the timeout has elapsed, the data becomes available for processing. Defaults to `2`.
 - **flush_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): ESP32 only. The maximum time to wait for the TX FIFO to drain when `flush()` is called. If the TX FIFO does not drain within this time, `flush()` returns a `TIMEOUT` result. When not set, `flush()` waits indefinitely.
@@ -321,7 +323,7 @@ Below are the methods to read current settings and modify them dynamically:
 ```
 
 - **Modifying Settings at Runtime:** You can change certain UART parameters during runtime.
-  After setting new values, invoke `load_settings()` (ESP8266, ESP32 and nRF52 only) to apply these changes:
+  After setting new values, invoke `load_settings()` (ESP8266, ESP32, nRF52 and LibreTiny) to apply these changes:
 
 ```yaml
     select:
@@ -354,6 +356,13 @@ Below are the methods to read current settings and modify them dynamically:
                 id(my_uart).load_settings();
               }
 ```
+
+> [!NOTE]
+> On LibreTiny, `load_settings()` is only built when the configuration contains a component that uses it, such as
+> [Serial Proxy](/components/serial_proxy/); without one, the lambda above does not compile there. It applies the
+> baud rate, data bits, parity and stop bits of a hardware UART, on the pins chosen at boot; a software serial port
+> keeps its settings. On RTL87xx, 5 or 6 data bits are sent as 7 on RTL8710B and as 8 on RTL8720C. LN882x changes
+> only the baud rate and keeps 8N1.
 
   Available methods for runtime changes:
 
