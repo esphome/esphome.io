@@ -59,19 +59,22 @@ cmt2300a:
 - **crystal_tolerance** (*Optional*, float): How far the frequency of each of the two devices may be off, from `2.5ppm`
   to `40ppm`. A larger value makes the receiver's bandwidth wider, and the receiver less sensitive. Defaults to
   `20ppm`.
-- **preamble_size** (*Optional*, int): Length of the preamble to send, in bytes, from 1 to 65535. Defaults to `4`.
+- **preamble_size** (*Optional*, int): Length of the preamble to send, in bytes, from 1 to 65535. The radio only sends
+  packets that take up to 3.2 seconds. Defaults to `4`.
 - **payload_length** (*Optional*, int): Length of the payload in bytes, up to 63. With `0` the variable length packet
   format is used, where the length is sent in front of the payload. Defaults to `0`.
-- **crc_enable** (*Optional*, boolean): Enables a 16 bit CRC. Received packets that fail the check are dropped.
+- **crc_enable** (*Optional*, boolean): Enables a 16 bit CRC with the polynomial `0x8005` and the start value
+  `0xFFFF`, which also covers the length byte. Received packets that fail the check are dropped.
   Defaults to `false`.
 - **whitening** (*Optional*, boolean): Scrambles the packet with a PN9 sequence, which avoids long runs of equal bits.
   Both devices must use the same setting. Defaults to `false`.
-- **pa_power** (*Optional*, int): Transmitter power. The power at the antenna depends on the module. Defaults to
-  `10dBm` (10 mW). The possible values depend on the `frequency`:
-  - 420 MHz to 510 MHz: `10dBm`, `13dBm` or `20dBm`
-  - 840 MHz to 880 MHz: `-10dBm`, `10dBm`, `13dBm` or `14dBm`
-  - 902 MHz to 928 MHz: `10dBm` or `20dBm`
-  - all others: the radio can only receive, and `pa_power` cannot be set
+- **pa_power** (*Optional*, int): Transmitter power. It is approximate and depends on the module. The possible values
+  depend on the `frequency`:
+  - 840 MHz to 880 MHz: `-10dBm`, `0dBm`, `5dBm`, `7dBm`, `10dBm`, `13dBm`, `14dBm`, `16dBm` or `17dBm`. Defaults to
+    `10dBm` (10 mW).
+  - 420 MHz to 510 MHz: `13dBm` or `20dBm`. No default: without it the radio only receives.
+  - 902 MHz to 928 MHz: `20dBm`. No default: without it the radio only receives.
+  - all others: the radio only receives.
 - **rx_start** (*Optional*, boolean): Start the receiver on boot and after sending a packet. If turned off the radio
   sleeps instead. Defaults to `true`.
 - **data_rate** (*Optional*): SPI data rate, up to `5MHz`. Defaults to `1MHz`.
@@ -103,8 +106,8 @@ cmt2300a:
 
 ### `cmt2300a.send_packet` Action
 
-This [action](/automations/actions/#all-actions) sends a packet. It needs a `frequency` on which the radio
-can send, see `pa_power`.
+This [action](/automations/actions/#all-actions) sends a packet. The radio must be able to send, see
+`pa_power`.
 
 ```yaml
 on_...:
@@ -120,7 +123,8 @@ The action waits until the packet has been sent. A packet is not sent while a re
 
 ### `cmt2300a.set_mode_rx`, `cmt2300a.set_mode_standby` and `cmt2300a.set_mode_sleep` Actions
 
-These [actions](/automations/actions/#all-actions) start the receiver, stop it, or put the radio to sleep.
+These [actions](/automations/actions/#all-actions) start the receiver, stop it, or put the radio to sleep. The radio
+stays in this mode until it sends a packet, after which `rx_start` decides.
 
 ```yaml
 on_...:
