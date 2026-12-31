@@ -214,7 +214,7 @@ binary_sensor:
 
 ## Switch
 
-The `midea` switch, number and button platforms control settings the climate entity does not cover. They are
+The `midea` switch, select, number and button platforms control settings the climate entity does not cover. They are
 not detected from the appliance, so configure only the ones your appliance supports. A change is sent right away and
 the entity changes when the appliance confirms it, so a setting the appliance refuses keeps its old value. The climate's
 `beeper` setting also applies to these changes.
@@ -237,8 +237,10 @@ switch:
 - **purifier** (*Optional*): Ionizer / air purifier. All options from [Switch](/components/switch/).
 - **fahrenheit** (*Optional*): Show °F on the appliance display. All options from [Switch](/components/switch/).
 - **jet_cool** (*Optional*): Jet cool (flash). All options from [Switch](/components/switch/).
-- **breeze_away** (*Optional*): Breeze away. All options from [Switch](/components/switch/).
-- **breezeless** (*Optional*): Breezeless. All options from [Switch](/components/switch/).
+- **breeze_away** (*Optional*): Breeze away, on appliances without `breeze_mode`. All options from
+  [Switch](/components/switch/).
+- **breezeless** (*Optional*): Breezeless, on appliances without `breeze_mode`. All options from
+  [Switch](/components/switch/).
 - **out_silent** (*Optional*): Outdoor unit silent mode. All options from [Switch](/components/switch/).
 - **ieco** (*Optional*): iECO mode. All options from [Switch](/components/switch/), and:
 
@@ -248,6 +250,47 @@ switch:
 
 The switches show the state the appliance reports; their `restore_mode` defaults to `DISABLED`. `purifier` and
 `fahrenheit` are ignored until the appliance has sent its first status report.
+
+## Select
+
+```yaml
+# Example configuration entry
+select:
+  - platform: midea
+    midea_id: midea_ac
+    vertical_swing_angle:
+      name: Vertical Swing Angle
+    rate_select:
+      name: Rate Select
+      levels: 5
+```
+
+### Configuration Variables
+
+- **midea_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `midea` climate to control. Only needed with
+  more than one.
+- **aux_heat_mode** (*Optional*): Electric auxiliary heater: `Off`, `Aux Heat` or `Aux Only`. Ignored until the
+  appliance has sent its first status report. All options from [Select](/components/select/).
+- **vertical_swing_angle** (*Optional*): Fixed vertical louver position: `Off`, `Position 1` to `Position 5`. All
+  options from [Select](/components/select/).
+- **horizontal_swing_angle** (*Optional*): Fixed horizontal louver position: `Off`, `Position 1` to `Position 5`. All
+  options from [Select](/components/select/).
+- **cascade** (*Optional*): Cascade (wind around) airflow: `Off`, `Up` or `Down`. All options from
+  [Select](/components/select/).
+- **fresh_air** (*Optional*): Fresh air fan: `Off`, `Low`, `Medium`, `High` or `Boost`. All options from
+  [Select](/components/select/).
+- **rate_select** (*Optional*): Power limit (gear). All options from [Select](/components/select/), and:
+
+  - **levels** (*Optional*, int): The levels the appliance has: `2` (`Off`, `75%`, `50%`) or `5` (`Off`, `Level 5` to
+    `Level 1`). Defaults to `5`.
+
+- **breeze_mode** (*Optional*): `Off`, `Breeze Away`, `Breeze Mild` or `Breezeless`, on appliances with breeze
+  control. All options from [Select](/components/select/).
+- **breeze_away_direction** (*Optional*): `Off`, `Up` or `Down`. All options from [Select](/components/select/).
+
+When the appliance reports a swing angle or fresh air speed between two options, for example one set with the remote,
+the select shows the nearest option. Any other reported value without an option is logged as a warning and leaves the
+select unchanged; with `rate_select`, this usually means `levels` does not match the appliance.
 
 ## Number
 
