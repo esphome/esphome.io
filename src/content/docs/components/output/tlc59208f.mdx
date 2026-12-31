@@ -1,6 +1,6 @@
 ---
-description: "Instructions for setting up TLC59208F LED PWM drivers."
-title: "TLC59208F"
+description: "Instructions for setting up TLC59208F and PCA9635 LED PWM drivers."
+title: "TLC59208F and PCA9635"
 ---
 
 import { Image } from 'astro:assets';
@@ -12,10 +12,15 @@ import APIRef from '@components/APIRef.astro';
 
 ## Component/Hub
 
-The TLC59208F component represents a Texas Instruments TLC59208F 8-bit PWM driver
-([datasheet](http://www.ti.com/lit/gpn/tlc59208f),
-[hw example](https://faboplatform.github.io/ArduinoDocs/03.I2C%20Brick/211_brick_i2c_7seg/)) in ESPHome. It
-uses [I²C Bus](/components/i2c) for communication.
+The TLC59208F component represents an 8-bit PWM LED driver of the TLC59208F family in ESPHome. It
+uses [I²C Bus](/components/i2c) for communication. These devices are supported:
+
+| Device | Channels | Default address | Datasheet |
+| --- | --- | --- | --- |
+| Texas Instruments TLC59208F | 8 | `0x20` | [TLC59208F](http://www.ti.com/lit/gpn/tlc59208f), [hw example](https://faboplatform.github.io/ArduinoDocs/03.I2C%20Brick/211_brick_i2c_7seg/) |
+| NXP PCA9635 | 16 | `0x60` | [PCA9635](https://www.nxp.com/docs/en/data-sheet/PCA9635.pdf) |
+
+The PWM frequency of the PCA9635 is fixed at about 97 kHz.
 
 To use the channels of this components, you first need to setup the
 global `tlc59208f` chip and specify its address and id, and then define the
@@ -36,11 +41,35 @@ output:
 
 ### Configuration variables
 
+- **device** (*Optional*, string): The part in use, `TLC59208F` or `PCA9635`. Defaults to `TLC59208F`.
+
 - **address** (*Optional*, int): The I²C address of the driver.
-   Defaults to `0x20`.
+   Defaults to the address in the table above. The PCA9635 uses the levels of its `A6` to `A0` pins as the
+   7-bit address.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The id to use for
    this tlc59208f component. Use this if you have multiple TLC59208Fs connected at the same time
+
+At startup the component wakes the oscillator, clears all PWM registers (so a reset of only the
+microcontroller cannot leave outputs on) and sets every channel to individual PWM control. A TLC59208F is
+first reset through the software reset call, and its outputs change on the I²C acknowledge. A PCA9635 uses
+totem-pole outputs that change at the I²C stop, and its LED All Call address (`0x70`) is turned off, so it
+does not also answer there.
+
+```yaml
+# A PCA9635 with all 16 channels
+tlc59208f:
+  - id: pca9635_hub
+    device: PCA9635
+    address: 0x60
+
+output:
+  - platform: tlc59208f
+    id: led_out
+    tlc59208f_id: pca9635_hub
+    channel: 15
+    inverted: true
+```
 
 ## TLC59208F Output
 
@@ -98,7 +127,8 @@ light:
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The id to use for this output component.
 - **channel** (**Required**, int): Choose the channel of the TLC59208F for
-  this output component. Must be in range from 0 to 7.
+  this output component. Must be in range from 0 to 7 on a TLC59208F and from 0 to 15 on a PCA9635. Each
+  channel can only be used by one output.
 
 - **tlc59208f_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the
   [TLC59208F chip](#tlc59208f-component).
@@ -109,6 +139,7 @@ light:
 ## See Also
 
 - [Output Component](/components/output/)
+- [PCA9685](/components/output/pca9685/)
 - [ESP8266 Software PWM Output](/components/output/esp8266_pwm/)
 - [ESP32 LEDC Output](/components/output/ledc/)
 - [Monochromatic Light](/components/light/monochromatic/)
