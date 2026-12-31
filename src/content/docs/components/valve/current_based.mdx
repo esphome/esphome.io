@@ -178,7 +178,8 @@ For a motor on an H-bridge with one sensor that measures the direction as a sign
 ## Current Sensors
 
 Each reading is judged as it arrives, so the valve reacts to an end position or an obstacle within one update
-interval of the sensor. A short update interval (for example `0.5s`) gives a more exact end of the run and position.
+interval of the sensor. With `malfunction_detection`, an end position can take one more interval of the other sensor.
+A short update interval (for example `0.5s`) gives a more exact end of the run and position.
 Avoid filters that delay readings (`sliding_window_moving_average`, `throttle`) or hold them back (`delta`: the
 current of a running motor hardly changes); use an internal sensor without them. The sensor must read about zero while
 the motor stands still.
