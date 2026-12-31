@@ -71,8 +71,10 @@ sensor:
     spend more time listening to packets (but also consume more power). Must not be larger than
     `interval`; the same range and step apply. When WiFi is configured, this defaults to the
     `interval` value: WiFi and Bluetooth share one radio, and this lets Bluetooth listen whenever
-    WiFi is not using it. Without WiFi, or with `software_coexistence` disabled, it defaults
-    to `30ms`.
+    WiFi is not using it. With an external Bluetooth controller ([`esp32_hosted`](/components/esp32_hosted/)
+    or [`ble_hci_uart`](/components/ble_hci_uart/)), it also defaults to the `interval` value, because that
+    radio is not shared with WiFi. Otherwise, without WiFi or with `software_coexistence` disabled, it
+    defaults to `30ms`.
 
   - **connection_scan_window** (*Optional*, [Time](/guides/configuration-types/#time)): The scan window used
     while a BLE connection is active, for example while a Bluetooth proxy is connected to a device, and
@@ -97,7 +99,8 @@ sensor:
 - **software_coexistence** (*Optional*, boolean): When enabled, software coexistence will
   briefly prioritize Bluetooth over Wi-Fi during the initial establishment of BLE connections,
   which can improve reliability. Only available if `wifi` component is configured.
-  Defaults to `true`.
+  Defaults to `true`, or to `false` with an external Bluetooth controller (`esp32_hosted` or
+  `ble_hci_uart`), whose radio is not shared with Wi-Fi.
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this ESP32 BLE Hub.
 - **max_connections** (*Optional*, int): **DEPRECATED** - This option has been moved to the [Esp32 Ble](/components/esp32_ble/) component.
