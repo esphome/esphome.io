@@ -134,8 +134,9 @@ switch:
     id: backlight
 ```
 
-When using [LVGL](/components/lvgl/) on the Presto, we recommend setting `update_when_display_idle: true`
-under `lvgl`. This makes LVGL wait for the display to finish the pending update before starting another refresh.
+When using [LVGL](/components/lvgl/) on the Presto, set `update_when_display_idle: true` under `lvgl` and 
+`update_interval: never` on the display. This makes LVGL wait for the display to finish the pending update before 
+starting another refresh.
 
 Two display options are available on RP2350:
 
@@ -151,10 +152,10 @@ panel timings and a pixel clock of 4 to 11 MHz. Use software SPI for 9-bit comma
 `PIMORONI_PRESTO` preset supplies the wiring and timing adjustments for its built-in panel.
 
 Custom panels must support a continuously high DE signal and big-endian RGB565 without offsets or padding.
-Use non-inverted GPIOs below GPIO32 for the RGB bus. Wire 16 consecutive GPIOs from red MSB to blue LSB.
-List each colour's pins in reverse order in YAML. Connect VSYNC to the GPIO immediately after HSYNC.
-Each horizontal porch and pulse must last 3 to 16,386 clocks. Each vertical interval must be positive,
-with at most 512 lines per frame including blanking.
+Use non-inverted GPIOs below GPIO32 for the RGB bus and the HSYNC, VSYNC, DE, and PCLK control signals.
+Wire 16 consecutive GPIOs from red MSB to blue LSB. List each colour's pins in reverse order in YAML.
+Connect VSYNC to the GPIO immediately after HSYNC. Each horizontal porch and pulse must last 3 to 16,386 clocks.
+Each vertical interval must be positive, with at most 512 lines per frame including blanking.
 
 ## Configuration options
 
