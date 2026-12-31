@@ -1,5 +1,6 @@
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
 import GithubSlugger from "github-slugger";
+import { applyLiveUpdates } from "./lib/live-updates.mjs";
 
 // Eagerly import all sensor filter MDX files to extract their headings.
 const filterModules = import.meta.glob("./content/docs/components/sensor/filter/*.mdx", {
@@ -27,6 +28,13 @@ export const onRequest = defineRouteMiddleware(async (context, next) => {
   await next();
 
   const route = context.locals.starlightRoute;
+
+  // A live blog post shows its newest update as its "Last updated" date.
+  // See src/lib/live-updates.mjs.
+  if (route.id.startsWith("blog/") && route.entry.data.live === true) {
+    applyLiveUpdates(route.entry);
+    if (route.entry.data.lastUpdated instanceof Date) route.lastUpdated = route.entry.data.lastUpdated;
+  }
 
   // Crossposts redirect off-site. Send the full referring path (not just the origin)
   // so the destination can attribute the visit. Prepended so it is parsed before the

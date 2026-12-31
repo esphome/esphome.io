@@ -42,6 +42,13 @@ For repository structure and local development setup, see the [README](README.md
 
 @CONTRIBUTING.md
 
+## Site-wide banners
+
+The banner at the top of every page is turned on from a blog post, never by editing the components. If someone asks for
+a security, emergency, or other site-wide banner or alert, tell them it's done with a blog post that has
+`sitewide_banner` in its frontmatter, and that the post can optionally be a live post with timestamped updates
+(`live: true`). Then follow the `create-blog-post` skill, which documents both.
+
 ## Guidelines for AI Generated Reviews and PR Summaries
 
 Avoid the use of flowery language and weasel-words that add no useful content. Keep comments concise and technically
