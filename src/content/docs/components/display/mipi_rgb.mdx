@@ -17,7 +17,7 @@ which is used to configure the driver chip.
 ## Supported boards and driver chips
 
 The driver supports a number of display driver chips, and can be configured for custom displays. As well as support for
-driver chips, there are also specific configurations for several boards with integrated displays. For those boards
+driver chips, there are also specific configurations for several ESP32 boards with integrated displays. For those boards
 the predefined configuration will set the correct pins and dimensions for the display.
 
 For custom displays, the driver can be configured with the correct pins and dimensions, and the driver chip can be
@@ -82,8 +82,8 @@ display:
 
 ### ESP32
 
-The ESP32-S3 is a common choice because of the number of GPIO pins required. On ESP32 boards, this component
-requires ESP-IDF. PSRAM is a requirement due to the size of the display buffer.
+This component requires an ESP32 (usually an ESP32-S3 because of the number of GPIO pins required) and the use of
+ESP-IDF. PSRAM is a requirement due to the size of the display buffer.
 
 <Figure
   src="/images/indicator.jpg"
@@ -204,8 +204,9 @@ with at most 512 lines per frame including blanking.
 - **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
 - **vsync_front_porch** (*Optional*, int): The vertical front porch length.
 - **vsync_back_porch** (*Optional*, int): The vertical back porch length.
-- **pclk_frequency** (*Optional*): Set the pixel clock speed from 4MHz to 100MHz on ESP32 or 4MHz to 11MHz on RP2350.
-  The default is 40MHz unless the model sets its own. Set this explicitly for a custom RP2350 panel.
+- **pclk_frequency** (*Optional*): Set the pixel clock speed, from 4MHz to 100MHz. Defaults to 40MHz unless the model
+  sets its own.
+  On RP2350, the range is 4MHz to 11MHz. Set this explicitly for a custom panel.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 
 The horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values are optional, but will
