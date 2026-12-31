@@ -40,7 +40,6 @@ cmt2300a:
   gpio3_pin: GPIOXX
   frequency: 868.3MHz
   sync_value: [0x2D, 0xD4]
-  pa_power: 13dBm
 ```
 
 ## Configuration Variables
@@ -67,12 +66,12 @@ cmt2300a:
   Defaults to `false`.
 - **whitening** (*Optional*, boolean): Scrambles the packet with a PN9 sequence, which avoids long runs of equal bits.
   Both devices must use the same setting. Defaults to `false`.
-- **pa_power** (*Optional*, int): Transmitter power. Required to send: without it the radio only receives. The power
-  at the antenna depends on the module. The possible values depend on the `frequency`:
-  - 420 MHz to 510 MHz: `13dBm` or `20dBm`
-  - 840 MHz to 880 MHz: `-10dBm`, `13dBm` or `14dBm`
-  - 902 MHz to 928 MHz: `20dBm`
-  - all others: the radio can only receive
+- **pa_power** (*Optional*, int): Transmitter power. The power at the antenna depends on the module. Defaults to
+  `10dBm` (10 mW). The possible values depend on the `frequency`:
+  - 420 MHz to 510 MHz: `10dBm`, `13dBm` or `20dBm`
+  - 840 MHz to 880 MHz: `-10dBm`, `10dBm`, `13dBm` or `14dBm`
+  - 902 MHz to 928 MHz: `10dBm` or `20dBm`
+  - all others: the radio can only receive, and `pa_power` cannot be set
 - **rx_start** (*Optional*, boolean): Start the receiver on boot and after sending a packet. If turned off the radio
   sleeps instead. Defaults to `true`.
 - **data_rate** (*Optional*): SPI data rate, up to `5MHz`. Defaults to `1MHz`.
@@ -104,7 +103,8 @@ cmt2300a:
 
 ### `cmt2300a.send_packet` Action
 
-This [action](/automations/actions/#all-actions) sends a packet. It needs `pa_power`.
+This [action](/automations/actions/#all-actions) sends a packet. It needs a `frequency` on which the radio
+can send, see `pa_power`.
 
 ```yaml
 on_...:
