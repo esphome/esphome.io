@@ -49,7 +49,9 @@ using an octal SPI bus, so references here to parallel and octal SPI are equival
 | ILI9486     | 320x480            |
 | ILI9488     | 320x480            |
 | ILI9488_A   | 320x480            |
+| JD9853      | 240x320            |
 | RM690B0     | 320x240            |
+| SPD2010     | 412x412            |
 | ST7796      | 320x480            |
 | ST7789P     | 240x320            |
 | ST7789V     | 240x320            |
@@ -64,6 +66,7 @@ the pins used to interface to the display to be specified.
 | Panel                                | Manufacturer | Product Description                                               |
 | ------------------------------------ | ------------ | ----------------------------------------------------------------- |
 | WAVESHARE-1.83-V2                    | Waveshare    | [https://www.waveshare.com/1.83inch-LCD-Module.htm](https://www.waveshare.com/1.83inch-LCD-Module.htm) |
+| TFT-2.01-SPI                         | Unbranded   | 2.01" 240x296 IPS, JD9853, 8-pin header, marked "TFT 2.01 SPI" on the board |
 
 ### Boards with integrated displays
 
@@ -71,6 +74,7 @@ the pins used to interface to the display to be specified.
 |--------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------|
 | ADAFRUIT-FUNHOUSE                    | Adafruit     | [https://www.adafruit.com/product/4985](https://www.adafruit.com/product/4985)                                                     |
 | ADAFRUIT-S2-TFT-FEATHER              | Adafruit     | [https://www.adafruit.com/product/6312](https://www.adafruit.com/product/6312)                                                     |
+| ES3C28P | Unbranded | 2.8" 240×320 ILI9341V display. Also works for the ES3N28P, the variant without touch. [LCDwiki](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) |
 | ES3C35P                              | LCDwiki      | 3.5" 320×480 QSPI display with ST77922 controller. [https://www.lcdwiki.com/3.5inch_ESP32-S3_Display](https://www.lcdwiki.com/3.5inch_ESP32-S3_Display) |
 | ES3C35P-NS                           | LCDwiki      | Speakerless variant of the ES3C35P, same display.                                                                                  |
 | ESP32-2424S012                       | Sunton       | 1.28" round CYD with GC9A01A controller.                                                                                           |
@@ -93,6 +97,7 @@ the pins used to interface to the display to be specified.
 | PICO-RESTOUCH-LCD-3.5                | Waveshare    | [https://www.waveshare.com/pico-restouch-lcd-3.5.htm](https://www.waveshare.com/pico-restouch-lcd-3.5.htm)                         |
 | S3BOX                                | Espressif    | [https://www.espressif.com/en/products/devkits/esp32-s3-box](https://www.espressif.com/en/products/devkits/esp32-s3-box)           |
 | S3BOXLITE                            | Espressif    | [https://www.espressif.com/en/products/devkits/esp32-s3-box-lite](https://www.espressif.com/en/products/devkits/esp32-s3-box-lite) |
+| SEEED-SENSECAP-WATCHER               | Seeed Studio | [Seeed Studio store](https://www.seeedstudio.com/SenseCAP-Watcher-W1-A-p-5979.html) |
 | T-DISPLAY                            | Lilygo       | [https://www.lilygo.cc/products/t-display](https://www.lilygo.cc/products/t-display)                                               |
 | T-DISPLAY-S3                         | Lilygo       | [https://www.lilygo.cc/products/t-display-s3](https://www.lilygo.cc/products/t-display-s3)                                         |
 | T-DISPLAY-S3-AMOLED                  | Lilygo       | [https://www.lilygo.cc/products/t-display-s3-amoled](https://www.lilygo.cc/products/t-display-s3-amoled)                           |
@@ -109,7 +114,7 @@ the pins used to interface to the display to be specified.
 | WAVESHARE-ESP32-S3-TOUCH-LCD-1.46    | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-1.46b.htm](https://www.waveshare.com/esp32-s3-touch-lcd-1.46b.htm) |
 | WAVESHARE-ESP32-S3-TOUCH-LCD-3.49    | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-3.49.htm](https://www.waveshare.com/esp32-s3-touch-lcd-3.49.htm)                     |
 | WAVESHARE-ESP32-S3-TOUCH-LCD-3.5B    | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-3.5b.htm](https://www.waveshare.com/esp32-s3-touch-lcd-3.5b.htm)                     |
-| WT32-SC01-PLUS                       | Wireless-Tag | [https://www.wireless-tag.com/portfolio/wt32-sc01-plus/](https://www.wireless-tag.com/portfolio/wt32-sc01-plus/)                   |
+| WT32-SC01-PLUS                       | Wireless-Tag | [https://en.wireless-tag.com/product-item-26.html](https://en.wireless-tag.com/product-item-26.html)   |
 
 ## SPI Bus
 
@@ -127,21 +132,21 @@ display:
 
 ### Configuration options
 
-All [graphical display configuration](/components/display#display-configuration) options are available, plus the following. For integrated display boards
+All [graphical display configuration](/components/display/#display-configuration) options are available, plus the following. For integrated display boards
 most of the configuration will be set by default, but can be overridden if needed.
 
 - **model** (**Required**): Chosen from the lists of supported chips and models above, or `CUSTOM` for custom displays.
 - **bus_mode** (*Optional*): Select the SPI bus mode for the display driver. Options are `single` (default), `quad` and `octal`.
-- **dc_pin** (**Required**, [Pin Schema](/guides/configuration-types#pin-schema)): The DC pin. Not required or permitted for quad SPI.
-- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema)): The RESET pin.
-- **cs_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema)): The CS pin.
+- **dc_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The DC pin. Not required or permitted for quad SPI.
+- **reset_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The RESET pin.
+- **cs_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The CS pin.
 
 > [!NOTE]
 > A DC pin is required for single SPI and 8 bit parallel, the CS pin and RESET pin will only be needed if the specific board has those
 > pins wired to GPIOs. When using a board with integrated display, the pins will be set to the correct values by
 > default, but can be overridden in the config if needed.
 
-- **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema)): An optional pin to enable the display, if required. A list of pins can be provided for displays that require multiple enable pins. A full pin configuration may be provided
+- **enable_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): An optional pin to enable the display, if required. A list of pins can be provided for displays that require multiple enable pins. A full pin configuration may be provided
   to set the pin mode and inverted property. By default the pin will be driven high to enable the display.
   If `enable_pin` is not set, the model's default enable pins are used, if it has any. A default enable pin
   that is also used elsewhere in the configuration, for example by a GPIO switch, is left out, so you can
@@ -210,7 +215,7 @@ call the drawing lambda multiple times to draw each chunk of the display. For ex
 This has an effect on performance, and should be considered when setting the buffer size, but it is also important that the drawing lambda does not have
 side effects - this should be avoided in any case, but becomes more critical when using a buffer less than 100%.
 
-## Additional inititialisation sequences
+## Additional initialisation sequences
 
 The `init_sequence` option allows additional configuration of the driver chip. Provided commands will be sent to the
 driver chip in addition to, and after the chosen model's pre-defined commands. It requires a list of byte sequences:
@@ -249,6 +254,75 @@ dimensions:
 ```
 
 When using the `CUSTOM` model with rotation, if the chip does not support hardware transform use `transform: disabled` to disable hardware transform and ensure software rotation.
+
+## Panel Power Modes
+
+The `mipi_spi.set_power_mode` action puts the display panel into a low-power state and restores it.
+Three modes are available:
+
+| Mode | Description |
+|------|-------------|
+| `on` | Panel fully active; display contents are visible and the panel accepts write commands. |
+| `display_off` | The panel stops showing content (DISPLAYOFF command) but remains awake. It can be woken to `on` without a long delay. Use this when the display should be blank but responsive. |
+| `sleep` | The panel enters MIPI sleep (SLEEPIN command). After waking, a controller-specific delay applies before the panel is ready again (120 ms for ST77922). Use this for the deepest power saving while content is already in the framebuffer. |
+
+While the panel is in `sleep` or transitioning, draw calls are suppressed so no SPI traffic is generated. After waking, all panel parameters (inversion, brightness, etc.) are restored automatically.
+
+> [!NOTE]
+> Panel power modes are only supported by controllers listed below. Using `mipi_spi.set_power_mode` or `mipi_spi.is_power_mode` on an unsupported display raises a configuration error. Backlight control and touch behaviour are **not** managed by this action — control them separately if needed.
+
+**Supported controllers:** ST77922 (ES3C35P, ES3C35P-NS)
+
+### Actions
+
+- **`mipi_spi.set_power_mode`** (*action*):
+  - **id** (**Required**, [ID](/guides/configuration-types/#id)) of the `mipi_spi` display component.
+  - **mode** (**Required**): One of `"on"`, `display_off`, or `sleep`.
+
+### Conditions
+
+- **`mipi_spi.is_power_mode`** (*condition*):
+  - **id** (**Required**, [ID](/guides/configuration-types/#id)) of the `mipi_spi` display component.
+  - **mode** (**Required**): One of `"on"`, `display_off`, or `sleep`.
+
+  Returns `true` when the panel is in the given mode and no power-mode transition is in progress.
+
+### Example
+
+```yaml
+button:
+  - platform: template
+    name: Sleep display
+    on_press:
+      - mipi_spi.set_power_mode:
+          id: lcd
+          mode: sleep
+  - platform: template
+    name: Wake display
+    on_press:
+      - mipi_spi.set_power_mode:
+          id: lcd
+          mode: "on"
+      - wait_until:
+          condition:
+            mipi_spi.is_power_mode:
+              id: lcd
+              mode: "on"
+      - component.update: lcd
+  - platform: template
+    name: Is asleep?
+    on_press:
+      - if:
+          condition:
+            mipi_spi.is_power_mode:
+              id: lcd
+              mode: sleep
+          then:
+            - logger.log: "Display is asleep"
+```
+
+> [!NOTE]
+> The action requests a transition asynchronously. Use `wait_until` with `mipi_spi.is_power_mode` to wait for the panel to reach `on` before redrawing. For an LVGL display, use `lvgl.widget.redraw` after the wait to redraw the active screen. Use `component.update` for a display with a writer.
 
 ## LCD Backlights
 

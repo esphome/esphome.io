@@ -24,7 +24,7 @@ The sensor can be connected in various configurations - please see the [manufact
 for more information.
 
 > [!WARNING]
-> Please note that metering chip inside of PZEM module is powered from AC side and it has to be on during startup of ESPHome device, othervise measure results won't be visible.
+> Please note that metering chip inside of PZEM module is powered from AC side and it has to be on during startup of ESPHome device, otherwise measure results won't be visible.
 
 <Figure
   src={pzemAcImg}
@@ -37,7 +37,7 @@ for more information.
 > This page refers to version V3 of the PZEM004T.
 > For using the older V1 variant of this sensor please see [pzem004t](/components/sensor/pzem004t/).
 
-The communication with this component is done via a [UART](/components/uart) using [Modbus](/components/modbus#modbus).
+The communication with this component is done via a [UART](/components/uart) using [Modbus](/components/modbus/#modbus).
 You must therefore have a `uart:` entry in your configuration with both the TX and RX pins set
 to some pins on your board and the baud rate set to 9600.
 
@@ -87,13 +87,22 @@ sensor:
 - **power_factor** (*Optional*): Use the power factor value of the sensor.
   All options from [Sensor](/components/sensor).
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types#time)): The interval to check the
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   sensor. Defaults to `60s`.
 
 - **address** (*Optional*, int): The address of the sensor if multiple sensors are attached to
   the same UART bus. You will need to set the address of each device manually. Defaults to `1`.
 
-- **modbus_id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID of the Modbus hub.
+- **modbus_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the Modbus hub.
+
+Incomplete or implausible measurement frames are discarded in full: a voltage above 450 V, a current above 100 A, a
+power above 45 kW, a frequency outside 45–65 Hz, a power factor above 1.00, or an alarm value other than 0 or 0xFFFF.
+An energy value above 9999.99 kWh is discarded on its own: the other readings of that frame are still published, but
+the component warning is set. Rejected replies and Modbus exceptions do not produce replacement readings. Failed
+measurements set a component warning, which is cleared when a frame with every reading valid arrives. Without new
+updates, the last published values may remain visible. To show a sensor as unknown when the meter stops answering,
+add a [timeout filter](/components/sensor/filter/timeout/) to it. Set its timeout to several times `update_interval`, so
+that a single rejected reply does not trigger it.
 
 ### `pzemac.reset_energy` Action
 
@@ -157,7 +166,7 @@ modbus:
 
 ## See Also
 
-- [Sensor Filters](/components/sensor#sensor-filters)
+- [Sensor Filters](/components/sensor/#sensor-filters)
 - [Peacefair PZEM-004T Energy Monitor](/components/sensor/pzem004t/)
 - [Peacefair PZEM-00X DC Energy Monitor](/components/sensor/pzemdc/)
 - <APIRef text="pzemac.h" path="pzemac/pzemac.h" />

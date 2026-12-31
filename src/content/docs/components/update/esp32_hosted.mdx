@@ -86,6 +86,19 @@ update:
     update_interval: 6h
 ```
 
+### Checks by Home Assistant
+
+When a recent Home Assistant is connected through the [Native API](/components/api/), it reads the manifest for the
+device, so a check does not need the memory of a secure (HTTPS) download on the device. The answer only sets which
+version is offered. Installing it downloads the manifest on the device and uses the URL and SHA256 listed there, so
+Home Assistant cannot choose the firmware.
+
+The device only asks over an [encrypted](/components/api/#configuration-variables) API connection, or over a plaintext
+one when its [ESPHome OTA](/components/ota/esphome/) has no password. It downloads the manifest itself when no such
+client is connected, or when none of them can check it. After boot, the device waits 60 seconds for Home Assistant
+before it checks by itself. When [HTTP Request](/components/http_request/) trusts only its own `ca_certificate_path`
+with `verify_ssl` on, the device never asks Home Assistant, because its download would not use that certificate.
+
 ### Manifest Format
 
 The HTTP mode requires a JSON manifest file with the following format:
@@ -130,12 +143,12 @@ into ESPHome).
 
 - **source** (**Required**, url): URL to the JSON manifest file containing available firmware versions.
 
-- **update_interval** (*Optional*, [Time](/guides/configuration-types#time)): How often to check for updates.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to check for updates.
   Defaults to `6h`.
 
 ### Common options
 
-- All other options from [Update](/components/update#config-update).
+- All other options from [Update](/components/update/#config-update).
 
 ## Platform requirements
 

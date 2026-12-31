@@ -23,6 +23,7 @@ The component supports two operating modes:
   and [Remote Receiver](/components/remote_receiver) components for encoding and decoding RF protocols.
 - **Packet Mode**: Built-in packet handling with sync word detection, CRC, and the `on_packet` trigger.
   Best for FSK/GFSK modulation when communicating with other packet-based radios.
+  The [CC1101 Packet Interface](/components/packet_interface/cc1101/) uses it to connect ESPHome devices.
 
 <Image src="/images/cc1101.webp" width={520} height={520} layout="constrained" alt="CC1101 Module" />
 
@@ -58,9 +59,12 @@ cc1101:
   Options: `0dB`, `6dB`, `12dB`, `18dB`. Defaults to `0dB`.
 - **dc_blocking_filter** (*Optional*, boolean): Enable the digital DC blocking filter. Defaults to `true`.
 - **manchester** (*Optional*, boolean): Enable Manchester encoding. Defaults to `false`.
+  Not supported with `MSK` or `4-FSK` modulation.
 
 ### Tuner Settings
 
+- **frequency_offset** (*Optional*, frequency): Corrects a module that is off frequency, see
+  [Frequency Offset](#frequency-offset). Range: `-200kHz` to `200kHz`. Defaults to `0kHz`.
 - **filter_bandwidth** (*Optional*, frequency): The receive filter bandwidth.
   Range: `58kHz` to `812kHz`. Defaults to `203kHz`.
 - **fsk_deviation** (*Optional*, frequency): Frequency deviation for FSK/GFSK modulation.
@@ -79,10 +83,19 @@ and optional CRC checking.
 
 - **packet_mode** (*Optional*, boolean): Enable FIFO packet mode. When enabled, `gdo0_pin` is
   required. Defaults to `false`.
-- **packet_length** (*Optional*, int): Packet length in bytes. Set to `0` for variable length packets
-  (length byte prepended to data). Range: `0` to `64`. Defaults to `0`.
+- **packet_length** (**Required** when `packet_mode` is enabled, int or [lambda](/automations/templates/)): Packet
+  length in bytes. Set to `0` for native variable length packets, where the first byte after the sync word
+  is the length byte. Range: `0` to `1024`.
+  As a lambda, it computes the received packet length from the bytes received so far, passed as `x`
+  (`std::vector<uint8_t>`). Return a negative value to discard the current packet, return `0` while the
+  length is still unknown, or return the full packet length in bytes, at most `1024`. A length that is not
+  more than the bytes already received ends the packet there. The lambda must return the length before the
+  last byte of the packet arrives: while the length is unknown, the last received byte stays in the RX FIFO,
+  so a lambda that waits for the whole packet never sees it and the packet is discarded. Requires
+  `packet_mode: true`.
+
 - **crc_enable** (*Optional*, boolean): Enable CRC-16 calculation and checking. The CC1101 uses
-  CRC-16-IBM (polynomial 0x8005). Defaults to `false`.
+  CRC-16-IBM (polynomial 0x8005). Defaults to `false`. Not available with `packet_length` above 64 or a lambda.
 - **whitening** (*Optional*, boolean): Enable data whitening to improve DC balance. Defaults to `false`.
 - **sync_mode** (*Optional*, enum): Sync word detection mode.
   Options: `None`, `15/16`, `16/16`, `30/32`. Defaults to `16/16`.
@@ -90,6 +103,45 @@ and optional CRC checking.
 - **sync1** (*Optional*, hex): Upper sync word byte. Defaults to `0xD3`.
 - **num_preamble** (*Optional*, int): Number of preamble bytes to transmit.
   Range: `0` to `7` (maps to 2, 3, 4, 6, 8, 12, 16, 24 bytes). Defaults to `2` (4 bytes).
+
+> [!NOTE]
+> Packet lengths above 64 bytes and a `packet_length` lambda are supported for receive only. The receiver
+> drains the CC1101 RX FIFO while the packet is being received and uses the packet length handling described
+> in the CC1101 datasheet sections 15.2.1 and 15.2.2. Long packet reception depends on the ESPHome loop
+> draining the RX FIFO before it overflows. Long packet transmission is not implemented: with such a
+> `packet_length`, `cc1101.send_packet` is rejected.
+
+### Frequency Offset
+
+Some cheap modules are off frequency by 50 kHz or more, and then receive little or nothing. The evofw3 project describes
+[which ones](https://github.com/ghoti57/evofw3/wiki/CC1101). To find out by how much, use the widest filter for a test
+and log the offset of each packet:
+
+```yaml
+cc1101:
+  # The other settings stay as they are
+  filter_bandwidth: 812kHz
+  on_packet:
+    - logger.log:
+        format: "Frequency offset %.0f kHz at %.0f dBm"
+        args: [freq_offset / 1000, rssi]
+```
+
+Then let some devices send several packets, for example by pressing a button a few times. Far off frequency, some
+packets can be missed while measuring. Enter the value that most packets show, and set `filter_bandwidth` back:
+
+```yaml
+cc1101:
+  frequency_offset: 57kHz
+```
+
+If an offset is already set, add the new value to it, keeping its sign. Without `crc_enable`, noise also shows up as
+packets, so only count those with a strong signal.
+
+Measuring needs `packet_mode` and does not work with `ASK/OOK`, but the option itself works in every mode: it moves the
+radio's frequency, unlike the automatic frequency offset compensation below, which `ASK/OOK` ignores. If you cannot
+measure, try offsets in steps of 25 kHz in both directions, such as `25kHz`, `-25kHz` and `50kHz`, until a known device
+is received.
 
 ### AGC (Automatic Gain Control) Settings
 
@@ -172,7 +224,7 @@ In packet mode, this trigger fires when a packet has been received. A variable `
 `std::vector<uint8_t>` containing the packet data is passed to the automation. The following
 variables are also available:
 
-- `freq_offset`: Frequency offset estimate in Hz.
+- `freq_offset`: Frequency offset estimate in Hz, on top of `frequency_offset`.
 - `rssi`: Signal strength in dBm.
 - `lqi`: Link quality indicator (0-127, lower is better).
 
@@ -193,31 +245,72 @@ cc1101:
                    format_hex_to(hex, x), freq_offset, rssi, lqi);
 ```
 
+The radio already receives again while the automation runs. To stop receiving, use `cc1101.set_idle` in it, and
+`cc1101.begin_rx` to receive again.
+
 ## Actions
 
 ### `cc1101.begin_tx` Action
 
-This [action](/automations/actions#all-actions) puts the radio into TX mode and switches `gdo0_pin` to output mode.
+This [action](/automations/actions/#all-actions) puts the radio into TX mode and switches `gdo0_pin` to output mode.
 
 ### `cc1101.begin_rx` Action
 
-This [action](/automations/actions#all-actions) puts the radio into RX mode and switches `gdo0_pin` to input mode.
+This [action](/automations/actions/#all-actions) puts the radio into RX mode and switches `gdo0_pin` to input mode.
 
 ### `cc1101.set_idle` Action
 
-This [action](/automations/actions#all-actions) puts the radio into an idle state.
+This [action](/automations/actions/#all-actions) puts the radio into an idle state.
+
+### `cc1101.power_down` Action
+
+This [action](/automations/actions/#all-actions) puts the radio into SLEEP mode to reduce power consumption
+when it is not in use. A sleeping radio receives nothing, so `on_packet` does not fire. Settings changed while it
+sleeps are applied when it wakes up.
+
+### `cc1101.wake_up` Action
+
+This [action](/automations/actions/#all-actions) wakes the radio from SLEEP mode into an idle state and restores the
+settings lost in SLEEP, including the output-power table. `cc1101.begin_tx`, `cc1101.begin_rx`, `cc1101.set_idle`
+and `cc1101.send_packet` also wake the radio on their own. To receive packets again after `cc1101.wake_up`,
+follow it with `cc1101.begin_rx`.
+
+For example, a transmit-only remote can sleep between commands; `cc1101.begin_tx` wakes it before each one:
+
+```yaml
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - cc1101.power_down
+
+remote_transmitter:
+  pin: GPIOXX  # Must match GDO0
+  carrier_duty_percent: 100%
+  on_transmit:
+    then:
+      - cc1101.begin_tx
+  on_complete:
+    then:
+      - cc1101.power_down
+```
 
 ### `cc1101.reset` Action
 
-This [action](/automations/actions#all-actions) resets the CC1101 chip and re-applies configuration.
+This [action](/automations/actions/#all-actions) resets the CC1101 chip and re-applies configuration.
 
 ### `cc1101.send_packet` Action
 
-This [action](/automations/actions#all-actions) transmits a packet. Only available when `packet_mode` is enabled.
+This [action](/automations/actions/#all-actions) transmits a packet. Only available when `packet_mode` is enabled.
+Long packet transmission is not implemented.
 
 #### Configuration variables
 
-- **data** (**Required**, list, [templatable](/automations/templates)): The packet to send, length should match the configured `packet_length`.
+- **data** (**Required**, list, [templatable](/automations/templates/)): The packet to send. The packet
+  must fit into the CC1101 TX FIFO: up to 64 bytes in fixed length mode, where its length must match
+  `packet_length`, or up to 63 payload bytes in native variable length mode. A list of more than 64 bytes is refused
+  in the configuration. Any other packet that does not fit, or in fixed length mode is shorter or longer than
+  `packet_length`, is not sent, and a warning is logged.
 
 ```yaml
 on_...:
@@ -227,7 +320,7 @@ on_...:
 
 ### `cc1101.set_frequency` Action
 
-This [action](/automations/actions#all-actions) changes the operating frequency at runtime.
+This [action](/automations/actions/#all-actions) changes the operating frequency at runtime.
 
 #### Configuration variables
 
@@ -241,9 +334,17 @@ on_...:
       value: !lambda "return 868.0e6;"
 ```
 
+### `cc1101.set_frequency_offset` Action
+
+This [action](/automations/actions/#all-actions) changes the [frequency offset](#frequency-offset) at runtime.
+
+#### Configuration variables
+
+- **value** (**Required**, frequency): The offset to set. Range: `-200kHz` to `200kHz`.
+
 ### `cc1101.set_output_power` Action
 
-This [action](/automations/actions#all-actions) changes the transmission power at runtime.
+This [action](/automations/actions/#all-actions) changes the transmission power at runtime.
 
 #### Configuration variables
 
@@ -251,7 +352,7 @@ This [action](/automations/actions#all-actions) changes the transmission power a
 
 ### `cc1101.set_modulation_type` Action
 
-This [action](/automations/actions#all-actions) changes the modulation type at runtime.
+This [action](/automations/actions/#all-actions) changes the modulation type at runtime.
 
 #### Configuration variables
 
@@ -268,7 +369,7 @@ on_...:
 
 ### `cc1101.set_symbol_rate` Action
 
-This [action](/automations/actions#all-actions) changes the symbol rate at runtime.
+This [action](/automations/actions/#all-actions) changes the symbol rate at runtime.
 
 #### Configuration variables
 
@@ -276,7 +377,7 @@ This [action](/automations/actions#all-actions) changes the symbol rate at runti
 
 ### `cc1101.set_rx_attenuation` Action
 
-This [action](/automations/actions#all-actions) changes the internal RX attenuation at runtime.
+This [action](/automations/actions/#all-actions) changes the internal RX attenuation at runtime.
 
 #### Configuration variables
 
@@ -293,7 +394,7 @@ on_...:
 
 ### `cc1101.set_dc_blocking_filter` Action
 
-This [action](/automations/actions#all-actions) enables or disables the DC blocking filter at runtime.
+This [action](/automations/actions/#all-actions) enables or disables the DC blocking filter at runtime.
 
 #### Configuration variables
 
@@ -301,7 +402,7 @@ This [action](/automations/actions#all-actions) enables or disables the DC block
 
 ### `cc1101.set_manchester` Action
 
-This [action](/automations/actions#all-actions) enables or disables Manchester encoding at runtime.
+This [action](/automations/actions/#all-actions) enables or disables Manchester encoding at runtime.
 
 #### Configuration variables
 
@@ -309,7 +410,7 @@ This [action](/automations/actions#all-actions) enables or disables Manchester e
 
 ### `cc1101.set_filter_bandwidth` Action
 
-This [action](/automations/actions#all-actions) changes the receive filter bandwidth at runtime.
+This [action](/automations/actions/#all-actions) changes the receive filter bandwidth at runtime.
 
 #### Configuration variables
 
@@ -318,7 +419,7 @@ This [action](/automations/actions#all-actions) changes the receive filter bandw
 
 ### `cc1101.set_fsk_deviation` Action
 
-This [action](/automations/actions#all-actions) changes the FSK/GFSK frequency deviation at runtime.
+This [action](/automations/actions/#all-actions) changes the FSK/GFSK frequency deviation at runtime.
 
 #### Configuration variables
 
@@ -327,7 +428,7 @@ This [action](/automations/actions#all-actions) changes the FSK/GFSK frequency d
 
 ### `cc1101.set_msk_deviation` Action
 
-This [action](/automations/actions#all-actions) changes the MSK deviation index at runtime.
+This [action](/automations/actions/#all-actions) changes the MSK deviation index at runtime.
 
 #### Configuration variables
 
@@ -335,7 +436,7 @@ This [action](/automations/actions#all-actions) changes the MSK deviation index 
 
 ### `cc1101.set_channel` Action
 
-This [action](/automations/actions#all-actions) changes the channel number at runtime.
+This [action](/automations/actions/#all-actions) changes the channel number at runtime.
 
 #### Configuration variables
 
@@ -343,7 +444,7 @@ This [action](/automations/actions#all-actions) changes the channel number at ru
 
 ### `cc1101.set_channel_spacing` Action
 
-This [action](/automations/actions#all-actions) changes the channel spacing at runtime.
+This [action](/automations/actions/#all-actions) changes the channel spacing at runtime.
 
 #### Configuration variables
 
@@ -352,7 +453,7 @@ This [action](/automations/actions#all-actions) changes the channel spacing at r
 
 ### `cc1101.set_if_frequency` Action
 
-This [action](/automations/actions#all-actions) changes the intermediate frequency at runtime.
+This [action](/automations/actions/#all-actions) changes the intermediate frequency at runtime.
 
 #### Configuration variables
 
@@ -491,6 +592,7 @@ communication failure. Check your wiring (MISO/MOSI/CS).
 
 ## See Also
 
+- [CC1101 Packet Interface](/components/packet_interface/cc1101/)
 - [Remote Receiver](/components/remote_receiver)
 - [Remote Transmitter](/components/remote_transmitter)
 - [SPI Component](/components/spi)

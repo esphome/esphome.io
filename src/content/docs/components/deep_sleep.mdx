@@ -19,6 +19,7 @@ for a duration using `sleep_duration`, note that on the ESP8266 `GPIO16` must be
 the `RST` pin so that it will wake up again. On the ESP32, you additionally have the option
 to wake up on any RTC pin (`GPIO0`, `GPIO2`, `GPIO4`, `GPIO12`, `GPIO13`, `GPIO14`,
 `GPIO15`, `GPIO25`, `GPIO26`, `GPIO27`, `GPIO32`, `GPIO39`). BK72xx can be woken-up using timer (with the maximum value of 36 hours) and/or with one or more non-strapping pins.
+The nRF52 can be woken up by a timer or, when no `sleep_duration` is set, by a pin.
 
 While in deep sleep mode, the node will not do any work and not respond to any network traffic,
 even Over The Air updates. If the device's entities are appearing as **Unavailable** while your device is actively
@@ -37,38 +38,43 @@ deep_sleep:
 
 ## Configuration variables
 
-- **run_duration** (*Optional*, [Time](/guides/configuration-types#time)): The time duration the node should be active, i.e. run code.
+- **run_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The time duration the node should be active, i.e. run code.
 
   Only on ESP32, instead of time, it is possible to specify run duration according to the wakeup reason from deep-sleep:
 
-  - **default** (**Required**, [Time](/guides/configuration-types#time)): default run duration for timer wakeup and any unspecified wakeup reason.
-  - **gpio_wakeup_reason** (*Optional*, [Time](/guides/configuration-types#time)): run duration if woken up by GPIO.
-  - **touch_wakeup_reason** (*Optional*, [Time](/guides/configuration-types#time)): run duration if woken up by touch.
+  - **default** (**Required**, [Time](/guides/configuration-types/#time)): default run duration for timer wakeup and any unspecified wakeup reason.
+  - **gpio_wakeup_reason** (*Optional*, [Time](/guides/configuration-types/#time)): run duration if woken up by GPIO.
+  - **touch_wakeup_reason** (*Optional*, [Time](/guides/configuration-types/#time)): run duration if woken up by touch.
 
-- **sleep_duration** (*Optional*, [Time](/guides/configuration-types#time)): The time duration to stay in deep sleep mode. On BK72xx, the maximum is 36 hours. On Zephyr, the maximum is 49 days.
+- **sleep_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The time duration to stay in deep sleep mode. On BK72xx, the maximum is 36 hours. On Zephyr, the maximum is 49 days.
 - **touch_wakeup** (*Optional*, boolean): Only on ESP32. Use a touch event to wakeup from deep sleep. To be able
-  to wakeup from a touch event, [Binary Sensor](/components/binary_sensor/esp32_touch#binary-sensor) must be configured properly.
+  to wakeup from a touch event, [Binary Sensor](/components/binary_sensor/esp32_touch/#binary-sensor) must be configured properly.
 
-- **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types#pin-schema) / list): Only on ESP32/BK72xx. A single pin to wake up to once
-  in deep sleep mode. Use the inverted property to wake up to LOW signals.
+- **wakeup_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema) / list): Only on
+  ESP32/BK72xx/nRF52. A single pin to wake up to once in deep sleep mode. Use the inverted property to wake up to
+  LOW signals.
+  On nRF52, it cannot be used together with `sleep_duration` or [Zigbee](/components/zigbee/), and it does not
+  end a sleep started by `deep_sleep.enter` with a `sleep_duration`.
+  See [Wakeup Pin on nRF52](#wakeup-pin-on-nrf52).
   If you want to specify multiple wake-up pins (BK72xx only) specify them under `wakeup_pin` using a list of entries consisting of:
-  - **pin** (**Required**, [Pin Schema](/guides/configuration-types#pin-schema))
+  - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema))
   - **wakeup_pin_mode** (*Optional*) see below
-- **wakeup_pin_mode** (*Optional*): Only on ESP32/BK72xx. Specify how to handle waking up from a `wakeup_pin` if
-  the wakeup pin is already in the state with which it would wake up when attempting to enter deep sleep.
+- **wakeup_pin_mode** (*Optional*): Only on ESP32/BK72xx/nRF52. Specify how to handle waking up from a
+  `wakeup_pin` if the wakeup pin is already in the state with which it would wake up when attempting to enter deep
+  sleep.
   See [Wakeup Pin Mode](#deep_sleep-esp32_wakeup_pin_mode). Defaults to `IGNORE`
 - **on_wake** (*Optional*, [Automation](/automations)): An automation to run when the device boots after waking
   from deep sleep. Only on ESP32, ESP8266 and BK72xx. See [`on_wake` Trigger](#on_wake-trigger).
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID used for code generation.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
 Advanced features:
 
 - **esp32_ext1_wakeup** (*Optional*): Use the EXT1 wakeup source of the ESP32 to wake from deep sleep to
-  wake up on multiple pins. This cannot be used together with wakeup pin.
+  wake up on multiple pins.
 
   - **pins** (**Required**, list): The pins to wake up on. Each entry is either a
-    [Pin Schema](/guides/configuration-types#pin-schema) directly, or a mapping of:
-    - **pin** (**Required**, [Pin Schema](/guides/configuration-types#pin-schema)): The pin to wake up on.
+    [Pin Schema](/guides/configuration-types/#pin-schema) directly, or a mapping of:
+    - **pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin to wake up on.
     - **on_wake** (*Optional*, [Automation](/automations)): An automation to run when this specific pin
       woke the device from deep sleep. See [`on_wake` Trigger](#on_wake-trigger).
   - **mode** (**Required**): The mode to use for the wakeup source. Must be one of:
@@ -81,16 +87,17 @@ Advanced features:
 
 <span id="deep_sleep-esp32_wakeup_pin_mode"></span>
 
-## ESP32/BK72xx Wakeup Pin Mode
+## ESP32/BK72xx/nRF52 Wakeup Pin Mode
 
-On the ESP32 (and BK72xx), you have the option of waking up on any RTC pin. However, there's one scenario that you need
-to tell ESPHome how to handle: What if the wakeup pin is already in the state with which it would wake up
-when the deep sleep should start? There are three ways of handling this using the `wakeup_pin_mode` option:
+On the ESP32, you have the option of waking up on any RTC pin, and on the BK72xx and nRF52 on a GPIO pin. However,
+there's one scenario that you need to tell ESPHome how to handle: What if the wakeup pin is already in the state
+with which it would wake up when the deep sleep should start? There are three ways of handling this using the
+`wakeup_pin_mode` option:
 
 - `IGNORE` (Default): Ignore the fact that we will immediately exit the deep sleep mode because the wakeup
   pin is already active.
 
-- `KEEP_AWAKE`  : Keep the ESP32 awake while the wakeup pin is still active. Or in other words: defer the
+- `KEEP_AWAKE`  : Keep the device awake while the wakeup pin is still active. Or in other words: defer the
   activation of the deep sleep until the wakeup pin is no longer active.
 
 - `INVERT_WAKEUP`  : When deep sleep was set up to wake up on a HIGH signal, but the wakeup pin is already HIGH,
@@ -115,6 +122,31 @@ deep_sleep:
     - pin: P24 # will wake up when P24 goes high
       wakeup_pin_mode: INVERT_WAKEUP # flips the trigger level after each wake
 ```
+
+## Wakeup Pin on nRF52
+
+Without a `sleep_duration` and without [Zigbee](/components/zigbee/), the nRF52 switches itself off. It starts
+again from the beginning when the `wakeup_pin` becomes active, when USB power is connected, or after a reset.
+
+```yaml
+# Example configuration for a button that connects the pin to ground
+deep_sleep:
+  run_duration: 5min
+  wakeup_pin:
+    number: P0.06  # the pin of your button
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+  wakeup_pin_mode: KEEP_AWAKE
+```
+
+> [!NOTE]
+> Output pins keep their level while the nRF52 is off. Turn off LEDs and other loads in
+> [`on_shutdown`](/components/esphome/#esphome-on_shutdown) to save power.
+
+A sleep with a `sleep_duration` is not a power off. It ends early when a
+[GPIO binary sensor](/components/binary_sensor/gpio/) changes its state, so it needs no `wakeup_pin`.
 
 ## `on_wake` Trigger
 
@@ -208,8 +240,9 @@ The following integers are the wakeup causes:
 
 ## nRF52
 
-When `sleep_duration` is configured or Zigbee is used, the nRF52 resumes normal operation after waking up.
-Otherwise, the nRF52 performs a full reset instead of continuing execution.
+When a `sleep_duration` is set, in the configuration or by `deep_sleep.enter`, or Zigbee is used, the nRF52 resumes
+normal operation after waking up. Otherwise, the nRF52 switches itself off and performs a full reset when it wakes up
+instead of continuing execution. See [Wakeup Pin on nRF52](#wakeup-pin-on-nrf52).
 
 ## `deep_sleep.enter` Action
 
@@ -240,9 +273,9 @@ on_...:
 
 Configuration options:
 
-- **sleep_duration** (*Optional*, [templatable](/automations/templates), [Time](/guides/configuration-types#time)): The time duration to stay in deep sleep mode. If a template is used, it should return a value in milliseconds.
+- **sleep_duration** (*Optional*, [templatable](/automations/templates), [Time](/guides/configuration-types/#time)): The time duration to stay in deep sleep mode. If a template is used, it should return a value in milliseconds.
 - **until** (*Optional*, string): The time of day to wake up. Only on ESP32.
-- **time_id** (*Optional*, [ID](/guides/configuration-types#id)): The ID of the time component to use for the `until` option. Only on ESP32.
+- **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the time component to use for the `until` option. Only on ESP32.
 
 ## `deep_sleep.prevent` Action
 
@@ -299,8 +332,8 @@ on_...:
 ## Deep Sleep and OTA Rollback
 
 On platforms with bootloader OTA rollback support enabled — the default on ESP32 with the `esp-idf` framework and on
-nRF52, see `enable_ota_rollback` for [ESP32](/components/esp32#advanced-configuration) and
-[nRF52](/components/nrf52#advanced-configuration) — firmware installed by an OTA update must be confirmed as working,
+nRF52, see `enable_ota_rollback` for [ESP32](/components/esp32/#advanced-configuration) and
+[nRF52](/components/nrf52/#advanced-configuration) — firmware installed by an OTA update must be confirmed as working,
 otherwise the bootloader reverts to the previous version on the next reset. The [safe_mode](/components/safe_mode)
 component confirms the new firmware once it considers the boot successful.
 
@@ -323,7 +356,7 @@ bootloader reverts it instead.
 >
 > - Set `boot_is_good_after` in the [safe_mode](/components/safe_mode) configuration to a value shorter than the
 >   device's awake time, e.g. `boot_is_good_after: 10s`.
-> - Run the [`safe_mode.mark_successful`](/components/safe_mode#safe_mode-mark_successful-action) action (available
+> - Run the [`safe_mode.mark_successful`](/components/safe_mode/#safe_mode-mark_successful-action) action (available
 >   since ESPHome 2026.3.0) before entering deep sleep, for example in `on_boot`.
 > - Disable rollback entirely with `enable_ota_rollback: false` under `esp32: framework: advanced:`
 >   (or `nrf52: framework: advanced:`).

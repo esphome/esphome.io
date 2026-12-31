@@ -14,15 +14,20 @@ http_request:
 
 ## Configuration variables
 
-- **id** (*Optional*, [ID](/guides/configuration-types#id)): Manually specify the ID used for code generation.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 - **follow_redirects** (*Optional*, boolean): Enable following HTTP redirects. Defaults to `true`.
 - **redirect_limit** (*Optional*, integer): Maximum amount of redirects to follow when enabled. Defaults to `3`.
 - **max_concurrent_requests** (*Optional*, integer): How many requests from the HTTP request actions run at the
   same time, from `1` to `4`. Defaults to `1`. Each request holds its own connection, and on ESP32 an HTTPS
   connection uses about 40 kB of memory.
-- **timeout** (*Optional*, [Time](/guides/configuration-types#time)): Timeout for request. Defaults to `4.5s`.
+- **timeout** (*Optional*, [Time](/guides/configuration-types/#time)): Timeout for request. Defaults to `4.5s`.
   Each action can override it with its own `timeout` option.
-  On ESP32 this applies to each network operation (DNS lookup, connect, TLS handshake, every read and write)
+  On ESP8266, RP2040 and RTL87xx the time to wait for data is at most about 65 seconds; a longer `timeout` is
+  cut to that. On BK72xx and LN882x `timeout` can be at most `13178ms`, here and in each action, so that the
+  watchdog can cover the whole request, a slow DNS lookup and a slow send; a longer timeout returned by a lambda
+  is cut to that. On LibreTiny a request body stops sending when nothing could be sent for `timeout`, or after
+  `timeout` plus 10 seconds in total, so a slow upload cannot hold the device until the watchdog resets it.
+  On ESP32 `timeout` applies to each network operation (DNS lookup, connect, TLS handshake, every read and write)
   rather than to the request as a whole.
 - **useragent** (*Optional*, string): User-Agent header for requests. Defaults to
   `ESPHome/<version> (https://esphome.io)` where `<version>` is the version of ESPHome the device is running.
@@ -31,15 +36,21 @@ http_request:
 - **verify_ssl** (*Optional*, boolean): When set to `true` (default), SSL/TLS certificates will be validated upon
   connection; if invalid, the connection will be aborted. To accomplish this, ESP-IDF's default ESP x509 certificate
   bundle is included in the build. This certificate bundle includes the complete list of root certificates from
-  Mozilla's NSS root certificate store. **Supported on ESP32 only; must be explicitly set to false on other platforms.**
+  Mozilla's NSS root certificate store. **Supported on ESP32 only; must be explicitly set to false on ESP8266 and
+  RP2040.** It has no effect on LibreTiny, which does not support HTTPS.
 
-- **watchdog_timeout** (*Optional*, [Time](/guides/configuration-types#time)): Change the watchdog timeout during connection/data transfer.
+- **watchdog_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): Change the watchdog timeout during connection/data transfer.
   May be useful on slow connections or connections with high latency. On ESP32 this defaults to three times
-  `timeout` plus one second, and never less than the `watchdog_timeout` set in the [ESP32 platform](/components/esp32)
-  configuration; requests run on the main loop, so without this the task watchdog could reboot the device while a
-  request waits on a slow server. On RP2040 there is no default. **Do not raise this value unless you are
-  experiencing device reboots due to watchdog timeouts;** doing so may prevent the device from rebooting due to a
-  legitimate problem. **Only available on ESP32 and RP2040**.
+  `timeout` plus one second, and never less than the `watchdog_timeout` set in the
+  [ESP32 platform](/components/esp32/) configuration; requests run on the main loop, so without this the task
+  watchdog could reboot the device while a request waits on a slow server. When the ESP32 platform
+  `watchdog_timeout` is `0s`, the task watchdog is off, no default is set and this option cannot be used. On
+  LibreTiny this defaults to three times `timeout` plus 26 seconds, which leaves time for a DNS lookup that does not
+  answer and a slow send. A smaller value never makes the watchdog shorter than the 10 seconds of these chips'
+  hardware watchdog. On BK72xx and LN882x it can be at most `65535ms`. On RP2040 there is no default. **Do not raise
+  this value unless you are experiencing device reboots due to watchdog timeouts;** doing so may prevent the device
+  from rebooting due to a legitimate problem.
+  **Only available on ESP32, RP2040 and LibreTiny (BK72xx, RTL87xx and LN882x)**.
 
 **For the ESP32:**
 
@@ -84,6 +95,12 @@ http_request:
 >
 > **We strongly recommend using hardware which properly supports TLS/SSL.**
 
+**For LibreTiny (BK72xx, RTL87xx and LN882x):**
+
+Only plain HTTP is supported. A request to an `https://` URL fails and triggers `on_error`, so the
+[HTTP Request OTA](/components/ota/http_request/) and [HTTP Request update](/components/update/http_request/)
+platforms also need `http://` URLs on these chips.
+
 **For the host platform:**
 
 - **ca_certificate_path** (*Optional*, file path): Path to a CA certificate bundle. Not required on MacOS (the inbuilt CA bundle is used and SSL enabled by default).
@@ -95,7 +112,7 @@ http_request:
 
 ## Actions
 
-The `http_request` component supports a number of [actions](/automations/actions#all-actions) that can be used to send requests.
+The `http_request` component supports a number of [actions](/automations/actions/#all-actions) that can be used to send requests.
 
 The actions that follow an HTTP request action run only after the request has finished and its `on_response` or
 `on_error` automation has been triggered. Asynchronous actions in those automations, such as `delay`, may still be
@@ -118,7 +135,7 @@ triggering `on_response` or `on_error`. Requests made from an `on_shutdown` auto
 
 ### `http_request.get` Action
 
-This [action](/automations/actions#all-actions) sends a GET request.
+This [action](/automations/actions/#all-actions) sends a GET request.
 
 ```yaml
 on_...:
@@ -143,11 +160,12 @@ on_...:
 - **request_headers** (*Optional*, mapping): Map of HTTP headers. Values are [templatable](/automations/templates).
 - **collect_headers** (*Optional*, list of strings): List of the names of HTTP headers to collect from the response.
 - **capture_response** (*Optional*, boolean): when set to `true`, the response data will be captured and placed into
-  the `body` variable as a `std::string` for use in [lambdas](/automations/templates#config-lambda). Defaults to `false`.
+  the `body` variable for use in [lambdas](/automations/templates/#config-lambda) in `on_response`. See
+  [`on_response` Trigger](#http_request-on_response) for its type. Defaults to `false`.
 
 - **max_response_buffer_size** (*Optional*, integer): The maximum buffer size to be used to store the response.
   Defaults to `1 kB`.
-- **timeout** (*Optional*, [Time](/guides/configuration-types#time), [templatable](/automations/templates)): Timeout
+- **timeout** (*Optional*, [Time](/guides/configuration-types/#time), [templatable](/automations/templates)): Timeout
   for this request. Defaults to the `timeout` of the `http_request` component.
 
 - **on_response** (*Optional*, [Automation](/automations)): An automation to perform after the request is received.
@@ -155,7 +173,7 @@ on_...:
 
 ### `http_request.post` Action
 
-This [action](/automations/actions#all-actions) sends a POST request.
+This [action](/automations/actions/#all-actions) sends a POST request.
 
 ```yaml
 on_...:
@@ -179,7 +197,7 @@ on_...:
 
 ### `http_request.send` Action
 
-This [action](/automations/actions#all-actions) sends a request.
+This [action](/automations/actions/#all-actions) sends a request.
 
 ```yaml
 on_...:
@@ -203,12 +221,24 @@ on_...:
 ### `on_response` Trigger
 
 This automation will be triggered when the HTTP request is complete.
-The following variables are available for use in [lambdas](/automations/templates#config-lambda):
+The following variables are available for use in [lambdas](/automations/templates/#config-lambda):
 
 - `response` as a pointer to `HttpContainer` object which contains `content_length`, `status_code` and `  duration_ms``.
 - `std::string get_response_header(const std::string &header_name)` to read response headers (only headers with names specified in the `collect_headers` are available).
-- `body` as `std::string` which contains the response body when `capture_response`
-  (see [`http_request.get` Action](#http_request-get-action)) is set to `true`.
+- `body`, which contains the response body when `capture_response`
+  (see [`http_request.get` Action](#http_request-get-action)) is set to `true`. Its type depends on the actions in
+  `on_response`:
+  - With no action that waits, such as `delay`, `wait_until`, `script.wait` or a nested `http_request` action,
+    `body` is a read-only `const StringRef &` that points into the receive buffer, so the body is not copied.
+    It supports read-only uses such as `c_str()`, `size()`, `find()`, `substr()`, `==` and
+    `json::parse_json(body, ...)`. The body is freed when `on_response` returns.
+  - With an action that waits, `body` is a `std::string &` to the automation's own copy of the body, and a change
+    to it reaches the later actions.
+
+> [!NOTE]
+> To change a read-only `body`, or to keep the body after `on_response` returns (for example in a `set_timeout` or
+> `defer` lambda), copy it into a `std::string` first and use the copy: `std::string copy = body;`. Capturing `body`
+> itself in such a lambda reads freed memory.
 
 > [!NOTE]
 > The `status_code` should be checked before using the `body` variable. A successful response will usually have
@@ -245,7 +275,7 @@ on_...
 This automation will be triggered when the HTTP request fails to complete. This may be e.g. when the network is not available,
 the server is not reachable, or too many requests are already waiting. This will *not* be triggered if the request
 completes, even if the response code is not 200. No information on the type of error is available and no variables
-are available for use in [lambdas](/automations/templates#config-lambda). See example usage above.
+are available for use in [lambdas](/automations/templates/#config-lambda). See example usage above.
 
 ## Examples
 
