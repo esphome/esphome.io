@@ -126,8 +126,9 @@ Write the stop action so that it switches the relays off at once:
   cancelled. If the stop action sends a pulse or runs a [script](/components/script/) with a `delay`, set
   `direction_change_wait_time` to more than it takes: a pulse would be cut off with its relay still on, and a script
   would go on and stop the new movement.
-- Do not put a `delay` before the relay in `open_action` or `close_action`: it counts as movement, so the position
-  would be wrong. Use `direction_change_wait_time` for a pause.
+- Do not put a `delay` before the relay in `open_action` or `close_action`. The movement is timed from the point where
+  the action reaches its first `delay`, so the time of the delay counts as movement and the position would be wrong. Use
+  `direction_change_wait_time` for a pause.
 - If the stop action sends a cover command, put it last. It replaces the movement in the other direction, also if it is
   `cover.stop` or comes from `on_turn_off` of a relay.
 
