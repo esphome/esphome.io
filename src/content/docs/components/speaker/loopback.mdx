@@ -70,6 +70,8 @@ speaker:
 ```
 
 Up to 3 loopback speakers can be merged into one. A merged loopback speaker has no microphone task of its own.
+Each output's playback is weighted by its volume, so a quieter output adds less to the microphone than the loudest
+one.
 
 On a chip with two cores, the microphone task runs on core 1. If you use it with Micro Wake Word, set
 [`task_core: 0`](/components/micro_wake_word/#configuration-variables) there. Otherwise playback audio can get lost
@@ -85,8 +87,9 @@ when two sounds start at the same time.
   `microphone` and `merge_into` is required.
 
   - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID to use as a microphone source.
-  - **sample_rate** (*Optional*, integer): The sample rate of the microphone in Hz. The playback `sample_rate` must
-    be a multiple of it. Defaults to the playback `sample_rate`.
+  - **sample_rate** (*Optional*, integer): The sample rate of the microphone in Hz, from `8000` to `48000`. The
+    playback `sample_rate` must be a multiple of it, and it must be a multiple of 100 Hz. Defaults to the playback
+    `sample_rate`.
   - All options from [Base Microphone Configuration](/components/microphone/#config-microphone).
 
 - **merge_into** (*Optional*, [ID](/guides/configuration-types/#id)): Another loopback speaker with a microphone.
