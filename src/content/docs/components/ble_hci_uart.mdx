@@ -1,0 +1,62 @@
+---
+description: "Use an external Bluetooth controller connected over UART on the ESP32."
+title: "BLE HCI UART"
+---
+
+The `ble_hci_uart` component uses an external Bluetooth LE controller, connected over a UART, instead of the
+ESP32's own Bluetooth radio.
+It is only available on the ESP32. The ESP32 runs the Bluetooth host and Wi-Fi, and the second chip runs the radio.
+This avoids sharing one radio between Wi-Fi and Bluetooth, for example on a
+[Bluetooth Proxy](/components/bluetooth_proxy/) that scans continuously.
+
+The controller must speak HCI over UART (the H4 transport) and support RTS/CTS hardware flow control. One example
+is a board running the [`hci_uart` sample](https://docs.zephyrproject.org/latest/samples/bluetooth/hci_uart/README.html)
+of the Zephyr project.
+
+This component requires [`esp32_ble`](/components/esp32_ble/) and a [UART bus](/components/uart/) that only it uses.
+
+```yaml
+# Example configuration entry
+uart:
+  id: hci_uart_bus
+  tx_pin: GPIOXX
+  rx_pin: GPIOXX
+  baud_rate: 115200
+  rx_buffer_size: 4096
+
+ble_hci_uart:
+  uart_id: hci_uart_bus
+  rts_pin: GPIOXX
+  cts_pin: GPIOXX
+```
+
+## Configuration Variables
+
+- **rts_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): Flow control output. Connect it to the
+  controller's CTS.
+- **cts_pin** (**Required**, [Pin](/guides/configuration-types/#pin)): Flow control input. Connect it to the
+  controller's RTS.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [UART bus](/components/uart/) to use. Required
+  when more than one bus is configured.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+The UART bus must have a `tx_pin` and an `rx_pin`, use 8 data bits, no parity and 1 stop bit (the defaults), and not
+have a `flow_control_pin`. Its `baud_rate` must match the controller's firmware. A larger `rx_buffer_size` than the
+default helps when many advertisements arrive at once.
+
+## Wiring
+
+Connect the bus's `tx_pin` to the controller's RX and its `rx_pin` to the controller's TX, cross the flow control
+lines as listed above, and connect the grounds of both boards. Both chips must use
+the same logic level.
+
+## Limitations
+
+- It cannot be combined with [`esp32_hosted`](/components/esp32_hosted/), which provides its own controller.
+- The ESP32 variant must be one that has Bluetooth LE.
+- The controller transmits at the power set by its own firmware.
+- If the controller does not answer at startup, Bluetooth is disabled and an error is logged.
+
+## See Also
+
+- [BLE Component](/components/esp32_ble/)
