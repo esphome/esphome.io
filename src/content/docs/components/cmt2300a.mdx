@@ -17,13 +17,13 @@ to 63 bytes. OOK and the Gaussian filter for FSK are not supported. The componen
 The radio is connected via the [SPI Bus](/components/spi/). Unlike most devices it has a single data line, `SDIO`, and
 two chip select lines:
 
-| Radio                | ESPHome                    |
-| -------------------- | -------------------------- |
-| `SCLK`               | `clk_pin` of the SPI bus   |
-| `SDIO`               | `mosi_pin` of the SPI bus  |
-| `CSB`                | `cs_pin`                   |
-| `FCSB`               | `fifo_cs_pin`              |
-| `GPIO2` or `GPIO3`   | `gpio2_pin` or `gpio3_pin` |
+| Radio              | ESPHome                   |
+| ------------------ | ------------------------- |
+| `SCLK`             | `clk_pin` of the SPI bus  |
+| `SDIO`             | `mosi_pin` of the SPI bus |
+| `CSB`              | `cs_pin`                  |
+| `FCSB`             | `fifo_cs_pin`             |
+| `GPIO2` or `GPIO3` | `irq_pin`                 |
 
 The radio also answers on the `mosi_pin`. This needs `interface: software` on the SPI bus.
 
@@ -37,7 +37,7 @@ spi:
 cmt2300a:
   cs_pin: GPIOXX
   fifo_cs_pin: GPIOXX
-  gpio3_pin: GPIOXX
+  irq_pin: GPIOXX
   frequency: 868.3MHz
   sync_value: [0x2D, 0xD4]
 ```
@@ -46,9 +46,8 @@ cmt2300a:
 
 - **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `CSB`.
 - **fifo_cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `FCSB`.
-- **gpio2_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `GPIO2`, on
-  which the radio reports packets. Exactly one of `gpio2_pin` and `gpio3_pin` is required.
-- **gpio3_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): The same for `GPIO3`.
+- **irq_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `GPIO2` or
+  `GPIO3` of the radio, on which it reports packets. Both work the same, so connect either one.
 - **frequency** (**Required**, frequency): Frequency of the transceiver. The component accepts most frequencies from
   127 MHz to 1020 MHz, but each module is built for one band.
 - **sync_value** (**Required**, list): Synchronization bytes, list of 1 to 8 bytes, sent after the preamble and before
@@ -106,8 +105,8 @@ cmt2300a:
 
 ### `cmt2300a.send_packet` Action
 
-This [action](/automations/actions/#all-actions) sends a packet. The radio must be able to send, see
-`pa_power`.
+This [action](/automations/actions/#all-actions) sends a packet. It needs a `pa_power`: where that has no default,
+the configuration is refused until you set it.
 
 ```yaml
 on_...:
