@@ -23,7 +23,35 @@ audio_dac:
 
 - **address** (*Optional*, int): The I²C address of the driver. Defaults to `0x18`.
 - **i2c_id** (*Optional*): The ID of the [I²C bus](/components/i2c) the AIC3204 is connected to.
+- **equalizer** (*Optional*): Reduce the level of up to three frequency ranges. See [Equalizer](#equalizer).
 - All other options from [Audio DAC](/components/audio_dac/#config-audio_dac).
+
+## Equalizer
+
+The filters of the equalizer run in the AIC3204, so they use no processing time of the microcontroller. You can use them
+to reduce a resonance of a speaker, for example. They apply to both channels and to all outputs.
+
+```yaml
+# Example configuration entry
+audio_dac:
+  - platform: aic3204
+    equalizer:
+      filters:
+        - frequency: 5700Hz
+          gain: -12dB
+          q: 2
+```
+
+- **filters** (**Required**, list): One to three filters. Each filter reduces the level around one frequency.
+
+  - **frequency** (**Required**, frequency): The center frequency. From `20Hz` to 49% of `sample_rate`.
+  - **gain** (**Required**, decibel): The gain at the center frequency, from `-24dB` to `0dB`.
+  - **q** (*Optional*, float): The Q factor, from `0.3` to `10`. A higher value makes the filter narrower. Defaults to
+    `1.0`.
+
+- **sample_rate** (*Optional*, int): The sample rate of the audio that the DAC receives, from `8000` to `48000`. The
+  filters have the wrong frequencies if this does not match. Defaults to `48000`.
+- **enabled** (*Optional*, boolean): Whether the equalizer is on after boot. Defaults to `true`.
 
 ## Automations
 
@@ -38,6 +66,27 @@ Configuration variables:
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the `aic3204` platform.
 - **mode** (**Required**, int, [templatable](/automations/templates)): The auto-mute mode to be used; must be in the
   range of 0 (auto-mute disabled) to 7.
+
+### `aic3204.set_equalizer` Action
+
+This action turns the [equalizer](#equalizer) on or off. The change also applies to audio that is playing, where it
+can make a very short, quiet click under a steady low tone. The DAC must have the `equalizer` option.
+
+```yaml
+# Turn the equalizer off while headphones are connected
+binary_sensor:
+  - platform: gpio
+    pin: GPIOXX
+    id: headphones_connected
+    on_state_change:
+      - aic3204.set_equalizer: !lambda return !x.value_or(false);
+```
+
+Configuration variables:
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `aic3204` platform. Needed when you have
+  more than one.
+- **enabled** (**Required**, boolean, [templatable](/automations/templates/)): Whether the equalizer is on.
 
 All [Audio DAC Automations](/components/audio_dac/#automations-audio_dac) are supported by this platform, as well.
 
