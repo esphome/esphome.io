@@ -132,7 +132,8 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
 A device is paired once, with the text of the QR code on its label. It looks like
 `XX01SG3014F711A000000000000001DLK00112233445566778899AABBCCDDEEFF`. The code contains the key of the device. With it
 and a recording of the pairing, others could calculate your `network_key`, so do not publish it. ESPHome needs the code
-only for pairing and does not keep it. Home Assistant stores the data of an action for some days, and so also this code.
+only for pairing and does not keep it. Home Assistant also keeps the data of each action, and so this code, for 10 days
+by default.
 
 This makes the pairing available in Home Assistant, as an action under **Developer tools** > **Actions**:
 
@@ -438,7 +439,8 @@ device with a battery sleeps most of the time.
 
 1. Leave the log level at its default, and open the log.
 1. [Pair the device](#pairing-a-device) with the model `custom`.
-1. Unplug it for 10 seconds, and then use each of its functions. Note what you did and when.
+1. Cut its power for 10 seconds, for a built-in device with the circuit breaker. Then use each of its functions. Note
+   what you did and when.
 1. Post the log, your notes and the short name on the label in the [discussions][discussions]. Never publish the QR
    code, a photo of the label, or your `network_key`.
 
@@ -477,15 +479,15 @@ sensor:
     unit_of_measurement: "%"
 ```
 
-- **channel** (*Optional*, int): The board asks for the values of this channel when it starts, and when the device only
-  confirms a command. 0 to 15. Defaults to 0.
-- **on_message** (*Optional*, [Automation](/automations/)): For each message of the device, with its bytes in `message`.
-  The first one is the type with some flags, the second one a number that counts up. If a reply of the board was lost,
-  the device may send the message again some seconds later, and it can come twice with the same number. Actions that
-  wait, such as `delay`, are not possible.
+- **channel** (*Optional*, int): The board asks for the values of this channel when it starts, and when the device is
+  back after it was out of reach. From 0 to 15. Defaults to `0`.
+- **on_message** (*Optional*, [Automation](/automations/)): Runs for each message of the device, with its bytes in
+  `message`. The first message after a restart of the board can be missing. The first byte is the type with some flags,
+  the second one a number that counts up. If a reply of the board was lost, the device may send the message again some
+  seconds later, and it can come twice with the same number. Actions that wait, such as `delay`, are not possible.
 
-The board does not link the buttons of such a device yet, so it does not report when they are pressed. Long messages in
-several parts are not shown.
+The board does not link the buttons of such a device yet, so the device does not report when they are pressed. Long
+messages in several parts are not shown.
 
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
