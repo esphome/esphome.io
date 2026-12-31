@@ -140,6 +140,10 @@ Two display options are available on RP2350:
 - **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
   reduce banding on gradients. It can add texture to flat colours.
 
+For a separately wired ST7701S panel, use `model: ST7701S` with `dimensions: 480x480`. Specify the pins,
+panel timings and a pixel clock of 4 to 11 MHz. Use software SPI for 9-bit commands. The
+`PIMORONI_PRESTO` preset supplies the wiring and timing adjustments for its built-in panel.
+
 Custom panels must support a continuously high DE signal and big-endian RGB565 without offsets or padding.
 Use non-inverted GPIOs below GPIO32 for the RGB bus. Wire 16 consecutive GPIOs from red MSB to blue LSB.
 List each colour's pins in reverse order in YAML. Connect VSYNC to the GPIO immediately after HSYNC.
