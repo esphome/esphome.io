@@ -93,7 +93,7 @@ select:
 ```
 
 Not every webcam has every control. If the camera does not have one, setting it logs a warning; a number then has no
-value, and a switch or select keeps its last state. The other values are kept while the device runs: they can be set
+value, and a switch or select keeps its last state. The other values are kept until the device restarts: they can be set
 before a camera is connected, and the camera gets them again each time it connects. A control that was not set shows
 the value of the camera, read when it connects.
 
@@ -101,8 +101,10 @@ the value of the camera, read when it connects.
 
 - **brightness**, **contrast**, **saturation**, **hue**, **sharpness**, **gamma**, **gain**,
   **backlight_compensation**, **focus**, **zoom** (*Optional*): A percentage of the range that the camera has.
-- **white_balance_temperature** (*Optional*): The color temperature in kelvin, used while `auto_white_balance` is off.
-- **exposure_time** (*Optional*): The exposure time in milliseconds, used while `auto_exposure` is off.
+- **white_balance_temperature** (*Optional*): The color temperature of the light, from 2000 K to 10000 K,
+  used while `auto_white_balance` is off.
+- **exposure_time** (*Optional*): How long each picture is exposed, from 0.1 ms to 1000 ms, used while
+  `auto_exposure` is off.
 - **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
 
 Each number takes the options from [Number](/components/number/#base-number-configuration).
@@ -124,7 +126,8 @@ automatic mode was switched on or the camera was connected; it does not follow t
 
 ### Select
 
-- **power_line_frequency** (*Optional*): The filter against flicker of lamps: `Off`, `50 Hz`, `60 Hz` or `Automatic`.
+- **power_line_frequency** (*Optional*): The frequency of the mains, `50 Hz` or `60 Hz`, which prevents stripes and
+  flicker in the light of lamps. The other options are `Off` and `Automatic`; not every camera has the last one.
 - **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
 
 The select takes the options from [Select](/components/select/#base-select-configuration).
