@@ -14,9 +14,9 @@ These devices are supported:
 
 | Device | Model | Platform |
 | --- | --- | --- |
-| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event |
-| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration) |
-| [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch |
+| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, binary sensor |
+| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration), [Binary Sensor](#binary-sensor) |
+| [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
@@ -405,10 +405,34 @@ button:
   Required if there is more than one device.
 - **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
 
+## Binary Sensor
+
+This sensor shows whether the board can reach the device. It is off when the device does not reply, and on again as soon
+as the board hears from it. After a restart it has no state until the board has asked each device once, one at a time.
+
+A device sends something about every two hours, even if nothing changes. The board asks it only if it has been silent
+for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after you
+send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices within
+about two hours, or any device as soon as you send it a command.
+
+```yaml
+binary_sensor:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    connected:
+      name: "Office Light Connected"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to watch. Required if there
+  is more than one device.
+- **connected** (**Required**): All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+
 ## See Also
 
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
+- [Binary Sensor Component](/components/binary_sensor/)
 - [Button Component](/components/button/)
 - [Climate Component](/components/climate/)
 - [Cover Component](/components/cover/)
