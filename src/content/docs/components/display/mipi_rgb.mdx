@@ -103,10 +103,13 @@ display:
 ### RP2350
 
 The RP2350 supports one 480×480 display with 256 simultaneous colours. It needs 225 KiB of SRAM for
-scanout and 225 KiB of PSRAM for drawing, plus space for the application. It uses three PIO1 state machines
-and six DMA channels. Large changes can tear while the display refreshes.
+scanout and 225 KiB of PSRAM for drawing, plus space for the application. Choose a board definition with
+PSRAM support. The driver uses six DMA channels, three PIO1 state machines and PIO1 interrupt flags 1 and 4.
+Large changes can tear while the display refreshes.
 
 The Pimoroni Presto uses [software SPI](/components/spi/) for 9-bit commands and GPIO45 for the backlight.
+The preset fixes the panel pins, including GPIO17 and GPIO18, which must stay low. You cannot override
+these with `enable_pin` or use them for other components.
 This example displays the test card.
 
 ```yaml
@@ -136,7 +139,8 @@ Start with `buffer_size: 12%` and `update_when_display_idle: true` under `lvgl`.
 Two display options are available on RP2350:
 
 - **palette** (*Optional*): `FIXED` (default) uses a colour cube and extra greys. `LVGL` builds a palette from
-  the configured LVGL colours at compile time. Colours supplied only by lambdas or images are approximated.
+  the configured LVGL colours at compile time, favouring the most frequent colours if there are more than
+  256. Colours outside the palette, including those from images, blends and lambdas, are approximated.
 - **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
   reduce banding on gradients. It can add texture to flat colours.
 
