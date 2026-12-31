@@ -8,18 +8,23 @@ import ht16k33SegmentsImg from './images/ht16k33-7-segment.png';
 import APIRef from '@components/APIRef.astro';
 
 The `ht16k33_char` display platform drives character displays built around the Holtek HT16K33 LED driver over
-[I²C](/components/i2c/). The chip can drive any array of LEDs, but this platform only knows displays whose segments
+[I²C](/components/i2c/). The chip can drive any array of LEDs, but this platform only supports displays whose segments
 are wired as characters.
 
 The platform is based on the
 [ht16k33_alpha](https://github.com/ssieb/esphome_components/tree/master/components/ht16k33_alpha) external
-component by ssieb, generalized so other boards can be added.
+component by ssieb, generalized to support multiple board types.
 
 ## Supported Displays
 
 | Display                                                                 | `device`               |
 | ----------------------------------------------------------------------- | ---------------------- |
 | [Adafruit 0.56" 4-Digit 7-Segment](https://www.adafruit.com/product/878) | `ADAFRUIT_7_SEG_.56IN` |
+| [Adafruit 1.2" 4-Digit 7-Segment](https://www.adafruit.com/product/1270) | `ADAFRUIT_7_SEG_1.2IN` |
+| [Adafruit 0.56" 4-Digit 14-Segment](https://www.adafruit.com/product/1911) | `ADAFRUIT_14_SEG` |
+| [Sparkfun 14 segment QWIIC display](https://www.sparkfun.com/sparkfun-qwiic-alphanumeric-display-red.html) | `SPARKFUN_14_SEG` |
+
+You can also append `_FLIPPED` to any of the device types to use the device upside-down.
 
 The only thing that differs between boards is how the LEDs are wired to the driver, so another board wired like a
 supported one works with that `device` setting.
