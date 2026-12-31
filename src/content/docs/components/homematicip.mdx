@@ -146,13 +146,14 @@ api:
             code: !lambda return code;
 ```
 
-1. Reset the device to its factory settings, as described in its manual, if it was paired before.
+1. If the device was paired before, unpair it with its old access point, or reset it to its factory settings, as
+   described in its manual.
 1. Scan the QR code with a phone, and run the action with its text and the `number` of the device.
 1. Bring the device into pairing mode within 5 minutes. It is in this mode for 3 minutes after it gets power, and again
    after a short press of its system button.
 
 The log shows when the device is paired. It stays paired after restarts and updates, and needs its code again only if it
-is reset.
+is reset or unpaired.
 
 ### `homematicip.pair` Action
 
@@ -168,9 +169,31 @@ This [action](/automations/actions/#all-actions) lets a device join in the next 
 A new board with the same `network_key` and the same numbers takes over the devices without pairing them again. Never
 run two boards with the same `network_key` at the same time.
 
-With another `network_key`, all devices have to be reset and paired again.
+With another `network_key`, all devices have to be paired again. Unpair them before you change the key, or reset them.
 
-To remove a device, delete it from the configuration and reset it to its factory settings.
+To remove a device, run the `homematicip.unpair` action, and delete the device from the configuration once the log shows
+that it is unpaired. If it is out of reach, reset it to its factory settings instead.
+
+### `homematicip.unpair` Action
+
+This [action](/automations/actions/#all-actions) makes a device forget the `network_key`, so that it can be paired again
+without a reset. If the device is out of reach, this happens when it sends something again, unless the board was
+restarted or another device got its number in the meantime.
+
+```yaml
+api:
+  actions:
+    - action: unpair_homematicip
+      variables:
+        number: int
+      then:
+        - homematicip.unpair:
+            number: !lambda return number;
+```
+
+- **number** (**Required**, int, [templatable](/automations/templates/)): The `number` of the device in the
+  configuration.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip` component.
 
 ## Switch
 
