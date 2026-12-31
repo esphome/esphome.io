@@ -146,7 +146,8 @@ sensor:
 - **midea_id** (*Optional*, [ID](/guides/configuration-types/#id)): The `midea` climate to read from. Only needed with
   more than one.
 - **energy_format** (*Optional*, string): How the appliance encodes `total_energy`, `current_energy` and
-  `real_time_power`. One of `BCD` (most appliances) or `BINARY`. If the values look wrong, try the other one. Defaults
+  `real_time_power`. One of `BCD` (most appliances) or `BINARY`. If the values look wrong, try the other one. With
+  `BCD`, these sensors become unknown and a warning is logged once the appliance sends data that is not BCD. Defaults
   to `BCD`.
 - **error_code** (*Optional*): The appliance error code; `0` means no error. All options from
   [Sensor](/components/sensor/).
@@ -166,7 +167,8 @@ sensor:
   [Sensor](/components/sensor/).
 - **total_energy** (*Optional*): Total energy use in kWh. All options from [Sensor](/components/sensor/).
 - **current_energy** (*Optional*): Energy use of the current run in kWh. All options from [Sensor](/components/sensor/).
-- **real_time_power** (*Optional*): Power use in W, from the same report as the energy values. All options from
+- **real_time_power** (*Optional*): Power use in W, from the same report as the energy values. Only useful with
+  `energy_format: BINARY`; with `BCD` it is the same value as the climate's `power_usage` sensor. All options from
   [Sensor](/components/sensor/).
 - **indoor_humidity** (*Optional*): Measured indoor humidity in %, on appliances with a humidity sensor. The climate's
   `humidity_setpoint` sensor is the humidity setpoint, not this measurement. All options from
