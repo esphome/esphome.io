@@ -26,7 +26,7 @@ Some drives do not fit, see [Unsuitable Drives](#unsuitable-drives).
 > and use a hardware interlock where possible, see [Interlocking](/components/switch/gpio/#interlocking).
 
 ```yaml
-# Example configuration entry
+# Example configuration entry; the thresholds depend on the actuator, see "Finding the Thresholds"
 valve:
   - platform: current_based
     name: "Mixing Valve"
@@ -107,8 +107,8 @@ valve:
   update interval of the sensors. Defaults to `5s`.
 
 - **obstacle_rollback** (*Optional*, percentage): How far the valve moves back after an obstacle. It moves back only
-  once until the next command. Leave it at `0%` for a shut-off valve: it would open again after it met an obstacle
-  while closing. Defaults to `0%`, which only stops the valve.
+  once until the next command. Needs an obstacle threshold. Leave it at `0%` for a shut-off valve: it would open again
+  after it met an obstacle while closing. Defaults to `0%`, which only stops the valve.
 
 - **malfunction_detection** (*Optional*, boolean): Stop when current flows in the circuit of the other direction
   (typically a welded relay). Must be `false` if one sensor measures both directions. Defaults to `true`.
@@ -133,6 +133,9 @@ the current sets the valve to fully open or fully closed:
   the run it only stops.
 - A command closer to the current position than 0.5%, or than `50ms` of run time, does not start a run. A command to
   open or close fully does, unless the current already confirmed that end position.
+
+The position is saved at every stop. If a controller moves the valve often, a longer `flash_write_interval` reduces
+the [flash wear](/components/preferences/#flash-wear).
 
 The position cannot be set from a lambda: writing to `id(my_valve).position` has no effect.
 
@@ -183,6 +186,9 @@ keeps the estimated position in that case.
 > Many power meter sensors report every `60s` by default. Set their `update_interval` well below `sensor_timeout`,
 > or every run stops after a few seconds. The same happens with a filter that holds readings back, such as `delta`:
 > the current of a running motor hardly changes. Use an internal sensor without such filters for the valve.
+>
+> The `current` sensor of an [HLW8012 or BL0937](/components/sensor/hlw8012/) pauses while the chip measures the
+> voltage. Use its `power` sensor for the valve.
 
 ## Finding the Thresholds
 
@@ -201,6 +207,9 @@ Run the valve once in each direction and look at the history of both sensors:
 - `sensor_timeout` stops the valve when the sensor stops reporting.
 - `max_duration` always applies, also without a setting.
 - By default it does not roll back from an obstacle.
+- The configuration is checked more strictly: run times of at least `100ms`, an obstacle threshold above the moving
+  threshold and set if `obstacle_rollback` is used, `max_duration` longer than the run times and
+  `start_sensing_delay`, and `malfunction_detection: false` if one sensor measures both directions.
 - The position cannot be set from a lambda.
 - The estimated position stays between 1% and 99%, and open/close commands at an estimated end position drive into the
   end switch (see above).
