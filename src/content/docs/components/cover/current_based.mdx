@@ -79,6 +79,12 @@ cover:
   otherwise the cover often reaches the end anyway. `open_duration` remains the time up to the end. From `10ms` to
   half of `open_duration`. By default the cover opens up to the end.
 
+  Measure `open_duration` from one end to the other. If it is wrong by more than the margin, the cover reaches the end
+  or stops too low. If opening takes longer than closing, the position assumes that both are equally fast near the open
+  end, as with a roller shutter, and that opening is slower further down. If your drive opens slower near the open end
+  too, each short run from there stops a little lower than the one before until the cover reaches the end again. Use a
+  smaller `reference_run_every` then.
+
 - **reference_run_every** (*Optional*, int): With `open_end_margin`, every how many full openings the cover goes up to
   the end, to correct the position. The first full opening after a restart does this too. The count starts again
   whenever the cover reaches the end. From `2` to `255`. Defaults to `10`.
