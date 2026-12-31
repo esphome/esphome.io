@@ -91,7 +91,8 @@ valve:
   command to this valve must come after that; otherwise both relays may stay on, or the valve may report a wrong end
   position. The motor counts as running until the action returns, so a step that blocks also makes the position less
   exact. All delays of the action together must be shorter than `direction_change_wait_time`. The action also runs
-  after a restart, before the first run, and on a stop command even if the valve already stands still.
+  after a restart, before the first run, and on a stop command even if the valve already stands still. After a restart
+  it may run before a connection such as MQTT is up; it then runs again once everything is set up.
 
 - **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be longer
   than `open_duration`, `close_duration` and `start_sensing_delay`. Defaults to 1.5 times the longer of the two run
