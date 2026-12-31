@@ -16,9 +16,8 @@ which is used to configure the driver chip.
 
 ## Supported boards and driver chips
 
-The driver supports a number of display driver chips, and can be configured for custom displays. As well as support for
-driver chips, there are also specific configurations for several ESP32 boards with integrated displays. For those boards
-the predefined configuration will set the correct pins and dimensions for the display.
+The driver supports custom displays and boards with integrated displays on ESP32 and RP2350.
+For supported boards the model sets the pins and dimensions.
 
 For custom displays, the driver can be configured with the correct pins and dimensions, and the driver chip can be
 specified, or a custom init sequence can be provided.
@@ -48,6 +47,7 @@ option is `model`.
 | ESP32-S3-TOUCH-LCD-4.3       | RPI         | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-4.3.htm](https://www.waveshare.com/esp32-s3-touch-lcd-4.3.htm)                                                                                           |
 | ESP32-S3-TOUCH-LCD-7-800X480 | RPI         | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-7.htm](https://www.waveshare.com/esp32-s3-touch-lcd-7.htm)                                                                                               |
 | GUITION-4848S040             | ST7701s     | Guition      | [https://devices.esphome.io/devices/Guition-ESP32-S3-4848S040](https://devices.esphome.io/devices/Guition-ESP32-S3-4848S040)                                                                           |
+| PIMORONI_PRESTO              | ST7701s     | Pimoroni     | [Presto](https://shop.pimoroni.com/products/presto/) |
 | SEEED-INDICATOR-D1           | ST7701s     | Seeed Studio | [https://www.seeedstudio.com/SenseCAP-Indicator-D1L-p-5646.html](https://www.seeedstudio.com/SenseCAP-Indicator-D1L-p-5646.html)                                                                       |
 | T-PANEL-S3                   | ST7701s     | Lilygo       | [https://lilygo.cc/products/t-panel-s3](https://lilygo.cc/products/t-panel-s3)                                                                                                                         |
 | T-RGB-2.1                    | ST7701s     | Lilygo       | [https://lilygo.cc/products/t-rgb](https://lilygo.cc/products/t-rgb)                                                                                                                                   |
@@ -79,8 +79,9 @@ display:
 
 ## Usage
 
-This component requires an ESP32 (usually an ESP32-S3 because of the number of GPIO pins required) and the use of
-ESP-IDF. PSRAM is a requirement due to the size of the display buffer.
+### ESP32
+
+On supported ESP32 boards, use ESP-IDF and enable PSRAM for the display buffer.
 
 <Figure
   src="/images/indicator.jpg"
@@ -98,6 +99,52 @@ display:
     model: WAVESHARE-4-480x480
     id: my_display
 ```
+
+### RP2350
+
+The RP2350 supports one 480×480 display with 256 simultaneous colours. It needs 225 KiB of SRAM for
+scanout and 225 KiB of PSRAM for drawing, plus space for the application. It uses three PIO1 state machines
+and six DMA channels. Large changes can tear while the display refreshes.
+
+The Pimoroni Presto uses [software SPI](/components/spi/) for 9-bit commands and GPIO45 for the backlight.
+This example displays the test card.
+
+```yaml
+rp2:
+  board: pimoroni_pico_plus_2w
+
+spi:
+  interface: software
+  clk_pin: GPIO26
+  mosi_pin: GPIO27
+
+display:
+  - platform: mipi_rgb
+    model: PIMORONI_PRESTO
+
+switch:
+  - platform: gpio
+    pin: GPIO45
+    restore_mode: ALWAYS_ON
+    internal: true
+    id: backlight
+```
+
+For [LVGL](/components/lvgl/), set `auto_clear_enabled: false` and `update_interval: never` on the display.
+Start with `buffer_size: 12%` and `update_when_display_idle: true` under `lvgl`.
+
+Two display options are available on RP2350:
+
+- **palette** (*Optional*): `FIXED` (default) uses a colour cube and extra greys. `LVGL` builds a palette from
+  the configured LVGL colours at compile time. Colours supplied only by lambdas or images are approximated.
+- **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
+  reduce banding on gradients. It can add texture to flat colours.
+
+Custom panels must support a continuously high DE signal and big-endian RGB565 without offsets or padding.
+Use non-inverted GPIOs below GPIO32 for the RGB bus. Wire 16 consecutive GPIOs from red MSB to blue LSB.
+List each colour's pins in reverse order in YAML. Connect VSYNC to the GPIO immediately after HSYNC.
+Each horizontal porch and pulse must last 3 to 16,386 clocks. Each vertical interval must be positive,
+with at most 512 lines per frame including blanking.
 
 ## Configuration options
 
@@ -147,8 +194,8 @@ display:
 - **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
 - **vsync_front_porch** (*Optional*, int): The vertical front porch length.
 - **vsync_back_porch** (*Optional*, int): The vertical back porch length.
-- **pclk_frequency** (*Optional*): Set the pixel clock speed, from 4MHz to 100MHz. Defaults to 40MHz unless the model
-  sets its own.
+- **pclk_frequency** (*Optional*): Set the pixel clock speed from 4MHz to 100MHz on ESP32 or 4MHz to 11MHz on RP2350.
+  The default is 40MHz unless the model sets its own. Set this explicitly for a custom RP2350 panel.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 
 The horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values are optional, but will
