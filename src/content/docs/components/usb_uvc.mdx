@@ -10,8 +10,9 @@ and show its pictures in Home Assistant (or any other native API client) through
 framework.
 
 It works with webcams of the USB Video Class (UVC) that send MJPEG, which most webcams do. The camera does the
-JPEG encoding, so the ESP only passes the frames on. It uses Espressif's `usb_host_uvc` driver on the
-[USB Host](/components/usb_host/) component, which is set up automatically.
+JPEG encoding, so the ESP only passes the frames on; a frame that arrives incomplete is skipped. It uses
+Espressif's `usb_host_uvc` driver on the [USB Host](/components/usb_host/) component, which is set up
+automatically.
 
 A webcam behind a USB hub needs `enable_hubs` in the [USB Host](/components/usb_host/) configuration. On the
 ESP32-P4 the webcam must be on the high-speed USB port: `jtag_port` in the USB Host configuration is not supported.
@@ -36,10 +37,15 @@ usb_uvc:
 - **pid** (*Optional*, int): The USB product ID of the camera to use. Defaults to `0`, any product.
 - **resolution** (*Optional*, string): The resolution, written as `WIDTHxHEIGHT`, for example `640x480`. Must
   be an MJPEG resolution the camera supports. Defaults to `640x480`. If the camera does not offer it, the stream
-  does not open, and the formats and resolutions the camera offers are logged at the `DEBUG` level.
+  does not open, and the formats and resolutions the camera offers are logged at the `DEBUG` level. Set to `auto`
+  to use the first MJPEG resolution the camera lists; a camera that lists none does not open. The camera must still
+  offer `framerate` at that resolution.
 - **framerate** (*Optional*, framerate): The frame rate to ask the camera for, a whole number between `1fps` and
   `60fps`. Defaults to `15fps`. Must be a rate the camera offers for the resolution, or the stream does not open.
   A webcam can send fewer frames than asked, for example in poor light.
+- **max_framerate** (*Optional*, framerate): The highest rate at which frames are passed on to clients, between
+  `1fps` and `60fps`. Must not be above `framerate`. The camera keeps sending at `framerate` and the frames in
+  between are dropped, which sends less over the network. By default every frame is passed on.
 - **idle_framerate** (*Optional*, framerate): The rate at which a picture is taken for Home Assistant when no
   client is streaming or asking for one, between `0fps` and `1fps`. Defaults to `0.1fps`. Set to `0fps` to take
   no pictures while idle.

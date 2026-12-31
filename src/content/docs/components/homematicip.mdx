@@ -12,16 +12,36 @@ it pairs the devices with the QR code on their label, and needs neither of these
 
 These devices are supported:
 
-| Device                                          | Model                 |
-| ----------------------------------------------- | --------------------- |
-| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` |
+| Device | Model | Platform |
+| --- | --- | --- |
+| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event |
+| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration) |
+| [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch |
+
+The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
+Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
+either. The Room Thermostat 230 V is supported for floor heating.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
+[shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
+[light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
+[thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
+[room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
 
 ## Radio
 
 The devices use the 868 MHz band and the packet format of a CC1101 radio. An [SX126x](/components/sx126x/) radio can
-send and receive it. This example is for the [Heltec Wireless Stick V3](https://heltec.org/project/wireless-stick-v3) in
+send and receive it as well.
+
+The easiest way is a finished board with an ESP32 and an SX1262, such as the one below. There is nothing to solder, and
+it has a connector for a proper antenna.
+
+A [CC1101](/components/cc1101/) handles the packet format, including the whitening, in hardware, so on paper it is the
+better match. But there are few finished boards with it, and the usual modules are hard to solder: the pads are only
+2 mm apart, and some are partly cut off. Some modules are also off frequency and receive little or nothing, see
+[Frequency Offset](/components/cc1101/#frequency-offset).
+
+This example is for the [Heltec Wireless Stick V3](https://heltec.org/project/wireless-stick-v3) in
 its version for 863 to 928 MHz, which has the ESP32 and an SX1262 on one board. For other boards, such as the
 [XIAO ESP32S3 with Wio-SX1262](https://wiki.seeedstudio.com/wio_sx1262_with_xiao_esp32s3_kit/), change the pins,
 `hw_version`, `rf_switch` and `tcxo_voltage`:
@@ -94,6 +114,10 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
   - **model** (**Required**, string): The model of the device, from the table above.
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
     `homematicip.turn_on_for` action refer to. Required if there is more than one device.
+  - **slat_time** (*Optional*, [Time](/guides/configuration-types/#time)): Only for a shutter control. How long it needs
+    to turn the slats of a blind, up to `60s`. It then closes them after each move, except when it opens completely.
+    Their angle cannot be set. Defaults to `0s`, for a shutter.
+  - **heating_type** and **valve_type**: Required for `bosch-thermostat-230v` only. See [Climate](#climate).
 - **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The
   [packet interface](/components/packet_interface/) to use. Required if there is more than one.
 - **time_id** (*Optional*, [ID](/guides/configuration-types/#id)): The [time](/components/time/) component to use.
@@ -162,7 +186,9 @@ switch:
 ```
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
-  is more than one.
+  is more than one device.
+- **type** (*Optional*, string): `relay` to switch the device, or `child_lock` for the child lock of a thermostat, as
+  described in [Settings of the Thermostat](#settings-of-the-thermostat). Defaults to `relay`.
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
@@ -192,6 +218,123 @@ stays that way. The switch or light shows a few seconds late that the time is ov
 Do not use this action for door openers. If the answer of the device is lost, the command is sent again, so a short time
 can run twice and a longer one can last some seconds longer.
 
+## Climate
+
+The thermostat measures the temperature and the humidity, and opens and closes the valves of the floor heating itself.
+ESPHome sets the mode (off, heat or cool) and the temperature, from 5 to 30 °C in steps of 0.5 °C. Cooling needs a heat
+pump that supports it.
+
+The entity shows what the thermostat reports, including changes made with its control dial. There is one temperature
+for both heating and cooling, so set a new one when you change between them. The thermostat is off for a moment then.
+If the connection is lost during the change, it can stay off until some minutes after the connection is back. It then
+returns to the last mode and temperature. A temperature that you set while the thermostat is off is used when you turn
+it on again. If the thermostat is out of reach, the climate entity behaves like the [switch](#switch).
+
+```yaml
+homematicip:
+  network_key: !secret homematicip_network_key
+  devices:
+    - id: office_thermostat
+      number: 2
+      model: bosch-thermostat-230v
+      heating_type: floor_heating
+      valve_type: normally_closed
+
+climate:
+  - platform: homematicip
+    homematicip_device_id: office_thermostat
+    name: "Office Thermostat"
+```
+
+This device needs two more options:
+
+- **heating_type** (**Required**, string): What the thermostat controls. One of `floor_heating`,
+  `floor_heating_low_energy`, `radiator`, `passive_convector` and `active_convector`.
+- **valve_type** (**Required**, string): The type of the valve actuators, `normally_closed` (closed without
+  power) or `normally_open` (open without power).
+
+The climate entity has these options:
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The thermostat. Required if there is
+  more than one device. A thermostat can have only one climate entity.
+- All other options from [Climate](/components/climate/#base-climate-configuration).
+
+> [!WARNING]
+> With the wrong valve type, the valves are open when they should be closed. The house then heats without need, or stays
+> cold in winter. The thermostat cannot notice this, so check the type on the valve actuators.
+
+### Settings of the Thermostat
+
+These entities are optional. They change what is stored in the thermostat.
+
+```yaml
+select:
+  - platform: homematicip
+    homematicip_device_id: office_thermostat
+    heating_type:
+      name: "Office Heating Type"
+    valve_type:
+      name: "Office Valve Type"
+
+number:
+  - platform: homematicip
+    homematicip_device_id: office_thermostat
+    temperature_offset:
+      name: "Office Temperature Offset"
+
+switch:
+  - platform: homematicip
+    homematicip_device_id: office_thermostat
+    type: child_lock
+    name: "Office Child Lock"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The thermostat, as for the climate
+  entity. Required if there is more than one device.
+- **heating_type** (*Optional*) and **valve_type** (*Optional*): A `select` needs at least one of them. All options from
+  [Select](/components/select/#base-select-configuration).
+- **temperature_offset** (**Required**): Corrects the measured temperature, from -3.5 to 3.5 °C in steps of 0.1 °C. All
+  options from [Number](/components/number/#base-number-configuration).
+- **type** (**Required**, string): `child_lock` for the switch that locks the controls of the thermostat. All options
+  from [Switch](/components/switch/#base-switch-configuration). **restore_mode** has no effect.
+
+With a `select`, the option that was last selected counts, even after a restart or an update. The one in the
+configuration replaces it when you change the configuration, and on a new board. So change the configuration as well.
+Without a `select`, only the configuration counts.
+
+An entity shows its new value when the thermostat has confirmed it. If the thermostat is out of reach, the setting is
+sent when it is back. All settings are sent again after it was reset and paired again. Until you set them for the first
+time, the offset is unknown and the child lock shows off, whatever is stored in the thermostat. If you remove the
+number or the switch, the thermostat keeps the last value, so turn the child lock off first. If you remove a select,
+the value in the configuration is sent again.
+
+### After a Power Failure
+
+Without power, the thermostat forgets the mode and the temperature, but not its settings. When the power is back, it
+starts with a program of its own at 17 °C. ESPHome then sets the last mode and temperature again within a few seconds.
+Until then, the entity shows heating to 17 °C, even if the thermostat was off before. If ESPHome is not running, the
+thermostat follows its program until ESPHome is back.
+
+A new thermostat also follows its own program, until a mode or a temperature is set in ESPHome or with its control dial.
+
+## Light
+
+For a lamp, the `light` platform can be used instead of the [switch](#switch). It shows the new state at once. If
+the command does not reach the device, the light goes back to the last reported state after a few seconds, with a
+warning in the log. After a restart, it shows off until the device reports its state.
+
+```yaml
+light:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    name: "Office Light"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that switches the lamp.
+  Required if there is more than one device.
+- All other options from [Light](/components/light/#config-light), except **effects**, which would use up the airtime,
+  and **initial_state**, **restore_mode** and **restore_state**, as the device keeps its state itself.
+
 ## Event
 
 Each button of a light control can start an automation, with a different event for a short and a long press: `press` and
@@ -219,6 +362,48 @@ ignored press.
 > [!WARNING]
 > Someone who blocks the radio while you press a button can record this press and send it later. Do not use these events
 > for anything that has to be secure, such as opening a garage door.
+
+## Cover
+
+The state is the one that the device reports, also when someone uses its buttons. While the shutter moves, the cover
+shows the direction, and the new position when it stops. If the device is out of reach, the cover behaves like the
+[switch](#switch). While the position is not known, for example during a calibration, it shows 50 %.
+
+The device works out the position from the time that the shutter moves. After pairing, [calibrate](#calibration) it
+once.
+
+After a power failure, the device takes the shutter for open until it has reached an end. If the position is wrong,
+close the shutter completely once.
+
+```yaml
+cover:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    name: "Office Shutter"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- All other options from [Cover](/components/cover/#base-cover-configuration).
+
+### Calibration
+
+The `button` platform has a button that starts a calibration. The shutter then opens, closes and opens again, and the
+device measures how long this takes. The button needs a cover for the same device.
+
+If you stop the calibration, the shutter first goes to one of its ends with the next move, to find its position again.
+
+```yaml
+button:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    calibrate:
+      name: "Calibrate Office Shutter"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
 
 ## Binary Sensor
 
@@ -248,6 +433,12 @@ binary_sensor:
 - [SX126x Component](/components/sx126x/)
 - [SX126x Packet Interface](/components/packet_interface/sx126x/)
 - [Binary Sensor Component](/components/binary_sensor/)
+- [Button Component](/components/button/)
+- [Climate Component](/components/climate/)
+- [Cover Component](/components/cover/)
 - [Event Component](/components/event/)
+- [Light Component](/components/light/)
+- [Number Component](/components/number/)
+- [Select Component](/components/select/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
