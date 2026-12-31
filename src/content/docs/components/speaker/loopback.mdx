@@ -8,7 +8,7 @@ virtual [microphone](/components/microphone/) that captures a copy of the playba
 [Micro Wake Word](/components/micro_wake_word/#playback-rejection) can use this copy to ignore the word
 “stop” in a spoken reply.
 
-This platform requires an ESP32. It uses 128 KiB of RAM for playback history,
+This platform requires an ESP32. Each loopback speaker uses 128 KiB of RAM for playback history,
 in PSRAM when available, otherwise in internal RAM.
 
 ## Configuration
@@ -29,6 +29,48 @@ Send audio to `loopback_speaker`. Audio sent directly to `i2s_speaker` bypasses 
 If you use a [mixer](/components/speaker/mixer/), set its `output_speaker` to `loopback_speaker` to capture
 both announcements and music.
 
+## Lower Microphone Rate
+
+Micro Wake Word needs 16 kHz audio. If the output plays at a higher rate, set the microphone's `sample_rate` to
+`16000`. The playback `sample_rate` must be a multiple of it, for example `48000`. The microphone then averages
+groups of samples, which is accurate enough for playback rejection.
+
+```yaml
+speaker:
+  - platform: loopback
+    id: loopback_speaker
+    output_speaker: i2s_speaker
+    sample_rate: 48000
+    microphone:
+      id: playback_mic
+      sample_rate: 16000
+```
+
+## Several Outputs
+
+A device can play audio on more than one output, for example the internal speaker, a line out on its own I²S bus
+or a USB audio device. Put a loopback speaker in front of each output. One of them has the microphone, and the
+others add their playback to it with `merge_into`. Then the microphone hears all outputs, and an announcement on any
+of them does not wake the device.
+
+```yaml
+speaker:
+  - platform: loopback
+    id: loopback_speaker
+    output_speaker: i2s_speaker
+    sample_rate: 48000
+    microphone:
+      id: playback_mic
+      sample_rate: 16000
+  - platform: loopback
+    id: line_out_loopback
+    output_speaker: line_out_speaker
+    sample_rate: 48000
+    merge_into: loopback_speaker
+```
+
+Up to 3 loopback speakers can be merged into one. A merged loopback speaker has no microphone task of its own.
+
 On a chip with two cores, the microphone task runs on core 1. If you use it with Micro Wake Word, set
 [`task_core: 0`](/components/micro_wake_word/#configuration-variables) there. Otherwise playback audio can get lost
 when two sounds start at the same time.
@@ -39,10 +81,16 @@ when two sounds start at the same time.
 - **output_speaker** (**Required**, [ID](/guides/configuration-types/#id)): The speaker that plays the audio.
 - **sample_rate** (**Required**, integer): The sample rate of the audio in Hz. Use `16000`, `24000`, `32000`,
   `44100` or `48000`. The input and output must use the same rate. The loopback speaker does not resample audio.
-- **microphone** (**Required**): The virtual microphone that provides 16-bit mono audio at `sample_rate`.
+- **microphone** (*Optional*): The virtual microphone that provides 16-bit mono audio. Exactly one of
+  `microphone` and `merge_into` is required.
 
   - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID to use as a microphone source.
+  - **sample_rate** (*Optional*, integer): The sample rate of the microphone in Hz. The playback `sample_rate` must
+    be a multiple of it. Defaults to the playback `sample_rate`.
   - All options from [Base Microphone Configuration](/components/microphone/#config-microphone).
+
+- **merge_into** (*Optional*, [ID](/guides/configuration-types/#id)): Another loopback speaker with a microphone.
+  This speaker's playback is added to that microphone. The other loopback speaker must have the same `sample_rate`.
 
 - **task_stack_in_psram** (*Optional*, boolean): Whether to put the 8 KiB stack of the microphone task in PSRAM
   instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Defaults to `false`.
