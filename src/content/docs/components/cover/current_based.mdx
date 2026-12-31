@@ -14,7 +14,8 @@ integrated mechanical endstops. During cover operation, the component monitors t
 to detect when the motor has stopped.
 
 When fully open or close is requested, the corresponding relay will stay on until the current the motor is
-consuming goes below a certain amount. The amount of current needs to be specified in the configuration.
+consuming goes below a certain amount (with `open_end_margin`, most openings stop shortly before
+that). The amount of current needs to be specified in the configuration.
 
 Open and close durations can be specified to allow ESPHome to approximate the current position of the cover.
 
@@ -73,13 +74,14 @@ cover:
   should drain to consider the cover is blocked during opening.
 
 - **open_end_margin** (*Optional*, [Time](/guides/configuration-types/#time)): Stop this long before the open end
-  when the cover is opened fully, for drives that hit a hard stop there. The cover still reports that it is fully
-  open. Choose more than the open time varies from run to run, otherwise the cover often reaches the end anyway. At
-  most half of `open_duration`. By default the cover opens up to the end.
+  when the cover is opened fully, for drives that hit a hard stop there. The cover then reports that it is fully open,
+  and positions in between refer to the way up to this stop. Choose more than the open time varies from run to run,
+  otherwise the cover often reaches the end anyway. `open_duration` remains the time up to the end. At most half of
+  `open_duration`. By default the cover opens up to the end.
 
 - **reference_run_every** (*Optional*, int): With `open_end_margin`, every how many full openings the cover goes up to
-  the end, to correct the position. The first full opening after a restart does this too. At least `2`. Defaults to
-  `10`.
+  the end, to correct the position. The first full opening after a restart does this too. The count starts again
+  whenever the cover reaches the end. From `2` to `255`. Defaults to `10`.
 
 - **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The close current sensor.
 - **close_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that should
