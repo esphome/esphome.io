@@ -414,6 +414,13 @@ position that the device was told to reach. While that is not known, for example
 shows 50 %.
 
 ```yaml
+homematicip:
+  # ...
+  devices:
+    - id: floor_heating
+      number: 3
+      model: hmip-falmot-c8
+
 valve:
   - platform: homematicip
     homematicip_device_id: floor_heating
@@ -424,7 +431,7 @@ valve:
 
 - **channel** (**Required**, int): The channel of the valve, from `1` to `8`.
 - **close_after** (*Optional*, [Time](/guides/configuration-types/#time)): The device closes the valve by itself when no
-  position was set for this long, from `10min` to `24h`. By default, the valve stays open.
+  position was set for this long, from `10min` to `24h`. By default, the device does not close the valve by itself.
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the valve.
   Required if there is more than one device.
 - All other options from [Valve](/components/valve/#base-valve-configuration).
@@ -434,9 +441,10 @@ valve:
 > automation fails. The heating then goes on without control.
 
 With `close_after`, an automation has to set the position again at least three times within this time, also if it is
-still the same. The board does not do this by itself. The same position is sent every 4 minutes at most, a new one at
-once. Do not set a valve to a new position more often than once a minute, as all devices share the [airtime](#radio).
-When the device closes a valve by itself, the valve can still show its last position until the device next reports.
+still the same. The board does not do this by itself. The same position is sent every 4 minutes at most, or after 1
+minute if the last command was lost or something else moved the valve. A new one is sent at once. Do not set a valve to
+a new position more often than once a minute, as all devices share the [airtime](#radio). When the device closes a valve
+by itself, the valve can still show its last position until the device next reports.
 
 ## See Also
 
