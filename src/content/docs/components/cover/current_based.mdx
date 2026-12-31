@@ -73,7 +73,8 @@ cover:
 - **open_obstacle_current_threshold** (*Optional*, float): The amount of current in Amps the motor
   should drain to consider the cover is blocked during opening.
 
-- **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The close current sensor.
+- **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The close current sensor. It must read 0,
+  not `NaN`, while the motor is off.
 - **close_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that should
   be performed when the remote requests the cover to be closed.
 
@@ -123,7 +124,7 @@ Write the stop action so that it switches the relays off at once:
 
 - Turn the relays off first, before any `delay`. Whatever is left of the stop action when the new direction starts is
   cancelled. If the stop action sends a pulse or runs a [script](/components/script/) with a `delay`, set
-  `direction_change_wait_time` to more than that takes: a pulse would be cut off with its relay still on, and a script
+  `direction_change_wait_time` to more than it takes: a pulse would be cut off with its relay still on, and a script
   would go on and stop the new movement.
 - Do not put a `delay` before the relay in `open_action` or `close_action`: it counts as movement, so the position
   would be wrong. Use `direction_change_wait_time` for a pause.
