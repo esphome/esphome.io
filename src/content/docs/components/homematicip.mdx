@@ -22,6 +22,8 @@ The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
 either. The Room Thermostat 230 V is supported for floor heating.
 
+If your device is not in the list, you can [help to get it supported](#new-devices).
+
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
@@ -111,7 +113,8 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
 - **devices** (**Required**, list): The devices to control.
   - **number** (**Required**, int): A number of your choice from 1 to 255, different for each device. The device is
     paired with it, so with another number it has to be paired again.
-  - **model** (**Required**, string): The model of the device, from the table above.
+  - **model** (**Required**, string): The model of the device, from the table above, or `custom` for a
+    [new device](#new-devices).
   - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, which its entities and the
     `homematicip.turn_on_for` action refer to. Required if there is more than one device.
   - **slat_time** (*Optional*, [Time](/guides/configuration-types/#time)): Only for a shutter control. How long it needs
@@ -129,7 +132,7 @@ Keep it in your `secrets.yaml`. With another key, all devices have to be paired 
 A device is paired once, with the text of the QR code on its label. It looks like
 `XX01SG3014F711A000000000000001DLK00112233445566778899AABBCCDDEEFF`. The code contains the key of the device. With it
 and a recording of the pairing, others could calculate your `network_key`, so do not publish it. ESPHome needs the code
-only for pairing and does not keep it.
+only for pairing and does not keep it. Home Assistant stores the data of an action for some days, and so also this code.
 
 This makes the pairing available in Home Assistant, as an action under **Developer tools** > **Actions**:
 
@@ -427,6 +430,62 @@ binary_sensor:
   is more than one device.
 - **connected** (**Required**): All options from
   [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+
+## New Devices
+
+With the model `custom`, you can help to get a device supported that is not in the list. It needs mains power, as a
+device with a battery sleeps most of the time.
+
+1. Leave the log level at its default, and open the log.
+1. Pair the device as `custom`.
+1. Unplug it for 10 seconds, and then use each of its functions. Note what you did and when.
+1. Post the log, your notes and the short name on the label in the [discussions][discussions]. Never publish the QR code,
+   a photo of the label, or your `network_key`.
+
+```yaml
+homematicip:
+  # ...
+  devices:
+    - id: garden_valve
+      number: 5
+      model: custom
+```
+
+Until it is supported, automations can already use it:
+
+```yaml
+homematicip:
+  # ...
+  devices:
+    - id: garden_valve
+      number: 5
+      model: custom
+      channel: 1
+      on_message:
+        - lambda: |-
+            if ((message[0] & 0x3F) != 5)
+              return;  // Not a status
+            // The value of type 2 in channel 1 is a level in steps of 0.5 %. 255 means that it is not known.
+            const auto level = homematicip::find_value(message, 2, 1);
+            if (!level.empty() && level[0] <= 200)
+              id(garden_level).publish_state(level[0] / 2.0f);
+
+sensor:
+  - platform: template
+    id: garden_level
+    name: "Garden Valve"
+    unit_of_measurement: "%"
+```
+
+- **channel** (*Optional*, int): The board asks for the values of this channel when it starts, and when the device only
+  confirms a command. 0 to 15. Defaults to 0.
+- **on_message** (*Optional*, [Automation](/automations)): For each message of the device, with its bytes in `message`.
+  The first one is the type with some flags, the second one a number that counts up. The same message can come twice, if
+  the reply of the board was lost. Actions that wait, such as `delay`, are not possible.
+
+Buttons of such a device do not send anything yet, and long messages in several parts are not shown.
+
+[discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
 
