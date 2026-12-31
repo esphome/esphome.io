@@ -21,8 +21,8 @@ thresholds are then in W.
 Some drives do not fit, see [Unsuitable Drives](#unsuitable-drives).
 
 > [!WARNING]
-> Never drive both directions at once: most actuators are damaged by it. Before a change of direction and before the
-> first run after a restart, the valve runs the stop action and waits for `direction_change_wait_time`. Also set
+> Never drive both directions at once: most actuators are damaged by it. Before a change of direction and after a
+> restart, the valve runs the stop action and waits for `direction_change_wait_time` before the motor starts. Also set
 > `interlock` on the two relay switches, and use a hardware interlock where possible, see
 > [Interlocking](/components/switch/gpio/#interlocking).
 
@@ -67,7 +67,9 @@ valve:
 
 - **open_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
   the open direction. Do not put a delay before the step that switches the motor on: the run counts from the start of
-  the delay, and the missing current looks like the end position.
+  the delay, so the position becomes less exact. Such a delay must be shorter than `start_sensing_delay`, otherwise the
+  missing current looks like the end position. The validation finds this only for a simple `delay` that comes first
+  or after `turn_off` steps, not for one after another step, inside `if` or in a script.
 
 - **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that measures the current (or
   power) of the motor while closing.
@@ -88,7 +90,8 @@ valve:
   both relays off first and without delays, because a new command ends the actions still running. A step that sends a
   command to this valve must come after that; otherwise both relays may stay on, or the valve may report a wrong end
   position. The motor counts as running until the action returns, so a step that blocks also makes the position less
-  exact. A stop command runs this action even if the valve already stands still.
+  exact. All delays of the action together must be shorter than `direction_change_wait_time`. The action also runs
+  after a restart, before the first run, and on a stop command even if the valve already stands still.
 
 - **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be longer
   than `open_duration`, `close_duration` and `start_sensing_delay`. Defaults to 1.5 times the longer of the two run
@@ -115,7 +118,7 @@ valve:
 
 - **malfunction_detection** (*Optional*, boolean): Stop when current flows in the circuit of the other direction
   (typically a welded relay). This is only checked while the valve moves, and only with a reading of that circuit. An
-  end position therefore needs a reading of both sensors; if the other one is silent, it is detected after
+  end position therefore needs a new reading of both sensors; if the other one is silent, it is detected after
   `sensor_timeout`. Must be `false` if one sensor measures both directions. Defaults to `true`.
 
 - **malfunction_action** (*Optional*, [Action](/automations/actions/#all-actions)): The action to perform when a
