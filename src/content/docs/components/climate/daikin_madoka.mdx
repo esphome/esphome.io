@@ -64,27 +64,6 @@ The ventilation mode (Auto, Heat recovery, Bypass) is controlled through a separ
 `select` entity:
 
 ```yaml
-esp32_ble_tracker:
-  scan_parameters:
-    interval: 1100ms
-    window: 110ms
-    connection_scan_window: 30ms
-    active: false
-
-esp32_ble:
-  io_capability: display_yes_no
-  max_connections: 2
-
-ble_client:
-  - mac_address: XX:XX:XX:XX:XX:XX
-    id: vmc_giorno
-    auto_connect: true
-    on_numeric_comparison_request:
-      then:
-        - ble_client.numeric_comparison_reply:
-            id: vmc_giorno
-            accept: true
-
 climate:
   - platform: daikin_madoka
     name: "Madoka VMC Giorno"
@@ -104,6 +83,9 @@ The `select` entity has the following options:
 - **Auto**: The unit automatically switches between heat recovery and bypass.
 - **Heat recovery**: The outdoor air passes through the heat exchanger.
 - **Bypass**: The outdoor air bypasses the heat exchanger.
+
+This example assumes the BLE setup (`esp32_ble_tracker`, `esp32_ble`, and `ble_client`) is already configured.
+See the [BLE Client](/components/ble_client/) and [ESP32 BLE](/components/esp32_ble/) documentation for the required setup.
 
 ## Pairing
 
