@@ -67,9 +67,74 @@ usb_uvc:
   framerate: 10fps
 ```
 
+## Picture Controls
+
+Most webcams have controls for the picture, such as the brightness and the exposure. The `number`, `switch` and
+`select` platforms of `usb_uvc` add them as entities. All of them are optional.
+
+```yaml
+# Example configuration entry
+number:
+  - platform: usb_uvc
+    brightness:
+      name: Camera Brightness
+    exposure_time:
+      name: Camera Exposure Time
+
+switch:
+  - platform: usb_uvc
+    auto_exposure:
+      name: Camera Automatic Exposure
+
+select:
+  - platform: usb_uvc
+    power_line_frequency:
+      name: Camera Power Line Frequency
+```
+
+Not every webcam has every control. If the camera does not have one, setting it logs a warning; a number then has no
+value, and a switch or select keeps its last state. The other values are kept while the device runs: they can be set
+before a camera is connected, and the camera gets them again each time it connects. A control that was not set shows
+the value of the camera, read when it connects.
+
+### Number
+
+- **brightness**, **contrast**, **saturation**, **hue**, **sharpness**, **gamma**, **gain**,
+  **backlight_compensation**, **focus**, **zoom** (*Optional*): A percentage of the range that the camera has.
+- **white_balance_temperature** (*Optional*): The color temperature in kelvin, used while `auto_white_balance` is off.
+- **exposure_time** (*Optional*): The exposure time in milliseconds, used while `auto_exposure` is off.
+- **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
+
+Each number takes the options from [Number](/components/number/#base-number-configuration).
+
+### Switch
+
+- **auto_white_balance** (*Optional*): Let the camera choose the white balance.
+- **auto_exposure** (*Optional*): Let the camera choose the exposure.
+- **auto_focus** (*Optional*): Let the camera choose the focus.
+- **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
+
+Each switch takes the options from [Switch](/components/switch/#base-switch-configuration). `restore_mode` is
+`DISABLED` by default, so the camera starts in its own mode.
+
+While an automatic mode is on, the camera chooses the value of `white_balance_temperature`, `exposure_time` or `focus`
+itself, and a value that you set is used once the automatic mode is switched off. Many webcams start with the automatic
+modes on, so add the switch when you add one of these numbers. The number shows the value that the camera had when the
+automatic mode was switched on or the camera was connected; it does not follow the changes that the camera makes.
+
+### Select
+
+- **power_line_frequency** (*Optional*): The filter against flicker of lamps: `Off`, `50 Hz`, `60 Hz` or `Automatic`.
+- **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
+
+The select takes the options from [Select](/components/select/#base-select-configuration).
+
 ## See Also
 
 - [Camera](/components/camera/)
+- [Number](/components/number/)
+- [Switch](/components/switch/)
+- [Select](/components/select/)
 - [USB Host](/components/usb_host/)
 - [MIPI-CSI Camera](/components/mipi_csi/)
 - <APIRef text="usb_uvc.h" path="usb_uvc/usb_uvc.h" />
