@@ -208,6 +208,15 @@ seconds in order to blow out the dust accumulated inside the fan.
 The default automatic-cleaning interval is 168 hours (1 week) of uninterrupted use. Switching off the sensor resets
 this time counter.
 
+## Device Status
+
+On every update the component reads the sensor's device status register. While it reports a fan failure, a fan
+speed out of range, a laser failure or, on the SEN54 and SEN55, a gas or RH/T sensor error, the component is in the
+warning state and the fault is written to the log. The other sensor values are still published.
+
+The sensor keeps a fan or laser failure flagged until it is reset or power cycled. Restarting the ESP alone usually
+leaves the sensor powered, so the warning stays.
+
 ## `sen5x.start_fan_autoclean` Action
 
 This [action](/automations/actions/#all-actions) manually starts fan-cleaning.
