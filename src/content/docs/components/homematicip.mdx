@@ -17,15 +17,17 @@ These devices are supported:
 | [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, binary sensor |
 | [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration), [Binary Sensor](#binary-sensor) |
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, binary sensor |
+| [Bosch Smart Home Door/Window Contact][contact] | `bosch-door-window-contact` | [Binary Sensor](#binary-sensor), sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
-either. The Room Thermostat 230 V is supported for floor heating.
+either. The Room Thermostat 230 V is supported for floor heating. The newer Door/Window Contact II uses Zigbee as well.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 [thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
+[contact]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/doorwindow-contact-help/
 [room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
 
 ## Radio
@@ -407,13 +409,24 @@ button:
 
 ## Binary Sensor
 
-This sensor shows whether the board can reach the device. It is off when the device does not reply, and on again as soon
-as the board hears from it. After a restart it has no state until the board has asked each device once, one at a time.
+A binary sensor shows whether the board can reach a device. A door/window contact also has one for the opening and one
+for a low battery.
 
-A device sends something about every two hours, even if nothing changes. The board asks it only if it has been silent
-for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after you
-send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices within
-about two hours, or any device as soon as you send it a command.
+The sensor `connected` is off when the device does not reply, and on again as soon as the board hears from it. After a
+restart it has no state until the board has asked each device once, one at a time.
+
+Most devices send something about every two hours, even if nothing changes. The board asks them only if they have been
+silent for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after
+you send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices
+within about two hours, or any device as soon as you send it a command.
+
+A door/window contact reports each change at once, and its state every 2 to 3 minutes. The board never asks it, as it
+sleeps in between. If it is silent for 15 minutes, `connected` is off and `opening` is unknown. After a restart of the
+board, `opening` is unknown until the next message.
+
+> [!WARNING]
+> Someone who blocks the radio near the board can hide that a window was opened. Do not use a contact as the only
+> protection against burglars.
 
 ```yaml
 binary_sensor:
@@ -421,12 +434,37 @@ binary_sensor:
     homematicip_device_id: office_light
     connected:
       name: "Office Light Connected"
+  - platform: homematicip
+    homematicip_device_id: office_window
+    connected:
+      name: "Office Window Connected"
+    opening:
+      name: "Office Window"
+    low_battery:
+      name: "Office Window Battery Low"
+
+sensor:
+  - platform: homematicip
+    homematicip_device_id: office_window
+    battery_voltage:
+      name: "Office Window Battery Voltage"
 ```
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to watch. Required if there
   is more than one device.
-- **connected** (**Required**): All options from
+- **connected** (*Optional*): Whether the board can reach the device. All options from
   [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+- **opening** (*Optional*): Whether the door or window is open. Only for a door/window contact. All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+- **low_battery** (*Optional*): Whether the battery is low. Only for a door/window contact. All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+
+At least one of them is required.
+
+The sensor for a door/window contact:
+
+- **battery_voltage** (*Optional*): The voltage of the battery in V. All options from
+  [Sensor](/components/sensor/#base-sensor-configuration).
 
 ## See Also
 
