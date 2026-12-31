@@ -344,6 +344,46 @@ on_...:
                     args: [ 'response->status_code', 'body.c_str()' ]
 ```
 
+### Find an Item in a JSON Array
+
+A `200` response can still contain incomplete JSON if the body exceeds `max_response_buffer_size`.
+For example, the list from [Bitpont's market data API](https://www.bitpont.com/developers/markets/)
+can exceed the default `1 kB`. Allow enough space for the entire response, even if you only need one item.
+The JSON parser also needs memory.
+
+This button logs the symbol of the market with `id` set to `eth`. Looking it up by ID works even if the
+order of the items in `data.markets` changes.
+
+```yaml
+button:
+  - platform: template
+    name: "Look up market"
+    on_press:
+      - http_request.get:
+          url: https://www.bitpont.com/api/v1/read/gmx.markets
+          capture_response: true
+          max_response_buffer_size: 4kB
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) {
+                    ESP_LOGW("market", "HTTP status %d", response->status_code);
+                    return;
+                  }
+                  bool found = json::parse_json(body, [](JsonObject root) -> bool {
+                    for (JsonObject market : root["data"]["markets"].as<JsonArray>()) {
+                      if (market["id"] == "eth" && market["symbol"].is<const char *>()) {
+                        ESP_LOGI("market", "Symbol: %s", market["symbol"].as<const char *>());
+                        return true;
+                      }
+                    }
+                    return false;
+                  });
+                  if (!found) {
+                    ESP_LOGW("market", "Invalid JSON or missing market symbol");
+                  }
+```
+
 ## See Also
 
 - [json Component](/components/json/)
