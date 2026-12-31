@@ -74,6 +74,8 @@ cmt2300a:
   - 420 MHz to 510 MHz: `13dBm` or `20dBm`. No default: without it the radio only receives.
   - 902 MHz to 928 MHz: `20dBm`. No default: without it the radio only receives.
   - all others: the radio only receives.
+
+  There is also no default if the longest packet takes more than 3.2 seconds to send.
 - **rx_start** (*Optional*, boolean): Start the receiver on boot and after sending a packet. If turned off the radio
   sleeps instead. Defaults to `true`.
 - **data_rate** (*Optional*): SPI data rate, up to `5MHz`. Defaults to `1MHz`.
@@ -87,9 +89,10 @@ cmt2300a:
 
 ## `on_packet` Trigger
 
-The variable `x` of type `ByteView` holds the packet's bytes. It is only valid while the automation runs, so copy it to
-keep the bytes: `std::vector<uint8_t> copy = x;`. The variable `rssi` holds the signal strength in dBm. The variable
-`snr` is always `NAN`, as the radio does not measure it.
+The variable `x` of type `ByteView` holds the packet's bytes. It is only valid while the automation runs, so actions
+that wait, such as `delay`, are not allowed here. To use the bytes later, copy them to a
+[global variable](/components/globals/) and start a [script](/components/script/). The variable `rssi` holds the signal
+strength in dBm. The variable `snr` is always `NAN`, as the radio does not measure it.
 
 ```yaml
 cmt2300a:
@@ -97,7 +100,7 @@ cmt2300a:
   on_packet:
     then:
       - lambda: |-
-          char hex[190];
+          char hex[127];
           ESP_LOGD("lambda", "packet %s, rssi %.0f", format_hex_to(hex, x), rssi);
 ```
 
