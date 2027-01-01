@@ -1,0 +1,210 @@
+---
+description: "Instructions for setting up current-based valves in ESPHome."
+title: "Current Based Valve"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `current_based` valve platform controls a valve or mixing valve that is driven by an open/close motor with end
+switches, such as a three-point actuator. Like the [Current Based Cover](/components/cover/current_based/), it
+estimates the position from the run time and detects the end positions by the motor current: when the actuator's
+end switch cuts the motor, the current drops below a threshold. In Home Assistant it shows up as a valve with a
+position.
+
+It also stops the motor when the current rises above an obstacle threshold (with an optional rollback), when current
+flows in the circuit of the other direction (for example a welded relay), when a run takes longer than
+`max_duration`, and when the current sensor reads no value.
+
+The current sensors may also measure power, for example on a relay board with power metering per direction. The
+thresholds are then in W.
+
+Some drives do not fit, see [Unsuitable Drives](#unsuitable-drives).
+
+> [!WARNING]
+> Never drive both directions at once: most actuators are damaged by it. Before a change of direction and after a
+> restart, the valve runs the stop action and waits for `direction_change_wait_time` before the motor starts. Also set
+> `interlock` on the two relay switches, and use a hardware interlock where possible, see
+> [Interlocking](/components/switch/gpio/#interlocking).
+
+```yaml
+# Example configuration entry; the thresholds depend on the actuator, see "Finding the Thresholds"
+valve:
+  - platform: current_based
+    id: my_valve
+    name: "Mixing Valve"
+
+    open_sensor: open_current_sensor
+    open_moving_current_threshold: 0.05
+    open_duration: 120s
+    open_action:
+      - switch.turn_on: open_valve_switch
+
+    close_sensor: close_current_sensor
+    close_moving_current_threshold: 0.05
+    close_duration: 120s
+    close_action:
+      - switch.turn_on: close_valve_switch
+
+    stop_action:
+      - switch.turn_off: open_valve_switch
+      - switch.turn_off: close_valve_switch
+```
+
+## Configuration variables
+
+- **open_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that measures the current (or
+  power) of the motor while opening.
+
+- **open_moving_current_threshold** (**Required**, float): Above this current the motor counts as running while
+  opening. When the current falls to or below it, the valve is fully open.
+
+- **open_obstacle_current_threshold** (*Optional*, float): Above this current the motor counts as blocked while
+  opening. Must be greater than `open_moving_current_threshold`. Leave it out for actuators whose current does not
+  rise when blocked, such as those with a slip clutch.
+
+- **open_duration** (**Required**, [Time](/guides/configuration-types/#time)): The time the valve takes to open from
+  fully closed. At least `100ms`.
+
+- **open_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
+  the open direction. Do not put a delay before the step that switches the motor on: the run counts from the start of
+  the delay, so the position becomes less exact. Such a delay must be shorter than `start_sensing_delay`, otherwise the
+  missing current looks like the end position. The validation finds this only for a simple `delay` that comes first
+  or after `turn_off` steps, not for one after another step, inside `if` or in a script.
+
+- **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The sensor that measures the current (or
+  power) of the motor while closing.
+
+- **close_moving_current_threshold** (**Required**, float): Above this current the motor counts as running while
+  closing. When the current falls to or below it, the valve is fully closed.
+
+- **close_obstacle_current_threshold** (*Optional*, float): Above this current the motor counts as blocked while
+  closing. Must be greater than `close_moving_current_threshold`.
+
+- **close_duration** (**Required**, [Time](/guides/configuration-types/#time)): The time the valve takes to close from
+  fully open. At least `100ms`.
+
+- **close_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that starts the motor in
+  the close direction. The same applies as for `open_action`.
+
+- **stop_action** (**Required**, [Action](/automations/actions/#all-actions)): The action that stops the motor. Switch
+  both relays off first and without delays, because a new command ends the actions still running. A step that sends a
+  command to this valve must come after that; otherwise both relays may stay on, or the valve may report a wrong end
+  position. The motor counts as running until the action returns, so a step that blocks also makes the position less
+  exact. All delays of the action together must be shorter than `direction_change_wait_time`. The action also runs
+  after a restart, before the first run, and on a stop command even if the valve already stands still. After a restart
+  it may run before a connection such as MQTT is up; it then repeats every second until everything is set up.
+
+- **max_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The longest a run may take. Must be longer
+  than `open_duration`, `close_duration` and `start_sensing_delay`. Defaults to 1.5 times the longer of the two run
+  times, but at least that run time plus `start_sensing_delay` and `sensor_timeout`.
+
+- **start_sensing_delay** (*Optional*, [Time](/guides/configuration-types/#time)): How long after the start of a run
+  the current is not judged, because the motor takes some time to reach its running current. Only readings taken
+  after it count. Make it longer than the time over which the sensor measures or filters one reading; otherwise the
+  first reading still contains the standstill and looks like an end position. Obstacles are not detected during this
+  time. Defaults to `500ms`.
+
+- **direction_change_wait_time** (*Optional*, [Time](/guides/configuration-types/#time)): How long the motor stands
+  still before it runs in the other direction, also for the opposite command after a stop and before an obstacle
+  rollback. The valve shows as idle in the meantime. Any new command replaces the waiting run, and a toggle only
+  cancels it. Increase it if the maker of the actuator asks for a longer pause. Defaults to `300ms`.
+
+- **sensor_timeout** (*Optional*, [Time](/guides/configuration-types/#time)): If the sensor of the running direction
+  gives no reading for this long, the valve stops, logs a warning and keeps the estimated position. A `NaN` reading
+  stops it at once. Must be at least `100ms` and longer than the update interval of the sensors. Defaults to `5s`.
+
+- **obstacle_rollback** (*Optional*, percentage): How far the valve moves back after an obstacle, at most to 1% or
+  99%. It moves back only once until the next command. Needs an obstacle threshold. Leave it at `0%` for a shut-off
+  valve: it would open again after it met an obstacle while closing. Defaults to `0%`, which only stops the valve.
+
+- **malfunction_detection** (*Optional*, boolean): Stop when current flows in the circuit of the other direction
+  (typically a welded relay). This is only checked while the valve moves, and only with a reading of that circuit. An
+  end position therefore needs a new reading of both sensors; if the other one is silent, it is detected after
+  `sensor_timeout`. Must be `false` if one sensor measures both directions. Defaults to `true`.
+
+- **malfunction_action** (*Optional*, [Action](/automations/actions/#all-actions)): The action to perform when a
+  malfunction is detected, for example to notify other systems. Not allowed with `malfunction_detection: false`.
+
+- All other options from [Valve](/components/valve/#config-valve).
+
+## Position and End Positions
+
+Between the end positions the position is estimated from the run time, so it drifts a little with every run. Normally
+only the current sets the valve to fully open or fully closed:
+
+- The estimated position stays between 1% and 99%, and a target between the end positions is limited to that range
+  too. Only `0%` closes the valve fully and only `100%` opens it fully.
+- A command to open or close fully drives into the end switch until the current drops, unless the current already
+  confirmed that end position since the last run. This corrects a drifted position. After a restart the restored
+  position is not trusted in this way either.
+- If a run towards an end position takes `max_duration` without the current dropping (for example a threshold that
+  is too low), the valve stops, logs a warning and takes the end position as reached. Without a single reading during
+  the run it only stops.
+- A command closer to the current position than 0.5%, or than `50ms` of run time, does not start a run. While the
+  valve moves, it stops the valve.
+- A run shorter than `start_sensing_delay` plus one update interval of the sensor ends before the current is judged: it
+  detects neither an end position nor an obstacle. A short run time also makes the position less exact, because the
+  relay and the motor need time to switch, start and stop.
+
+The position is saved at every stop. If a controller moves the valve often, a longer `flash_write_interval` reduces
+the [flash wear](/components/preferences/#flash-wear).
+
+The position cannot be set from a lambda: writing to `id(my_valve).position` has no effect.
+
+## Updates During a Run
+
+An OTA update blocks the device, so a motor that runs when the update starts keeps running until the restart, and the
+restored position is then wrong. Stop the valve when an update begins:
+
+```yaml
+ota:
+  - platform: esphome
+    on_begin:
+      - valve.stop: my_valve
+```
+
+## Unsuitable Drives
+
+This platform needs a motor that runs in both directions and whose current drops at the end position. It does not fit:
+
+- Thermal actuators. They keep drawing current at the end position.
+- Actuators with a spring return. They close or open without a motor current.
+- Actuators without end switches that run against a stop. With an obstacle threshold the stop counts as an obstacle,
+  so the valve never shows as closed or open. Without one the motor pushes against the stop until `max_duration`.
+
+For a motor on an H-bridge with one sensor that measures the direction as a sign, use an internal
+[copy sensor](/components/copy/) with the filter `lambda: return fabsf(x);` for both directions and set
+`malfunction_detection: false`.
+
+## Current Sensors
+
+Each reading is judged as it arrives, so the valve reacts to an end position or an obstacle within one update
+interval of the sensor. With `malfunction_detection`, an end position can take one more interval of the other sensor.
+A short update interval (for example `0.5s`) gives a more exact end of the run and position.
+Avoid filters that delay readings (`sliding_window_moving_average`, `throttle`) or hold them back (`delta`: the
+current of a running motor hardly changes); use an internal sensor without them. The sensor must read about zero while
+the motor stands still.
+
+> [!IMPORTANT]
+> Many power meter sensors report every `60s` by default. Set their `update_interval` well below `sensor_timeout`,
+> or every run stops after a few seconds.
+>
+> The `current` sensor of an [HLW8012 or BL0937](/components/sensor/hlw8012/) pauses while the chip measures the
+> voltage. Use its `power` sensor for the valve.
+
+## Finding the Thresholds
+
+Run the valve once in each direction and look at the history of both sensors:
+
+- A running motor must give a positive reading on the sensor of its own direction. A negative reading counts as no
+  current, which looks like an end position.
+- Set the moving threshold between the reading of the stopped motor and that of the running one.
+- Set an obstacle threshold only if the current clearly rises when the actuator is blocked.
+
+## See Also
+
+- [Valve Component](/components/valve/)
+- [Current Based Cover](/components/cover/current_based/)
+- [Template Valve](/components/valve/template/)
+- [Automation](/automations/)
+- <APIRef text="current_based_valve.h" path="current_based/valve/current_based_valve.h" />
