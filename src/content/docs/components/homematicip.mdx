@@ -18,12 +18,12 @@ These devices are supported:
 | [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button][cal], [Number][rt], [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
 | [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, sensor, binary sensor |
+| [Bosch Smart Home Door/Window Contact][contact] | `bosch-door-window-contact` | Sensor, binary sensor |
 | [Homematic IP Floor Heating Controller, motorised][falmot] | `hmip-falmot-c8` | Valve, sensor, binary sensor |
 
-The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
-Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
-either. The Room Thermostat 230 V is supported for floor heating. The Smart Plug Compact is not supported, as it uses
-Zigbee.
+The newer [Light/Shutter Control II][light-shutter-control-2], [Room Thermostat II 230 V][room-thermostat-2] and
+Door/Window Contact II use Zigbee and are not supported, nor is the Smart Plug Compact. The battery-powered Room
+Thermostat is not supported either. The Room Thermostat 230 V is supported for floor heating.
 
 [falmot]: https://homematic-ip.com/en/product/floor-heating-controller-8-channels-motorised
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
@@ -32,6 +32,7 @@ Zigbee.
 [rt]: #running-times
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 [thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
+[contact]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/doorwindow-contact-help/
 [room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
 [smart-plug]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/smart-plug-help/
 
@@ -383,11 +384,12 @@ light:
 
 A light control or a plug measures the energy, power, current and voltage of what it switches, and the frequency of the
 mains. It reports them from time to time, and some seconds after the power changes. It counts the energy itself, also
-while the board is off.
+while the board is off. A door/window contact measures the voltage of its battery.
 
 If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
 becomes unknown when the device does not reply, until the board hears from it again. The board asks a device that has
-been silent for about two hours, so it notices a lost device within about two hours, or a few seconds after a command.
+been silent for about two hours, so it notices a lost device within about two hours, or a few seconds after a command. A
+door/window contact counts as lost after 15 minutes without a message.
 
 ```yaml
 sensor:
@@ -403,6 +405,8 @@ sensor:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
   is more than one device.
+- **battery_voltage** (*Optional*): The voltage of the battery in V. Only for a door/window contact. All options from
+  [Sensor](/components/sensor/).
 - **energy** (*Optional*): The energy that the lamp or the load has used, in Wh. All options from
   [Sensor](/components/sensor/).
 - **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
@@ -410,10 +414,10 @@ sensor:
 - **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
 - **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
 - **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. Every
-  device has it, while the other sensors need a light control or a plug. All options from
-  [Sensor](/components/sensor/).
+  device has it. All options from [Sensor](/components/sensor/).
 
-At least one of the sensors is required.
+`energy`, `power`, `current`, `voltage` and `frequency` need a light control or a plug. At least one of the
+sensors is required.
 
 ## Event
 
@@ -554,13 +558,26 @@ by itself, the valve can still show its last position until the device next repo
 
 ## Binary Sensor
 
-This sensor shows whether the board can reach the device. It is off when the device does not reply, and on again as soon
-as the board hears from it. After a restart it has no state until the board has asked each device once, one at a time.
+A binary sensor shows whether the board can reach a device. A door/window contact also has one for the opening and one
+for a low battery.
 
-A device sends something about every two hours, even if nothing changes. The board asks it only if it has been silent
-for longer. So if a device loses its power, the sensor shows this within about two hours, or a few seconds after you
-send a command. When the power is back, the board finds lights and shutters within 10 minutes and other devices within
-about two hours, or any device as soon as you send it a command.
+The sensor `connected` is off when the board has lost contact with the device, and on again as soon as the board hears
+from it.
+
+After a restart, the board asks each device except a door/window contact once, one at a time, and `connected` has no
+state until then. Most devices send something about every two hours, even if nothing changes. The board asks them again
+only if they have been silent for longer. So if a device loses its power, the sensor shows this within about two hours,
+or a few seconds after you send a command. When the power is back, the board finds lights and shutters within 10 minutes
+and other devices within about two hours, or any device as soon as you send it a command.
+
+A door/window contact is different. It reports each change at once, and its state every 2 to 3 minutes. The board never
+asks it, as it sleeps in between. After a restart of the board, its sensors are unknown until the next message. If no
+message comes for 15 minutes, `connected` is off and `opening` is unknown. The battery sensors keep their last values,
+as an empty battery may be the reason.
+
+> [!WARNING]
+> Someone who blocks the radio near the board can hide that a window was opened. Do not use a contact as the only
+> protection against burglars.
 
 ```yaml
 binary_sensor:
@@ -568,12 +585,26 @@ binary_sensor:
     homematicip_device_id: office_light
     connected:
       name: "Office Light Connected"
+  - platform: homematicip
+    homematicip_device_id: office_window
+    connected:
+      name: "Office Window Connected"
+    opening:
+      name: "Office Window"
+    low_battery:
+      name: "Office Window Battery Low"
 ```
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to watch. Required if there
   is more than one device.
-- **connected** (**Required**): All options from
+- **connected** (*Optional*): Whether the board can reach the device. All options from
   [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+- **opening** (*Optional*): Whether the door or window is open. Only for a door/window contact. All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+- **low_battery** (*Optional*): Whether the battery is low. Only for a door/window contact. All options from
+  [Binary Sensor](/components/binary_sensor/#base-binary-sensor-configuration).
+
+At least one of `connected`, `opening` and `low_battery` is required.
 
 ## See Also
 
