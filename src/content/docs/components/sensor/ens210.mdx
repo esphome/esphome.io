@@ -1,6 +1,6 @@
 ---
-description: "Instructions for setting up ENS210 temperature and humidity sensors"
-title: "ENS210 Temperature+Humidity Sensor"
+description: "Instructions for setting up ENS210 and ENS212 temperature and humidity sensors"
+title: "ENS210/ENS212 Temperature+Humidity Sensor"
 ---
 
 import { Image } from 'astro:assets';
@@ -8,8 +8,10 @@ import Figure from '@components/Figure.astro';
 import temperatureHumidityImg from './images/temperature-humidity.png';
 import APIRef from '@components/APIRef.astro';
 
-The `ENS210` Temperature+Humidity sensor allows you to use your ENS210
-([datasheet](https://www.sciosense.com/wp-content/uploads/2023/12/ENS210-Datasheet.pdf)) i2c-based sensor with ESPHome.
+The `ens210` sensor platform allows you to use your ENS210
+([datasheet](https://www.sciosense.com/wp-content/uploads/2023/12/ENS210-Datasheet.pdf)) or ENS212
+([datasheet](https://www.sciosense.com/wp-content/uploads/2024/04/ENS21x-Datasheet.pdf)) temperature and humidity
+sensor with ESPHome. The [I²C Bus](/components/i2c/) is required.
 
 <Figure
   src="/images/ens210.jpg"
@@ -34,6 +36,12 @@ sensor:
 ```
 
 ## Configuration variables
+
+- **model** (*Optional*): The sensor model, one of `ENS210` or `ENS212`. Defaults to `ENS210`.
+  ENS212 users must set this, otherwise communication with the sensor fails.
+
+- **address** (*Optional*, int): The I²C address of the sensor. Defaults to `0x43` for `ENS210` and `0x45`
+  for `ENS212`.
 
 - **temperature** (*Optional*): The information for the temperature sensor.
 
