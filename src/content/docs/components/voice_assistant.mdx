@@ -162,7 +162,8 @@ Listens for one voice command then stops.
 
 #### Configuration variables
 
-- **silence_detection** (*Optional*, boolean): Enable silence detection. Defaults to `true`.
+- **silence_detection** (*Optional*, boolean): Enable silence detection. Defaults to `true`. Follow-up turns always use
+  silence detection. Home Assistant does not support `false` yet, so a long pause still ends the command.
 - **wake_word** (*Optional*, string, [templatable](/automations/templates)): The wake word that was used to trigger the voice assistant
   when using on-device wake word such as [Micro Wake Word](/components/micro_wake_word/).
 
@@ -182,8 +183,13 @@ Stop listening for voice commands. A command in progress is discarded. To get an
 ### `voice_assistant.submit` Action
 
 End the voice command, so that Home Assistant answers what it has heard so far, as it does when silence detection ends
-a command. Before the audio stream starts there is nothing to answer, and this does the same as `voice_assistant.stop`.
-Once the command has ended, this does nothing, so a response that is playing carries on.
+a command. Once the command has ended, this does nothing, so a response that is playing carries on.
+
+This does the same as `voice_assistant.stop`, so there is no answer, when:
+
+- the audio stream has not started yet.
+- Home Assistant has not accepted the wake word yet.
+- the end of the audio cannot be sent within 1.5 seconds, for example on a poor connection.
 
 ## Conditions
 
