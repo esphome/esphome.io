@@ -57,6 +57,8 @@ sx126x:
   `200us`, `800us`, `1700us` or `3400us`.
 
 - **rf_switch** (**Required**, bool): Used to indicate if DIO2 controls an external RF switch.
+- **rx_boosted_gain** (**Optional**, bool): Enable RX boosted gain mode (writes `0x96` to register `0x08AC`) for
+  ~2.5–3 dB improved receive sensitivity at slightly higher receive current draw. Defaults to `false`.
 - **rx_start** (**Optional**, bool): Start the receiver automatically on boot or after transmitting.
 - **tcxo_delay** (**Optional**, [Time](/guides/configuration-types/#time)): The time needed for the TCXO to stabilize.
 - **tcxo_voltage** (**Optional**, enum): Reference voltage of the external TCXO controlled by DIO3. If
@@ -110,6 +112,13 @@ sx126x:
   and before the payload.
 
 - **deviation** (**Optional**, frequency): Transmitter FSK frequency deviation, values range from 0 to 100 kHz. Defaults to `5kHz`.
+- **cc1101_framing** (**Optional**, bool): Sends and receives packets of varying length in the format of a CC1101 radio
+  with its whitening and CRC enabled: a length byte, up to 63 bytes of data and a 16 bit CRC. Packets with a wrong CRC
+  are dropped. Requires FSK modulation and a `sync_value`, and cannot be combined with `payload_length`, `crc_enable` or
+  `whitening_enable`. Besides the same radio settings, a [CC1101](/components/cc1101/) on the other side needs its
+  `gdo0_pin` connected, `packet_mode: true`, `packet_length: 0`, `crc_enable: true` and `whitening: true`. Defaults to
+  `false`.
+
 - **shaping** (**Optional**, enum): Transmitter data shaping can be `GAUSSIAN_BT_0_3`, `GAUSSIAN_BT_0_5`,
   `GAUSSIAN_BT_0_7`, `GAUSSIAN_BT_1_0` or `NONE`.
 
@@ -272,8 +281,8 @@ on_...:
 
 #### Configuration variables
 
-- **data** (**Required**, list, [templatable](/automations/templates)): The packet to send, length should match the configured
-  payload_length.
+- **data** (**Required**, list, [templatable](/automations/templates)): The packet to send. If `payload_length` is set,
+  the length must match it. With `cc1101_framing`, up to 63 bytes. The length byte and CRC are added automatically.
 
 ## Noise Floor Sensor
 
