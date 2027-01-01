@@ -4,6 +4,7 @@ description: "Instructions for letting Home Assistant read the Thread network of
 ---
 
 import APIRef from '@components/APIRef.astro';
+import Figure from '@components/Figure.astro';
 
 The `openthread_rest` component lets Home Assistant use an ESPHome
 [OpenThread Border Router](/components/openthread/#openthread-border-router). It offers the read-only part of the
@@ -13,10 +14,19 @@ which other software can use as well.
 It requires an ESP32 with `border_router` set in the [OpenThread Component](/components/openthread/). Requests are
 answered on the port of the [Web Server Component](/components/web_server/), 80 by default.
 
+<Figure
+  src="/images/openthread.png"
+  alt="OpenThread logo"
+  layout="constrained"
+  width={200}
+  height={200}
+/>
+
 ```yaml
 # Example configuration entry
 web_server:
   auth:
+    type: basic  # Home Assistant does not support digest here
     username: admin
     password: !secret web_server_password
 
@@ -28,6 +38,9 @@ openthread_rest:
 > with [`auth`](/components/web_server/#configuration-variables) as shown above; it applies to every path of the API.
 > Without a login, anyone on your local network can read the key, and the device logs a warning at start. The connection
 > is not encrypted, so only use it on a network you trust.
+
+Keep `type: basic`: Home Assistant's OpenThread Border Router integration cannot log in with `digest`, which becomes the
+default of the web server in ESPHome 2027.1.0.
 
 ## Configuration Variables
 
@@ -59,7 +72,7 @@ All paths answer `GET` requests. Other methods, except `OPTIONS`, are refused wi
 | `/node/state` | Thread role, such as `"router"` or `"leader"` |
 | `/node/coprocessor/version` | Version of the radio software |
 | `/node/dataset/active` | Active dataset as JSON, or as a TLV string with the header `Accept: text/plain` |
-| `/api/actions` | Always an empty list; clients use it to detect the version of the API |
+| `/api/actions` | Always a JSON object with an empty `data` list; clients use it to detect the version of the API |
 
 Paths and JSON follow version 0.6.0 of the API. `/node/dataset/active` answers with status 204 when there is no active
 dataset. Status 503 means that OpenThread was busy; try again.
