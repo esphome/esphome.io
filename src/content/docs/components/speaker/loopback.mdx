@@ -98,7 +98,8 @@ when two sounds start at the same time.
   and a different `output_speaker`.
 
 - **task_stack_in_psram** (*Optional*, boolean): Whether to put the 8 KiB stack of the microphone task in PSRAM
-  instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Defaults to `false`.
+  instead of internal RAM. Requires the [PSRAM](/components/psram/) component. Not allowed with `merge_into`, since a
+  merged loopback speaker has no task of its own. Defaults to `false`.
 
 The virtual microphone uses the output speaker's playback timestamps. It averages the two channels of stereo audio.
 It reports silence during gaps in playback and when the output speaker is muted or its volume is zero.
