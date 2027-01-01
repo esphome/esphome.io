@@ -437,21 +437,48 @@ binary_sensor:
 With the model `custom`, you can help to get a device supported that is not in the list. It needs mains power, as a
 device with a battery sleeps most of the time.
 
-1. Leave the log level at its default, and open the log.
-1. [Pair the device](#pairing-a-device) with the model `custom`.
-1. Cut its power for 10 seconds, for a built-in device with the circuit breaker. Then use each of its functions. Note
-   what you did and when.
-1. Post the log, your notes and the short name on the label in the [discussions][discussions]. Never publish the QR
-   code, a photo of the label, or your `network_key`.
-
 ```yaml
 homematicip:
   # ...
   devices:
-    - id: garden_valve
+    - id: new_device
       number: 5
       model: custom
+
+text:
+  - platform: template
+    name: "Note"
+    mode: text
+    optimistic: true
+    on_value:
+      - logger.log:
+          format: "NOTE: %s"
+          args: [x.c_str()]
+
+button:
+  - platform: template
+    name: "Ask all channels"
+    on_press:
+      - lambda: |-
+          for (int channel = 0; channel < 16; channel++)
+            id(new_device).add_status_channel(channel);
+          id(new_device).request_status();
 ```
+
+1. Leave the log level at its default, and open the log.
+1. [Pair the device](#pairing-a-device).
+1. Find out what it can do, in any order. Each time, write a **Note** first, such as "upper button, short", and then do
+   it. After 10 seconds, write another one with what you saw, such as "lamp is on, warmer than before", or "nothing".
+   - Use each of its buttons, short and long. Leave out the small one for pairing, as it can also reset the device.
+   - Change everything that it measures or detects. Note the real value if you know it, such as "room 21 °C".
+   - Cut its power for 10 seconds while it is on, for a built-in device with the circuit breaker.
+1. Press **Ask all channels**. It is normal that the device refuses some of these requests.
+1. Post the log, the short name on the label, and what the manufacturer says the device can do in the
+   [discussions][discussions]. Never publish the QR code, a photo of the label, or your `network_key`, also not in a
+   note.
+
+If you use an AI assistant, it can read the log and tell you what is still missing. Do not give it the QR code or your
+`network_key` either.
 
 Until it is supported, automations can already use what it sends:
 
