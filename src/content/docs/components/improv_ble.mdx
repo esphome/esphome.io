@@ -76,8 +76,9 @@ still requires authorization.
 - While no Wi-Fi network is configured or saved on the device, it scans when a client connects or asks for the list
   (reusing results for up to 10 seconds). Once a network is configured or saved, Improv via BLE does not start a scan
   itself, so the device keeps trying to connect. Instead, Wi-Fi scans all networks once each time Improv via BLE
-  starts, and a request made while that scan runs waits for it. A request made before that scan starts gets an empty
-  list; the user can ask again or type the network name.
+  starts (unless every stored network is marked `hidden: true`). A request made while that scan runs waits for it,
+  and results from that scan are reused for up to 2 minutes. A request made before that scan starts, or after those
+  results expire, gets an empty list; the user can ask again or type the network name.
 
 ## Improv Automations
 
