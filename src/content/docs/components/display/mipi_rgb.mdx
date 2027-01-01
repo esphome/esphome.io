@@ -48,6 +48,7 @@ option is `model`.
 | ESP32-S3-TOUCH-LCD-4.3       | RPI         | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-4.3.htm](https://www.waveshare.com/esp32-s3-touch-lcd-4.3.htm)                                                                                           |
 | ESP32-S3-TOUCH-LCD-7-800X480 | RPI         | Waveshare    | [https://www.waveshare.com/esp32-s3-touch-lcd-7.htm](https://www.waveshare.com/esp32-s3-touch-lcd-7.htm)                                                                                               |
 | GUITION-4848S040             | ST7701s     | Guition      | [https://devices.esphome.io/devices/Guition-ESP32-S3-4848S040](https://devices.esphome.io/devices/Guition-ESP32-S3-4848S040)                                                                           |
+| PIMORONI_PRESTO              | ST7701s     | Pimoroni     | [Presto](https://shop.pimoroni.com/products/presto/) |
 | SEEED-INDICATOR-D1           | ST7701s     | Seeed Studio | [https://www.seeedstudio.com/SenseCAP-Indicator-D1L-p-5646.html](https://www.seeedstudio.com/SenseCAP-Indicator-D1L-p-5646.html)                                                                       |
 | T-PANEL-S3                   | ST7701s     | Lilygo       | [https://lilygo.cc/products/t-panel-s3](https://lilygo.cc/products/t-panel-s3)                                                                                                                         |
 | T-RGB-2.1                    | ST7701s     | Lilygo       | [https://lilygo.cc/products/t-rgb](https://lilygo.cc/products/t-rgb)                                                                                                                                   |
@@ -79,6 +80,8 @@ display:
 
 ## Usage
 
+### ESP32
+
 This component requires an ESP32 (usually an ESP32-S3 because of the number of GPIO pins required) and the use of
 ESP-IDF. PSRAM is a requirement due to the size of the display buffer.
 
@@ -98,6 +101,65 @@ display:
     model: WAVESHARE-4-480x480
     id: my_display
 ```
+
+### RP2350
+
+On RP2350, you can use one `mipi_rgb` display with a native resolution of 480×480. Choose a board with PSRAM
+and a board definition that enables it. The driver needs 225 KiB of SRAM for display refresh and 225 KiB of
+PSRAM for drawing, plus space for the application. It uses six DMA channels, three PIO1 state machines and
+PIO1 interrupt flags 1 and 4.
+
+The driver maps colours to a fixed set of 256 colours, including extra shades of grey.
+
+- **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
+  reduce banding on gradients. It can add texture to flat colours.
+
+Large updates or changes far apart on the screen can cause tearing. For faster redraws, use the default
+orientation (`0°`) where possible.
+
+#### Pimoroni Presto
+
+The Pimoroni Presto uses [software SPI](/components/spi/) for 9-bit commands and GPIO45 for the backlight.
+The preset fixes the panel pins, including GPIO17 and GPIO18, which must stay low. You cannot override
+these with `enable_pin` or use them for other components. The preset also fixes both sync pulse widths and
+both back porches to match the panel. Leave the timing settings at their defaults for normal use.
+
+```yaml
+rp2:
+  board: pimoroni_pico_plus_2w
+
+spi:
+  interface: software
+  clk_pin: GPIO26
+  mosi_pin: GPIO27
+
+display:
+  - platform: mipi_rgb
+    model: PIMORONI_PRESTO
+
+switch:
+  - platform: gpio
+    pin: GPIO45
+    restore_mode: ALWAYS_ON
+    internal: true
+    id: backlight
+```
+
+When using [LVGL](/components/lvgl/) on the Presto, set `update_when_display_idle: true` under `lvgl` and
+`update_interval: never` on the display. LVGL then waits for the display to finish the pending update before
+starting another refresh.
+
+#### Custom Panels
+
+For a separately wired ST7701S panel, use `model: ST7701S` with `dimensions: 480x480`. Specify the pins,
+panel timings and a pixel clock of 4 to 11 MHz. Use software SPI for 9-bit commands.
+
+Custom panels must support a continuously high DE signal and big-endian RGB565 without offsets or padding.
+Use non-inverted GPIOs below GPIO32 for the RGB bus and the HSYNC, VSYNC, DE, and PCLK control signals.
+Wire 16 consecutive GPIOs from red MSB to blue LSB. List each colour's pins in reverse order in YAML.
+Connect VSYNC to the GPIO immediately after HSYNC. Each horizontal porch and pulse must last 3 to 16,386 clocks.
+Allow at least 3 lines for the vertical front porch and at least 1 line each for the vertical pulse width
+and back porch. The total frame height, including blanking, must not exceed 512 lines.
 
 ## Configuration options
 
@@ -145,10 +207,11 @@ display:
 - **hsync_front_porch** (*Optional*, int): The horizontal front porch length.
 - **hsync_back_porch** (*Optional*, int): The horizontal back porch length.
 - **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
-- **vsync_front_porch** (*Optional*, int): The vertical front porch length.
+- **vsync_front_porch** (*Optional*, int): The vertical front porch length. On RP2350, set this to at least 3 lines.
 - **vsync_back_porch** (*Optional*, int): The vertical back porch length.
 - **pclk_frequency** (*Optional*): Set the pixel clock speed, from 4MHz to 100MHz. Defaults to 40MHz unless the model
   sets its own.
+  On RP2350, the range is 4MHz to 11MHz. Set this explicitly for a custom panel.
 - **pclk_inverted** (*Optional*, bool): If the pclk is active negative (default is True)
 
 The horizontal and vertical `pulse_width` , `front_porch` and `back_porch` values are optional, but will
