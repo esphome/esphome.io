@@ -83,11 +83,12 @@ The [packet interface](/components/packet_interface/sx126x/) needs a `max_packet
 have any layers, such as `addressing`, as the devices do not know them.
 
 The band may be used for only 1 % of the time, so the component sends for at most 36 seconds in any hour. A restart
-begins a new count. When the limit is reached, commands are not carried out, with a warning in the log.
+begins a new count. When the limit is reached, commands are not carried out, with a warning in the log. A small part of
+this time is kept for stopping covers.
 
 A device can get ten commands in a row, and then one every 30 seconds, so that an automation in a loop does not use up
-this time. Only the last command counts, and it is dropped if someone uses the device by hand before it is sent.
-Stopping a cover is never delayed.
+this time. While commands wait, only the last one is kept, and it is dropped if someone uses the device by hand before
+it is sent. A command that stops a cover does not have to wait.
 
 ## Example Configuration
 
@@ -265,7 +266,7 @@ can only go over one plug. If a device is in reach again, the board goes back to
 
 - Pair a device near the board, and then move it to its place.
 - If a device does not reply over the plug either, its command is dropped after about 10 seconds, with a warning in the
-  log.
+  log. Each further plug adds about 8 seconds, as the board tries every way twice.
 - If you stop several covers behind the plug at once, they stop one after the other, about half a second apart.
 - The board repeats a stop for up to 6 seconds after a cover started to move, as the plug may still pass on the older
   command. If someone moves the cover at its wall button in this time, it stops again.
