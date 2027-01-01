@@ -330,6 +330,8 @@ Limitations:
 - Zigbee starts a new light transition every 100ms and local light actions overwrite calls from Zigbee. This
   means that also nested calls (for example a `set_brightness` action with an `on_turn_on` trigger)
   stop a Zigbee transition immediately.
+- With `report: force`, a light sends its reports at most twice a second, so a fast transition does not flood the
+  Zigbee network. The last state is always reported.
 - Names and effects are currently not exposed.
 - Zigbee2MQTT does not set up reporting automatically. If local actions are used for control enable it
   in Zigbee2MQTT manually.
