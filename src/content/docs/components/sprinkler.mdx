@@ -131,7 +131,11 @@ examples that are ready for you to copy and paste!
 - **valve_minimum_run_duration** (*Optional*, [Time](/guides/configuration-types/#time)): The shortest amount of time in
   seconds that any valve will run. If a valve is started with a shorter run duration, such as when the multiplier
   value makes it very short, the valve runs for this amount of time instead. A valve's `run_duration` may not be
-  less than this value. This does not apply to the time remaining when a paused valve is resumed.
+  less than this value. While a valve has been running for less than this amount of time, an action
+  that switches to another valve (such as `sprinkler.next_valve`, `sprinkler.previous_valve` or
+  `sprinkler.start_single_valve`) waits until it has; if several are called in that time, only the last valve
+  requested is started. `sprinkler.shutdown` and
+  `sprinkler.pause` always act immediately. This does not apply to the time remaining when a paused valve is resumed.
 
 - **pump_switch_off_during_valve_open_delay** (*Optional*, boolean): If set to `true`, the pump will be
   switched off during the `valve_open_delay` interval; otherwise, it remains on. When both valves use the
