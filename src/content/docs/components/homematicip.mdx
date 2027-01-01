@@ -17,10 +17,12 @@ These devices are supported:
 | [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, sensor, binary sensor |
 | [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button][cal], [Number][rt], [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
+| [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, sensor, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
-either. The Room Thermostat 230 V is supported for floor heating.
+either. The Room Thermostat 230 V is supported for floor heating. The Smart Plug Compact is not supported, as it uses
+Zigbee.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
@@ -29,6 +31,7 @@ either. The Room Thermostat 230 V is supported for floor heating.
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 [thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
 [room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
+[smart-plug]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/smart-plug-help/
 
 ## Radio
 
@@ -189,16 +192,53 @@ switch:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
   is more than one device.
-- **type** (*Optional*, string): `relay` to switch the device, or `child_lock` for the child lock of a thermostat, as
-  described in [Settings of the Thermostat](#settings-of-the-thermostat). Defaults to `relay`.
+- **type** (*Optional*, string): `relay` to switch the device, `child_lock` for the child lock of a thermostat, as
+  described in [Settings of the Thermostat](#settings-of-the-thermostat), or `turn_on_after_power_failure` for a plug,
+  as described in [Setting of the Plug](#setting-of-the-plug). Defaults to `relay`.
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
+### Setting of the Plug
+
+After a power failure, the Bosch Smart Plug stays off. This optional switch changes that. To turn the plug itself on and
+off, add a [switch](#switch) without `type`, or a [light](#light).
+
+```yaml
+homematicip:
+  # ...
+  devices:
+    - id: office_plug
+      number: 2
+      model: bosch-smart-plug
+
+switch:
+  - platform: homematicip
+    homematicip_device_id: office_plug
+    type: turn_on_after_power_failure
+    name: "Office Plug Turns On After Power Failure"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The plug. Required if there is more
+  than one device.
+- **type** (**Required**, string): `turn_on_after_power_failure`. While this switch is on, the plug turns on when the
+  power is back, even if it was off before.
+- All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
+  and **initial_state** have no effect.
+
+The plug stores this setting, so it also works while the board is off. The switch shows a new value when the plug has
+confirmed it. If the plug is out of reach, the setting is sent when it is back. Until you set it for the first time, it
+shows off, whatever is stored in the plug. The setting is sent again after the plug was reset and paired again. If you
+remove the switch, the plug keeps the last setting, so turn it off first.
+
+> [!WARNING]
+> Do not use this setting for anything that must not start by itself, such as a heater or an iron. With it, a plug that
+> was turned on with `homematicip.turn_on_for` can also stay on after a power failure.
+
 ### `homematicip.turn_on_for` Action
 
-This [action](/automations/actions/#all-actions) turns a light on for some time, for example in a staircase. The device
-turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch) or a
-[light](/components/light/) for the same device.
+This [action](/automations/actions/#all-actions) turns a light or a plug on for some time, for example in a staircase.
+The device turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch)
+without `type`, or a [light](/components/light/), for the same device.
 
 ```yaml
 on_...:
@@ -209,8 +249,8 @@ on_...:
 ```
 
 - **duration** (**Required**, [Time](/guides/configuration-types/#time), [templatable](/automations/templates/)): How
-  long the light stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is
-  changed to the nearest limit.
+  long it stays on, from `1s` to `24h`. A lambda returns milliseconds, and a value outside this range is changed to the
+  nearest limit.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device, not of its switch or light. Required
   if there is more than one device.
 
@@ -339,9 +379,9 @@ light:
 
 ## Sensor
 
-A light control measures the energy, power, current and voltage of its lamp, and the frequency of the mains. It reports
-them from time to time, and some seconds after the power changes. It counts the energy itself, also while the board is
-off.
+A light control or a plug measures the energy, power, current and voltage of what it switches, and the frequency of the
+mains. It reports them from time to time, and some seconds after the power changes. It counts the energy itself, also
+while the board is off.
 
 If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
 becomes unknown when the device does not reply, until the board hears from it again. The board asks a device that has
@@ -361,13 +401,15 @@ sensor:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
   is more than one device.
-- **energy** (*Optional*): The energy that the lamp has used, in Wh. All options from [Sensor](/components/sensor/).
+- **energy** (*Optional*): The energy that the lamp or the load has used, in Wh. All options from
+  [Sensor](/components/sensor/).
 - **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
 - **current** (*Optional*): The current in A. All options from [Sensor](/components/sensor/).
 - **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
 - **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
 - **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. Every
-  device has it, while the other sensors need a light control. All options from [Sensor](/components/sensor/).
+  device has it, while the other sensors need a light control or a plug. All options from
+  [Sensor](/components/sensor/).
 
 At least one of the sensors is required.
 
@@ -384,7 +426,7 @@ event:
     name: "Office Light Button 1"
 ```
 
-- **channel** (**Required**, int): The button, `1` or `2`.
+- **channel** (**Required**, int): The button, `1` or `2`. A plug does not report its button.
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device with the button. Required if
   there is more than one device.
 - All other options from [Event](/components/event/#config-event).
