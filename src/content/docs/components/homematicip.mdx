@@ -511,10 +511,12 @@ sensor:
 
 - **channel** (*Optional*, int): The board asks for the values of this channel when it starts, and when the device is
   back after it was out of reach. From 0 to 15. Defaults to `0`.
-- **on_message** (*Optional*, [Automation](/automations/)): Runs for each message of the device, with its bytes in
-  `message`. The first message after a restart of the board can be missing. The first byte is the type with some flags,
-  the second one a number that counts up. If a reply of the board was lost, the device may send the message again some
-  seconds later, and it can come twice with the same number. Actions that wait, such as `delay`, are not possible.
+- **on_message** (*Optional*, [Automation](/automations/)): Runs for each data message of the device, with its bytes
+  in `message`. Until the board has checked that the messages of the device are new, they only go to the log, so the
+  first message after a restart of the board can be missing. Acknowledgements and other frames also only go to the log.
+  The first byte is the type with some flags, the second one a number that counts up. If a reply of the board was lost,
+  the device may send the message again some seconds later, and it can come twice with the same number. Actions that
+  wait, such as `delay`, are not possible.
 
 The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
 may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
