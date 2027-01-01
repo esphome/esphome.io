@@ -43,11 +43,10 @@ You can also append `_FLIPPED` to any of the device types to use the device upsi
 - **address** (*Optional*, int): The I²C address of the display. Valid addresses are `0x70`-`0x77`. If you are chaining multiple displays, this should be the address of the first one. Defaults to `0x70`.
 - **secondary_displays** (*Optional*, list): Further displays on the same bus that continue the message after the
   first. Provide a list of up to seven **address** (**Required**, int). The order of the addresses should match how the devices are physically placed.
-- **intensity** (*Optional*, int): The brightness of the displays, from 0 (dimmest) to 15 (brightest). Defaults
+- **intensity** (*Optional*, int): The brightness of the displays, from `0` (dimmest) to `15` (brightest). Defaults
   to `15`.
 - **max_buffer_length** (*Optional*, int): The longest message, in bytes, that the lambda can print. Must hold every
-  character of the message, including the decimal points and colons, and a multi-byte character such as `°` takes
-  two bytes. From 4 to 64. Defaults to `8*<number of displays>`.
+  character of the message, including the decimal points, colons, and multi-byte characters such as `°`. From `4` to `64`. Defaults to `8*<number of displays>`.
 - **add_characters** (*Optional*, mapping): Characters to add to the font, or to redraw differently. See
   [Adding or Changing Characters](#adding-or-changing-characters).
 - **lambda** (*Optional*, [lambda](/automations/templates/#config-lambda)): The lambda to use for rendering the
@@ -110,7 +109,7 @@ display:
 
 ## Displaying characters
 
-The 7 and 14 segment devices have a default font that is the same for all displays. The font is limited to ASCII characters that can be rendeded with the 7 or 14 segments:
+The 7 and 14 segment devices have a default font that is the same for all displays of that type. The font is limited to ASCII characters that can be rendeded with the 7 or 14 segments:
 
 The 7-segment font has:
  - All numbers `0` to `9` 
@@ -128,7 +127,7 @@ In addition, the default font mapping may be changed or other characters added b
 
 ## Special Character Handling
 
-Certain devices have extra LEDs that can be used to represent characters without usign the standard segments. This is typically decimal points or colons. There are three allowable special characters `.`, `:`, and `'`. The `'` character is typically used when a display with decimal points between digits is flipped upside-down. There are a few rules to be aware of when using these characters. 
+Certain devices have extra LEDs that can be used to represent characters without using the standard segments. This is typically decimal points or colons between digits. There are three allowable special characters `.`, `:`, and `'`. The `'` character is typically used when a display with decimal points between digits is flipped upside-down. There are a few rules to be aware of when using these characters. 
 
 (TODO: Make this more rational, might need to break compatibility with the previous PR)
 
@@ -150,7 +149,7 @@ There are several functions availble to place text on the display:
 - `it.strftime(pos, format, time)`: Formats the provided [ESPTime](/components/time/) variable `time` using the standard strftime `format`. Places the result at position `pos`.
 - `it.strftime(format, time)`: Formats the provided [ESPTime](/components/time/) variable `time` using the standard strftime `format`. Places the result at the start of the buffer.
 - `it.clock_display(pos, show_leading_zero, use_ampm, time)`: A shortcut to create a clock display at position `pos` showing `time`. By default it will display the time in 24 hour mode using four numbers with a colon between `HH:MM`.
-  - `show_leading_zero`: Set to `false` to write the time as ` H:MM` (do not show a leading zero when hours are less than 10).
+  - `show_leading_zero`: Set to `false` to show a blank space instead of a leading zero when hours are less than 10.
   - `use_ampm`: Set to `true` to display the time in 12-hour form.
 - `it.clear()`: Empties the buffer. The lambda never needs it, since the buffer is emptied before every update.
   It is for printing from automations with `id(my_display).print(...)` on a display without a lambda: what they
@@ -160,9 +159,9 @@ Other functions available in lambda:
 
 - `it.set_intensity(value)`: Sets the brightness from 0 to 15.
 - `it.set_blink(rate)`: Makes the chip blink the displays on its own: `0` steady, `1` twice a second, `2` once a second, `3` once every two seconds.
-- `it.display_power(power_state)`: Turns the displays on with `true` and off with `false`. Turning the display on will also stops blinking.
+- `it.display_power(power_state)`: Turns the displays on with `true` and off with `false`. Turning the display on will also stop the blinking. (TODO: Check this)
 - `it.display_standby(standby)`: Stops the chip's oscillator with `true`, and starts it with `false`. This is the lowest power mode of the device. (TODO: Is that true?)
-- `it.blank()`: Clears the display memory of every chip. The message buffer is untouched, so the next update refills the buffer.
+- `it.blank()`: Clears the display memory of every chip. The message buffer is untouched, so the next update refills the buffers.
 
 Please see [Formatted Text](/components/display/#display-printf) for a quick introduction into the `printf`
 formatting rules and [Displaying Time](/components/time/#strftime) for the `strftime` time formatting.
@@ -194,7 +193,7 @@ Each bit in the code represents one LED segment as described below. Setting the 
 | 14-Segment | A | B | C | D | E | F | G1 | G2 | H | J | K | L | M | N | 
 
 > [!NOTE]
-> Only the segments may be lit with added characters. If you try to set any of the bits other than the ones identified above, the you will get a configuration error.
+> The definition of the bits shown above is the same regardless of how the actual device you are using wires the segments.
 
 A few useful character definitions:
 | Character | 7-segment Code | 14-segment Code | Description |
@@ -204,6 +203,9 @@ A few useful character definitions:
 | `3` | N/A | `0xCF` | Makes `3` on 14 segment devices look the same as on 7 segment devices |
 | `5` | N/A | `0xED` | Makes `5` on 14 segment devices look the same as on 7 segment devices |
 | `7` | N/A | `0x07` | Makes `7` on 14 segment devices look the same as on 7 segment devices |
+
+> [!NOTE]
+> Only the segments may be lit with added characters. If you try to set any of the bits other than the ones identified above, the you will get a configuration error.
 
 ## See Also
 
