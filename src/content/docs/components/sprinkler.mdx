@@ -118,8 +118,11 @@ examples that are ready for you to copy and paste!
 
 - **valve_open_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The *minimum* delay in seconds that should be
   inserted between (distribution) valve switching -- in other words, the amount of time that must elapse
-  between one valve switching off and the next one switching on. Useful for systems with valves which depend
-  on sufficient water pressure to close. May not be used with `valve_overlap`.
+  between water stopping at one valve and water starting at the next one. While a pump keeps running, this is the
+  time between one valve switching off and the next one switching on. When a pump stops or starts between the
+  two valves, its stop and start delays count as part of this time, and the first valve always switches off
+  before the next one switches on. Useful for systems with valves which depend on sufficient water pressure to
+  close. May not be used with `valve_overlap`.
 
 - **valve_overlap** (*Optional*, [Time](/guides/configuration-types/#time)): The amount of time in seconds that the current valve
   and the next valve should run simultaneously as the next valve/zone starts up. This may help prevent pipes
@@ -131,7 +134,9 @@ examples that are ready for you to copy and paste!
   less than this value. This does not apply to the time remaining when a paused valve is resumed.
 
 - **pump_switch_off_during_valve_open_delay** (*Optional*, boolean): If set to `true`, the pump will be
-  switched off during the `valve_open_delay` interval; otherwise, it remains on. This may only be
+  switched off during the `valve_open_delay` interval; otherwise, it remains on. When both valves use the
+  same pump, the pump switches off as the first valve switches off and switches on again as the next valve
+  switches on; the pump start and stop delays are not used here. This may only be
   specified when `valve_open_delay` is configured (see above). Defaults to `false`.
 
 - **pump_start_pump_delay** (*Optional*, [Time](/guides/configuration-types/#time)): The delay in seconds from when a distribution
@@ -365,7 +370,8 @@ on_...:
 ### `sprinkler.pause` Action
 
 Immediately turns off all valves, saving the active valve and the amount of time remaining so that
-the cycle may be resumed later on.
+the cycle may be resumed later on. The time remaining is saved in whole seconds, so a resumed valve may run up
+to one second less than it otherwise would have.
 
 ```yaml
 on_...:
@@ -567,10 +573,10 @@ valve would be switched off three seconds prior to the upstream valve. (In these
 be desirable to enable `valve_open_delay`, as well.)
 
 > [!NOTE]
-> Using `pump_stop_valve_delay` or `pump_stop_pump_delay` with `valve_open_delay` and
-> `pump_switch_off_during_valve_open_delay` may increase the off-time inserted between the operation
-> of each zone, as the controller must wait for a given zone (pump *and* valve) to fully shut down before
-> it can be started again.
+> The pump start and stop delays are used only when a pump really starts or stops: for the first valve, for the
+> last valve, and when the next valve uses a different pump or no pump. In those cases, if the delays together
+> are longer than `valve_open_delay`, the time without water between the two valves is as long as the delays
+> need. When consecutive valves share a pump, the pump delays are not used between them.
 
 ### Banging Pipes or Valves That Don't Consistently Close
 
@@ -589,6 +595,12 @@ when the valve that is finishing up finally closes.
 
 The second and third options may be used to ensure sufficient water pressure is available to force valves closed.
 This may be useful for pressure-sensitive valves that don't quickly and/or fully close when water pressure is low.
+
+> [!WARNING]
+> With `valve_open_delay` alone, a pump shared by consecutive valves keeps running for the whole delay while
+> every distribution valve is closed. This is intended for upstream ("main" or "master") valves. Running a real
+> pump against closed valves causes pressure to build up and can damage it; for a real pump, also set
+> `pump_switch_off_during_valve_open_delay: true`.
 
 For systems with pumps, it may be desirable to switch off the pump before switching to the next distribution
 valve/zone. In these situations, `pump_switch_off_during_valve_open_delay` may prove useful in conjunction
