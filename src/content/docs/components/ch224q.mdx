@@ -1,0 +1,156 @@
+---
+title: "CH224Q USB Power Delivery Sink"
+description: "Instructions for setting up the CH224Q USB Power Delivery sink controller in ESPHome."
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `ch224q` component supports the WCH CH224Q ([product page](https://www.wch-ic.com/products/CH224.html)), a USB
+Power Delivery (PD) controller that works as a sink. The chip negotiates a voltage with the USB-C power source on its
+own. The component reads the result over [I²C](/components/i2c/) and can request another voltage: 5, 9, 12, 15, 20 or
+28 V.
+
+```yaml
+# Example configuration entry
+ch224q:
+
+sensor:
+  - platform: ch224q
+    voltage: "PD Voltage"
+    current: "PD Current"
+
+select:
+  - platform: ch224q
+    voltage: "PD Requested Voltage"
+```
+
+## Hardware Setup
+
+The chip accepts I²C only when a resistor connects its `CFG1` pin to `GND`. In that mode, `CFG2` is `SCL` and `CFG3` is
+`SDA`. The resistor also sets the voltage that the chip requests each time it is powered on, before the ESP starts:
+
+| Resistor | Voltage |
+| -------- | ------- |
+| 6.8 kΩ   | 9 V     |
+| 24 kΩ    | 12 V    |
+| 56 kΩ    | 15 V    |
+| 120 kΩ   | 20 V    |
+| 210 kΩ   | 28 V    |
+
+> [!WARNING]
+> The negotiated voltage appears on VBUS. Make sure that everything connected to VBUS, such as the voltage regulator
+> that powers the ESP, is rated for both the voltage set by the resistor and `max_voltage`.
+
+## Configuration Variables
+
+- **max_voltage** (*Optional*, voltage): The highest voltage that the component may request, one of `5V`, `9V`, `12V`,
+  `15V`, `20V` or `28V`. Higher voltages are not offered by the [select](#select). This does not change the voltage set
+  by the resistor. Defaults to `20V`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+- **address** (*Optional*, int): The I²C address of the chip. The CH224Q answers at both `0x22` and `0x23`, so no other
+  device on the bus can use either address. Defaults to `0x22`.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/) the chip is
+  connected to. Required when more than one I²C bus is configured.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to read the chip. Defaults
+  to `1s`.
+
+## Sensor
+
+```yaml
+sensor:
+  - platform: ch224q
+    voltage: "PD Voltage"
+    current:
+      name: "PD Current"
+```
+
+### Sensor Configuration Variables
+
+- **voltage** (*Optional*): The negotiated voltage in volts. The chip does not measure VBUS, so this value comes from
+  the requested voltage and the supplies that the source offers. It is 5 V while no fast charging protocol is active,
+  and unknown when the source uses Quick Charge or does not send its supplies. Accepts either a name string or all
+  options from [Sensor](/components/sensor/#config-sensor).
+- **current** (*Optional*): The highest current in amperes that the source can supply at the negotiated voltage, not the
+  current in use. Unknown without a PD contract. Accepts either a name string or all options from
+  [Sensor](/components/sensor/#config-sensor).
+- **ch224q_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `ch224q` component. Required when
+  more than one is configured.
+
+## Select
+
+The select requests a voltage from the source. It shows the request that is active in the chip, including the one set by
+the resistor, unless that request is above `max_voltage`.
+
+```yaml
+select:
+  - platform: ch224q
+    voltage:
+      name: "PD Requested Voltage"
+      restore_value: true
+```
+
+### Select Configuration Variables
+
+- **voltage** (**Required**): The voltage to request: `5V`, `9V`, `12V`, `15V`, `20V` or `28V`, up to `max_voltage`.
+  Accepts either a name string or all options from [Select](/components/select/#config-select), and:
+
+  - **restore_value** (*Optional*, boolean): Save the selected voltage and request it again at boot. Defaults to
+    `false`.
+
+- **ch224q_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `ch224q` component. Required when
+  more than one is configured.
+
+The chip keeps the selected voltage while the ESP restarts. When the power is removed, the chip goes back to the
+voltage set by the resistor. With `restore_value: true`, the component then requests the saved voltage as soon as the
+ESP starts, so VBUS is at the voltage set by the resistor for a short time.
+
+To request a voltage from an automation, use the [`select.set`](/components/select/#select-set-action) action.
+
+When the source does not offer the requested voltage, the chip uses the next lower one that the source offers. The
+select still shows the requested voltage, and the [voltage sensor](#sensor) shows the one in use.
+
+28 V needs a source and a cable that support Extended Power Range (EPR).
+
+## Binary Sensor
+
+```yaml
+binary_sensor:
+  - platform: ch224q
+    pd_active: "PD Active"
+```
+
+### Binary Sensor Configuration Variables
+
+- **pd_active** (*Optional*): On while a USB PD contract is in place. Accepts either a name string or all options from
+  [Binary Sensor](/components/binary_sensor/#config-binary_sensor).
+- **ch224q_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `ch224q` component. Required when
+  more than one is configured.
+
+## Text Sensor
+
+```yaml
+text_sensor:
+  - platform: ch224q
+    protocol: "PD Protocol"
+    capabilities: "PD Capabilities"
+```
+
+### Text Sensor Configuration Variables
+
+- **protocol** (*Optional*): The protocol in use: `None`, `BC1.2`, `QC 2.0`, `QC 3.0`, `PD` or `PD EPR`. Accepts
+  either a name string or all options from [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **capabilities** (*Optional*): The fixed and Programmable Power Supply (PPS) supplies that the source offers, for
+  example `5.0V 3.00A, 9.0V 3.00A, 3.3-11.0V 3.00A PPS`. Empty when the source does not send them, and in EPR
+  mode (28 V). Accepts either a name string or all options from
+  [Text Sensor](/components/text_sensor/#config-text_sensor).
+- **ch224q_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `ch224q` component. Required when
+  more than one is configured.
+
+The component lists PPS supplies but cannot request a PPS voltage.
+
+## See Also
+
+- [I²C Bus](/components/i2c/)
+- [Select Component](/components/select/)
+- [Sensor Component](/components/sensor/)
+- <APIRef text="ch224q.h" path="ch224q/ch224q.h" />
