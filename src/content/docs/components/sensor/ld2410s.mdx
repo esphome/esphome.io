@@ -13,6 +13,15 @@ relative of the [LD2410](/components/sensor/ld2410/) that reports presence over 
 The [UART](/components/uart/) is required to be set up in your configuration for this sensor to work; `baud_rate`,
 `parity` and `stop_bits` **must be** respectively `115200`, `NONE` and `1`. Use of a hardware UART is recommended.
 
+> [!WARNING]
+> Do not connect the radar to the UART pins of the logger or of the board's USB bridge. On the ESP32 the logger and
+> the boot messages use UART0 (GPIO1 and GPIO3) at 115200 baud, the radar's own speed. After every reset of the ESP,
+> and during a flash over USB, they send a long burst of bytes to the radar, which can lock it up until its power is
+> switched off. Setting `baud_rate: 0` on the logger does not stop the boot messages. Give the radar its own
+> [UART](/components/uart/) on two other free pins: its TX pin to the radar's RX, its RX pin to the radar's TX (OT1).
+>
+> Keep objects at least about 0.7 m away from the front of the radar.
+
 ```yaml
 # Example configuration entry
 ld2410s:
@@ -24,9 +33,19 @@ ld2410s:
   [UART Component](/components/uart/), which is necessary if you have multiple UARTs defined in your configuration.
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this component.
 
-At start the component reads the module's firmware version and settings, then switches it to its minimal output
-mode, in which the module only reports presence and distance. If the module stops sending data for five seconds
-the component raises a warning and runs the setup again.
+At start the component reads the module's firmware version and settings, then switches it to the output mode
+set with the `output_mode` select; without it, the module gets its minimal output mode, in which it only reports
+presence and distance. The module ignores commands for 3 s after it gets
+power, so the setup starts with the first data from the module, or 3.5 s after boot. If the module stops sending data
+for five seconds the component raises a warning and runs the setup again. When the setup fails four times in a row
+(about a minute), the component logs an error and sets its error status: the module has locked up, and only switching
+its power off and on brings it back. When the module prints an error message on its serial line before it stops
+(for example `========= Error State =========`), the component logs it once as an error.
+
+The settings can only be read and changed on firmware 1.1.1, the version they are known for. With any other version the
+component logs a warning and reports presence and distance only. The numbers and the `response_speed` select that show
+the module's settings stay without a value; `scan_time`, which the ESP keeps, still has its value. The `output_mode`
+select shows its saved choice, but the mode is not sent to the module.
 
 ## Binary Sensor
 
@@ -40,6 +59,9 @@ binary_sensor:
 ### Configuration Variables
 
 - **has_target** (*Optional*): True while the module detects a target.
+  All options from [Binary Sensor](/components/binary_sensor/).
+- **calibration_running** (*Optional*): True while an automatic calibration runs, also one started from Hi-Link's
+  tool. See [Automatic Calibration](#automatic-calibration).
   All options from [Binary Sensor](/components/binary_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
@@ -55,8 +77,26 @@ sensor:
 
 ### Configuration Variables
 
-- **distance** (**Required**): The distance to the detected target in cm, `0` while there is no target.
+- **distance** (*Optional*): The distance to the detected target in cm, `0` while there is no target.
   All options from [Sensor](/components/sensor/).
+- **calibration_progress** (*Optional*): The progress of an automatic calibration in %, as the module reports it.
+  See [Automatic Calibration](#automatic-calibration). All options from [Sensor](/components/sensor/).
+- **detection_state** (*Optional*): The module's detection state: `0` clear, `1` presence check, `2` presence,
+  `3` absence check. In minimal and standard output the module reports `2` during the absence check, and `3` only
+  after it found the target again there; engineering output shows the real state, see [Output Mode](#output-mode).
+  Unlike `has_target`, it is not held after a settings change.
+  All options from [Sensor](/components/sensor/).
+- **target_gate** (*Optional*): The gate (0.7 m each) of the detected target, only while `output_mode` is
+  `Standard` or `Engineering`; unknown while there is no target. All options from [Sensor](/components/sensor/).
+- **hold_remaining** (*Optional*): How many seconds the module still reports presence without a new movement before
+  it starts the absence check, only while `output_mode` is `Engineering`.
+  All options from [Sensor](/components/sensor/).
+- **absence_check_progress** (*Optional*): How far the absence check has come, in %, only while `output_mode` is
+  `Engineering`. All options from [Sensor](/components/sensor/).
+- **gate_0** ... **gate_15** (*Optional*): Sensors of each gate:
+  - **energy** (*Optional*): The energy the module measured on that gate, in whole dB, only while `output_mode` is
+    `Standard` or `Engineering`. See [Output Mode](#output-mode).
+    All options from [Sensor](/components/sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -71,14 +111,25 @@ text_sensor:
 
 ### Configuration Variables
 
-- **version** (**Required**): The firmware version of the module, read once at start.
+- **version** (*Optional*): The firmware version of the module, read at start and whenever the module is set up again.
   All options from [Text Sensor](/components/text_sensor/).
+- **serial_number** (*Optional*): The serial number stored in the module, read at start and whenever the module is set
+  up again. A module whose serial number was never set shows `ICL_LP`. Needs firmware 1.1.1.
+  All options from [Text Sensor](/components/text_sensor/).
+- **detection_state** (*Optional*): The module's detection state as text: `Clear`, `Presence check`, `Presence` or
+  `Absence check`, with the same meaning as the `detection_state` sensor. All options from
+  [Text Sensor](/components/text_sensor/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
 ## Number
 
-The module's settings are read at start and written back whenever one of them is changed.
+The module's settings are read at start. A change is written 1 s after the last change, so several changes in a
+row are written once, and the settings are read back afterwards. A value equal to the current one writes nothing.
+
+The module keeps its settings in flash memory, which wears out after many writes, so do not change them from an
+automation that runs often. Writing the settings restarts the module's detection; when a target was present, the
+component keeps reporting it until the module confirms it again, for at most 10 s.
 
 ```yaml
 number:
@@ -93,20 +144,59 @@ number:
       name: Status Reporting Frequency
     distance_reporting_frequency:
       name: Distance Reporting Frequency
+    scan_time:
+      name: Calibration Scan Time
+    wake_up_range_extension:
+      name: Wake-up Range Extension
+    gate_0:
+      trigger_threshold:
+        name: Gate 0 Trigger Threshold
+      hold_threshold:
+        name: Gate 0 Hold Threshold
 ```
 
 ### Configuration Variables
 
-- **max_distance** (*Optional*): The farthest distance at which a target is detected, in steps of `0.7` m up to
-  `11.2` m. All options from [Number](/components/number/).
-- **min_distance** (*Optional*): The nearest distance at which a target is detected, in steps of `0.7` m.
+- **max_distance** (*Optional*): The farthest distance at which a target is detected, from `0.7` to `11.2` m in
+  steps of `0.7` m. All options from [Number](/components/number/).
+- **min_distance** (*Optional*): The nearest distance at which a target is detected, from `0` to `10.5` m in steps
+  of `0.7` m. It must stay below `max_distance`; a change that breaks this is refused, so to move the range lower
+  change `min_distance` first, and to move it higher change `max_distance` first.
   All options from [Number](/components/number/).
-- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `1` to `120` s.
+- **no_delay** (*Optional*): How long the module keeps reporting a target after it left, from `1` to `120` s. When it
+  runs out, the module first checks for a person sitting still for the `absence_check_time`, so "no presence" comes
+  `no_delay` plus `absence_check_time` after the last movement.
   All options from [Number](/components/number/).
-- **status_reporting_frequency** (*Optional*): How often the module reports presence, from `0.5` to `8` Hz.
+- **status_reporting_frequency** (*Optional*): How often the module sends a report while a target is present, from
+  `0.5` to `8` Hz. All options from [Number](/components/number/).
+- **distance_reporting_frequency** (*Optional*): How often the module really measures while a target is present,
+  from `0.5` to `8` Hz; between measurements it repeats the last report. The status reporting frequency must be a
+  whole multiple of it (for example 4 Hz and 1 Hz, or 8 Hz and 8 Hz); a change that breaks this is refused, so lower
+  this one before the status reporting frequency, and raise the status reporting frequency before this one.
   All options from [Number](/components/number/).
-- **distance_reporting_frequency** (*Optional*): How often the module reports the distance, from `0.5` to
-  `8` Hz. All options from [Number](/components/number/).
+- **scan_time** (*Optional*): How long an automatic calibration scans the room, from `10` to `600` s in steps of
+  `10` s, `120` s by default. The value is kept on the ESP across restarts and sent to the module only when a
+  calibration starts, so changing it writes nothing to the module. All options from [Number](/components/number/).
+- **wake_up_range_extension** (*Optional*): While nobody is present, the module also watches this many gates past
+  `max_distance`, so someone entering from farther away is seen sooner; from `0` to `16` gates. The module does
+  not document this setting; its factory value is 4. All options from [Number](/components/number/).
+- **absence_check_time** (*Optional*): How long the module looks for a person sitting still after `no_delay` runs
+  out, from `1` to `60` s; its factory value is 6 s. The module counts in steps of about 1.03 s, so the number shows
+  the length the module got, which can be 1 s more than the value set (for example 18 s for 17 s).
+  All options from [Number](/components/number/).
+- **confirm_factor** (*Optional*): Added by an [automatic calibration](#automatic-calibration) to the highest energy
+  seen during the scan to make the confirm threshold, from `0` to `10` dB; its factory value is 2 dB.
+  All options from [Number](/components/number/).
+- **still_factor** (*Optional*): The same for the still threshold, from `0` to `10` dB; its factory value is 1 dB.
+  All options from [Number](/components/number/).
+- **gate_0** ... **gate_15** (*Optional*): The thresholds of each gate, see [Gate Thresholds](#gate-thresholds),
+  each from `0` to `103` dB:
+  - **trigger_threshold** (*Optional*): Starts the presence check. All options from [Number](/components/number/).
+  - **confirm_threshold** (*Optional*): Confirms that movement before presence is reported.
+    All options from [Number](/components/number/).
+  - **hold_threshold** (*Optional*): Keeps presence. All options from [Number](/components/number/).
+  - **still_threshold** (*Optional*, gates 0 to 7 only): Finds a person sitting still in the absence check.
+    All options from [Number](/components/number/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
 
@@ -117,14 +207,153 @@ select:
   - platform: ld2410s
     response_speed:
       name: Response Speed
+    output_mode:
+      name: Output Mode
 ```
 
 ### Configuration Variables
 
-- **response_speed** (**Required**): How quickly the module reacts to a change, `Normal` or `Fast`.
+- **response_speed** (*Optional*): How quickly the module reacts to a change, `Normal` or `Fast`.
   All options from [Select](/components/select/).
+- **output_mode** (*Optional*): What the module reports: `Minimal` (presence and distance only, the module's
+  default), `Standard` (also the energy of every gate and the gate of the target) or `Engineering` (also the real
+  detection state and the module's timers). See [Output Mode](#output-mode). The choice is kept across restarts of
+  the ESP. All options from [Select](/components/select/).
 - **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
   component, which is necessary if you have more than one.
+
+## Button
+
+```yaml
+button:
+  - platform: ld2410s
+    factory_reset:
+      name: Factory Reset
+    auto_calibration:
+      name: Auto Calibration
+```
+
+### Configuration Variables
+
+- **factory_reset** (*Optional*): Restores the module's factory settings: every parameter the module stores (the
+  distance range, the no-delay time, both reporting frequencies, the response speed, the wake-up range extension
+  (`wake_up_range_extension`), the absence check time (`absence_check_time`), and the four calibration factors and the
+  calibration scan time) and the gate thresholds of all four detection states. A calibration from ESPHome sends its own
+  trigger and hold factors and `scan_time`, which are ESPHome settings and stay as they are. The state lock, set with
+  `ld2410s.lock_state` or Hi-Link's tool, is not changed. These are the values the module uses after a firmware update.
+  The module has no reset command of its own, so the component writes all of them in one configuration session and reads
+  the settings back; if the session is interrupted, it starts again from the beginning, three times at most. Needs
+  firmware 1.1.1. Each press writes the module's flash memory five times (the parameters and the four threshold tables),
+  so do not press it from an automation. All options from [Button](/components/button/).
+- **auto_calibration** (*Optional*): Starts an automatic calibration, see
+  [Automatic Calibration](#automatic-calibration). Needs firmware 1.1.1. All options from [Button](/components/button/).
+  - **trigger_factor** (*Optional*, int): Added to the highest energy seen during the scan to make the trigger
+    threshold, from `0` to `10` dB. Defaults to `2`.
+  - **hold_factor** (*Optional*, int): The same for the hold threshold, from `0` to `10` dB. Defaults to `1`.
+- **ld2410s_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the `ld2410s`
+  component, which is necessary if you have more than one.
+
+## Gate Thresholds
+
+The module compares the [energy](#output-mode) of each gate with a threshold that depends on its detection
+state: `trigger` while nobody is present, `confirm` during the presence check, `hold` during presence and `still` in
+the absence check, which looks for a person sitting still. All four are absolute values on the energy scale, in dB;
+`hold` is not an offset from `trigger`. All four react to movement: `still` is not a threshold for a static target as
+on the LD2410, it catches breathing and small shifts, and the module uses it only for gates 0 to 7.
+
+- The thresholds are read at start, after a factory reset and after a calibration.
+- A change is written 1 s after the last change, only for the changed gates, and the thresholds are read back
+  afterwards. It takes effect when the module leaves configuration mode.
+- False presence from a fan or a curtain: raise `trigger_threshold` and `confirm_threshold` of that gate. Presence
+  lost while someone sits still: lower `hold_threshold` and `still_threshold` of those gates, or raise `no_delay`.
+- Every write wears the module's flash memory, so do not change thresholds from an automation in a loop.
+
+## Output Mode
+
+With `output_mode` set to `Standard` or `Engineering`, each gate's `energy` sensor shows the energy of every new frame
+on the same scale as the module's gate thresholds, `20 · log10(raw / 100 + 0.001)` in whole dB, so it can be compared
+with them directly.
+Hi-Link's tool uses `10 · log10` instead, a different scale that does not match the thresholds.
+
+- In presence the module repeats its last frame between measurements; a repeated frame is not shown again.
+- The energy is reported for all 16 gates, also outside the `min_distance` to `max_distance` range, where the module
+  does not use it for detection.
+- In the absence check (state 3) the energy is an average of 16 frames.
+- A reading of 0 dB or less is not shown. A raw 0 follows every state change; when a gate reports a raw 0 in three
+  new frames in a row its sensor shows unknown. A gate that stays at 0 (a constant strong reflection, for example
+  something closer than about 0.7 m) can never detect.
+
+The module goes back to minimal frames after every restart (a power dip, the end of a calibration); the component
+then sets it up again, so the sensors keep updating.
+
+`Engineering` output shows what the other two hide, which helps to tune `no_delay`, `absence_check_time` and the
+still thresholds:
+
+- `detection_state` shows the real state, so the absence check (`3`) is visible while it runs.
+- `hold_remaining` counts down in presence and starts again with every movement; at 0 the absence check starts.
+- `absence_check_progress` runs from 0 to 100 % during the absence check; at 100 % the module reports no presence.
+
+The layout of the engineering frames is only checked on firmware 1.1.1; on other firmware these sensors may
+show wrong values.
+
+Engineering frames are larger (99 bytes) and come up to 8 times a second, so leave `output_mode` at `Minimal` when
+these sensors are not needed.
+
+## State Lock
+
+For tests, the module can hold its detection in one state, so the thresholds of that state can be checked: the
+`ld2410s.lock_state` action locks it, `ld2410s.unlock_state` returns it to normal operation. Both need firmware
+1.1.1 and are refused while a calibration runs.
+
+```yaml
+button:
+  - platform: template
+    name: Lock Presence Check
+    on_press:
+      - ld2410s.lock_state: 1
+  - platform: template
+    name: Unlock State
+    on_press:
+      - ld2410s.unlock_state
+```
+
+- **state** (**Required**, int, [templatable](/automations/templates/#config-templatable)): The state to hold, `0`
+  to `3`, as for `detection_state`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The `ld2410s` component, which is necessary if you have
+  more than one.
+
+> [!WARNING]
+> The lock is meant for tests only:
+>
+> - While the state is locked, presence follows the lock, not the room, until `ld2410s.unlock_state` or a restart of
+>   the module (the lock is not stored).
+> - Every lock and unlock writes all of the module's settings to flash memory, which wears out after many writes; do
+>   not call them from an automation that runs often.
+> - With `max_distance` below 2.1 m (gate 3), states 1 to 3 lower the thresholds of gates 0 to 5 by 5 to 6 dB, and a
+>   threshold that falls below 0 wraps around to about 250 dB, which turns that gate off.
+
+## Automatic Calibration
+
+The module can set its gate thresholds by itself: it scans the room for the `scan_time` and sets the threshold of
+every gate, in all four of its detection states, to the highest energy it saw there plus a factor. The trigger
+and hold factors are options of the `auto_calibration` button; the confirm and still factors are the numbers
+`confirm_factor` and `still_factor`, stored in the module.
+
+- Leave the room and stop everything that moves (fans, curtains in a draft) for the whole scan; anything that moves
+  ends up in the thresholds.
+- A scan of 60 to 120 s is enough.
+- Keep the default factors unless detection is too sensitive afterwards, and then raise them in steps of 1 to 3 dB.
+- Far gates that saw no energy get thresholds of about 40 to 41 dB plus the factor, higher than the factory values;
+  check them after the scan if those gates must detect.
+- `has_target` keeps its last state during the scan, so an automation that must not react to it also checks
+  `calibration_running`.
+- Each calibration wears the module's flash memory once, so do not start it from an automation.
+
+While the scan runs, the module only reports its progress, and the component sends it nothing: a command during the
+scan, or within about a second after it ends, stops it or locks the module up until its power is switched off.
+Changes to the module's settings are refused meanwhile; `scan_time` can still be changed and counts for the next
+calibration. At the end the module restarts and reports nothing for about 3 s; the component waits 5 s after the
+last progress report and then runs its whole setup again.
 
 ## See Also
 
