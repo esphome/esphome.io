@@ -277,8 +277,8 @@ can only go over one plug. If a device is in reach again, the board goes back to
 ### `homematicip.turn_on_for` Action
 
 This [action](/automations/actions/#all-actions) turns a light or a plug on for some time, for example in a staircase.
-The device turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch) or
-a [light](/components/light/) for the same device.
+The device turns it off again by itself, even if the board has no power by then. The action needs a [switch](#switch)
+without `type`, or a [light](/components/light/), for the same device.
 
 ```yaml
 on_...:
@@ -419,9 +419,9 @@ light:
 
 ## Sensor
 
-A light control measures the energy, power, current and voltage of its lamp, and the frequency of the mains. It reports
-them from time to time, and some seconds after the power changes. It counts the energy itself, also while the board is
-off.
+A light control or a plug measures the energy, power, current and voltage of what it switches, and the frequency of the
+mains. It reports them from time to time, and some seconds after the power changes. It counts the energy itself, also
+while the board is off.
 
 If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
 becomes unknown when the device does not reply, until the board hears from it again. The board asks a device that has
@@ -441,13 +441,15 @@ sensor:
 
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
   is more than one device.
-- **energy** (*Optional*): The energy that the lamp has used, in Wh. All options from [Sensor](/components/sensor/).
+- **energy** (*Optional*): The energy that the lamp or the load has used, in Wh. All options from
+  [Sensor](/components/sensor/).
 - **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
 - **current** (*Optional*): The current in A. All options from [Sensor](/components/sensor/).
 - **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
 - **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
 - **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. Every
-  device has it, while the other sensors need a light control. All options from [Sensor](/components/sensor/).
+  device has it, while the other sensors need a light control or a plug. All options from
+  [Sensor](/components/sensor/).
 
 At least one of the sensors is required.
 
