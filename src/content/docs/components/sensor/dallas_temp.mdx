@@ -44,6 +44,31 @@ sensor:
 
 - All other options from [Sensor](/components/sensor).
 
+## Parasite-powered sensors
+
+DS18B20 sensors can be powered in parasite mode: `VDD` is tied to `GND` and only `DQ` and `GND` are wired.
+Such a sensor draws its supply from the data line and needs a strong pull-up for the whole temperature
+conversion.
+
+On each polling cycle `dallas_temp` asks each sensor with the Read Power Supply command whether it is parasite
+powered. For a parasite-powered sensor on a [DS248x](/components/one_wire/ds248x/) bus, it sets the bridge
+chip's strong pull-up (SPU) bit after Match ROM and before `Convert T`, which keeps the strong pull-up on for
+the whole conversion. On the DS2482-100 and DS2482-101 (the parts with a `PCTLZ` pin) this also drives `PCTLZ`
+low so an external p-channel MOSFET can supply the current. It also holds the strong pull-up during
+`Copy Scratchpad`, which stores the resolution in the sensor's EEPROM - for example when a sensor is found
+after boot or has lost its resolution. Sensors with an external supply, and sensors on a plain GPIO 1-Wire bus
+(where no strong pull-up is available), convert as before.
+
+Any other 1-Wire command ends the strong pull-up. While a parasite-powered sensor is converting or copying its
+scratch pad, it therefore reserves the bus - all channels of the same DS248x chip - and other `dallas_temp`
+sensors, including externally powered ones, wait (they retry every 50 ms) instead of disturbing the operation.
+A late device search is paused for the same reason. Do not poll other kinds of 1-Wire devices on the same bus
+during such an operation.
+
+Parasite-powered sensors on the same DS248x chip convert one after another, each taking up to 750 ms at 12-bit
+resolution. Set `update_interval` longer than the number of these sensors multiplied by that time (for
+example, more than 4 seconds for five sensors at 12 bits).
+
 ## See Also
 
 - [Arduino DallasTemperature library](https://github.com/milesburton/Arduino-Temperature-Control-Library)

@@ -55,6 +55,10 @@ sensor:
 - **address** (*Optional*, int): The I²C address of the device. Defaults to `0x18`.
 - **active_pullup** (*Optional*, boolean): Enable the active pullup feature. Useful for long lines or heavier bus
   loads. Defaults to `false`.
+  This only applies the active pull-up during normal bit slots. For parasitically powered devices (for example a
+  DS18B20 with `VDD` tied to `GND`), [`dallas_temp`](/components/sensor/dallas_temp/) additionally uses the chip's
+  strong pull-up (SPU bit) during `Convert T`: it keeps the strong pull-up on and drives `PCTLZ` low for the whole
+  conversion, so an external p-channel MOSFET can supply the current.
 - **sleep_pin** (*Optional*, [Pin Schema](/guides/configuration-types/#pin-schema)): A GPIO pin connected to the `SLPZ`
   pin. Only available for `ds2482-101` and `ds2484`.
 - **bus_sleep** (*Optional*, boolean): Put the 1-Wire bus to sleep when not in use. Only available for `ds2482-101`
