@@ -90,7 +90,8 @@ mqtt:
 - **discovery_object_id_generator** (*Optional*, string): The generator for the
   `default_entity_id` sent to Home Assistant. Can be one of `none` or `device_name`. Defaults to `none` which
   does not send a `default_entity_id`. `device_name` generator uses format
-  `<component_type>.<device_name>_<friendly_name>`. Requires Home Assistant 2025.10 or newer.
+  `<component_type>.<device_name>_<friendly_name>`. Home Assistant uses this value from version 2025.10 on;
+  older versions ignore it and assign their usual entity ID.
 
 - **use_abbreviations** (*Optional*, boolean): Whether to use
   [Abbreviations](https://www.home-assistant.io/docs/mqtt/discovery/)
@@ -364,7 +365,7 @@ entity name (e.g. `sensor.uptime`  ). Numeric suffixes are appended to entity na
 multiple devices use the same name for a sensor, making it harder to distinguish between
 similar sensors on different devices. Home Assistant 2025.10 and newer allow MQTT devices to change
 this behaviour by specifying the `default_entity_id` discovery attribute which replaces the
-generated entity name. Setting `discovery_object_id_generator: device_name`
+generated entity ID. Setting `discovery_object_id_generator: device_name`
 in the ESPHome MQTT component configuration will cause Home Assistant to include device name
 in the generated entity names (e.g. `sensor.uptime` becomes `sensor.<device name>_uptime`  ),
 making it easier to distinguish the entities in various entity lists.
@@ -409,9 +410,9 @@ cleaned up the same way as entity names (lower case, spaces and symbols replaced
 device keep their topics, discovery ids and unique ids.
 
 With discovery, the discovery object id of an entity on a sub-device is `<sub_device>_<object_id>`, and its unique
-id and `default_entity_id` (with `discovery_object_id_generator: device_name`) include the sub-device as well. Each sub-device
-appears as its own device in Home Assistant, linked to the main device with `via_device` whatever its `relation`,
-and placed in the sub-device's area (or the main device's area when it has none).
+id and `default_entity_id` (with `discovery_object_id_generator: device_name`) include the sub-device
+as well. Each sub-device appears as its own device in Home Assistant, linked to the main device with
+`via_device` whatever its `relation`, and placed in the sub-device's area (or the main device's area when it has none).
 
 Validation checks for entities on different devices that share a default topic or discovery id:
 
