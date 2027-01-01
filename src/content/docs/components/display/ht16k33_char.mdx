@@ -4,18 +4,18 @@ title: "HT16K33 Character Display"
 ---
 
 import Figure from '@components/Figure.astro';
-import ht16k33SegmentsImg from './images/ht16k33-7-segment.png';
+import ht16k33_7_SegmentImg from './images/ht16k33-char-7-seg-def.jpg';
+import ht16k33_14_SegmentImg from './images/ht16k33-char-14-seg-defjpg';
 import APIRef from '@components/APIRef.astro';
 
-The `ht16k33_char` display platform drives character displays built around the Holtek HT16K33 LED driver over
-[I²C](/components/i2c/). The chip can drive any array of LEDs, but this platform only supports displays whose segments
-are wired as characters.
+The `ht16k33_char` display platform drives character displays built around the Holtek HT16K33 LED driver over [I²C](/components/i2c/). The chip can drive any array of LEDs, but this platform only supports 7 and 14 segment character displays.
 
 The platform is based on the
-[ht16k33_alpha](https://github.com/ssieb/esphome_components/tree/master/components/ht16k33_alpha) external
-component by ssieb, generalized to support multiple board types.
+[ht16k33_alpha](https://github.com/ssieb/esphome_components/tree/master/components/ht16k33_alpha) external component by ssieb, generalized to support multiple board types.
 
 ## Supported Displays
+
+Different display models are supported by setting the `device` key in the YAML.
 
 | Display                                                                 | `device`               |
 | ----------------------------------------------------------------------- | ---------------------- |
@@ -24,33 +24,22 @@ component by ssieb, generalized to support multiple board types.
 | [Adafruit 0.56" 4-Digit 14-Segment](https://www.adafruit.com/product/1911) | `ADAFRUIT_14_SEG` |
 | [Sparkfun 14 segment QWIIC display](https://www.sparkfun.com/sparkfun-qwiic-alphanumeric-display-red.html) | `SPARKFUN_14_SEG` |
 
-You can also append `_FLIPPED` to any of the device types to use the device upside-down.
+You can also append `_FLIPPED` to any of the device types to use the device upside-down. The right side up of the display is defined by the silkcreened text on the front of the display.
 
-The only thing that differs between boards is how the LEDs are wired to the driver, so another board wired like a
-supported one works with that `device` setting.
-
-```yaml
-# Example configuration entry
-display:
-  - platform: ht16k33_char
-    device: ADAFRUIT_7_SEG_.56IN
-    address: 0x70
-    lambda: |-
-      it.print("12:34");
-```
+> [!TIP]
+> The only thing that differs between boards is how the LEDs are wired to the driver, so if you have another board that is wired the same as a supported one, you can use the same `device` setting.
 
 ## Configuration Variables
 
 - **device** (**Required**, string): The display board, one of the values in [Supported Displays](#supported-displays).
-- **address** (*Optional*, int): The I²C address of the display. With several displays, the address of the first
-  one. Defaults to `0x70`.
+- **address** (*Optional*, int): The I²C address of the display. Valid addresses are `0x70`-`0x77`. If you are chaining multiple displays, this should be the address of the first one. Defaults to `0x70`.
 - **secondary_displays** (*Optional*, list): Further displays on the same bus that continue the message after the
-  first one, in the order they are placed. Each entry takes an **address** (**Required**, int). Up to seven.
+  first. Provide a list of up to seven **address** (**Required**, int). The order of the addresses should match how the devices are physically placed.
 - **intensity** (*Optional*, int): The brightness of the displays, from 0 (dimmest) to 15 (brightest). Defaults
   to `15`.
 - **max_buffer_length** (*Optional*, int): The longest message, in bytes, that the lambda can print. Must hold every
   character of the message, including the decimal points and colons, and a multi-byte character such as `°` takes
-  two bytes. From 4 to 64. Defaults to `8`.
+  two bytes. From 4 to 64. Defaults to `8*<number of displays>`.
 - **add_characters** (*Optional*, mapping): Characters to add to the font, or to redraw differently. See
   [Adding or Changing Characters](#adding-or-changing-characters).
 - **lambda** (*Optional*, [lambda](/automations/templates/#config-lambda)): The lambda to use for rendering the
@@ -61,44 +50,42 @@ display:
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C Component](/components/i2c/), only
   needed with more than one bus.
 
-## Rendering Lambda
+> [!NOTE]
+> Longer messages than `max_buffer_length` may be written to the buffer. The message will be shortened to fit within `max_buffer_length`.
 
-The lambda is passed a variable called `it`, the `ht16k33_char` display itself. It prints into a message buffer
-that is drawn to the displays after the lambda returns. Text is placed by byte position, where `0` is the first
-digit of the first display; a `.`, a `:` and each byte of a multi-byte character count as one position, so the
-position is not the digit number. The buffer starts out empty on every update.
+## Configuration Examples
 
-- `it.print(pos, str)`: Writes `str` into the buffer at `pos`, over whatever was there. Returns the number of
-  bytes written, which is less than the length of `str` when the buffer is full.
-- `it.print(str)`: Writes `str` at the start of the buffer.
-- `it.printf(pos, format, ...)` and `it.printf(format, ...)`: Format like `printf` and write the result.
-- `it.strftime(pos, format, time)` and `it.strftime(format, time)`: Format the [`ESPTime`](/components/time/)
-  with `strftime` and write the result.
-- `it.clock_display(pos, show_leading_zero, use_ampm, time)`: Writes the time as `HH:MM`, or `H:MM` with a blank
-  first digit when `show_leading_zero` is `false`, in 12-hour form when `use_ampm` is `true`.
-- `it.clear()`: Empties the buffer. The lambda never needs it, since the buffer is emptied before every update.
-  It is for printing from automations with `id(my_display).print(...)` on a display without a lambda: what they
-  print stays until the next update draws it, so clear first when the new message is shorter than the old one.
-
-Other things the lambda can do:
-
-- `it.set_intensity(value)`: Sets the brightness from 0 to 15.
-- `it.set_blink(rate)`: Makes the chip blink the displays on its own: `0` steady, `1` twice a second, `2` once a
-  second, `3` once every two seconds.
-- `it.display_power(power_state)`: Turns the displays on with `true` and back off with `false`. Turning them on again
-  also stops blinking.
-- `it.display_standby(standby)`: Stops the chip's oscillator with `true`, its lowest power state, and starts it
-  again with `false`.
-- `it.blank()`: Clears the display memory of every chip. The message buffer is untouched, so the next update draws
-  it again.
-
-A character that is not in the font shows as a blank digit. The decimal point and the colon do not take a digit of
-their own: a `.` lights the decimal point of the digit before it, and a `:` lights the colon, which on this board
-sits between the second and third digit. Where they cannot light, such as a `.` before the first digit, they are
-skipped.
-
+A single 7 segment display that shows a static message:
 ```yaml
-# A clock with a temperature on a second display
+# Example configuration entry
+display:
+  - platform: ht16k33_char
+    device: ADAFRUIT_7_SEG_.56IN
+    address: 0x70
+    lambda: |-
+      it.print("12:34");
+```
+
+Two flipped 14 segment devices. Device with address `0x70` is placed first (left side) and device with address `0x71` is to the right. A degree symbol character is added and the `0` and `/` characters are redefined.
+```yaml
+display:
+  - platform: ht16k33_char
+    device: ADAFRUIT_14_SEG_FLIPPED
+    max_buffer_length: 30
+    address: 0x70
+    update_interval: 2s
+    secondary_displays:
+      - address: 0x71
+    add_characters:
+      "°": 0xE3
+      "0": 0x3F
+      "/": 0x0C00
+    lambda: |-
+      it.printf("012°345/");
+```
+
+Two seven segment displays. The first shows the time and the second shows a temperature.
+```yaml
 display:
   - platform: ht16k33_char
     device: ADAFRUIT_7_SEG_.56IN
@@ -113,33 +100,68 @@ display:
       it.printf(5, "%4.1f°", id(outdoor).state);
 ```
 
+## Displaying characters
+
+The 7 and 14 segment devices have a default font that is the same for all displays. The font is limited to ASCII characters that can be rendeded with the 7 or 14 segments:
+
+The 7-segment font has:
+ - All numbers `0` to `9` 
+ - Capitol letters: `A`, `C`, `E`, `F`, `G`, `H`, `I`, `J`, `L`, `N`, `O`, `P`, `S`, `U`, `Y`
+ - Lowercase letters: `b`, `c`, `d`, `h`, `i`, `j`, `l`, `n`, `o`, `r`, `t`, `u`
+ - Other characters: ` `, `(`, `)`, `-`, `=`, `[`, `]`, `_`, `{`, `|`, `}`
+
+The 14-segment font has:
+ - All numbers `0` to `9` 
+ - All capitol letters: `A` to `Z`
+ - All lowercase letters: `a` to `z`
+ - All other ASCII characters between 0x20 (space) and 0x7E (~) except `.`
+
+In addition, the default font mapping may be changed or other characters added by using the `add_characters` configuration option. If the added character is the same as a built-in character, the new definition is used instead of the built in. Characters in the message buffer that are not in the font table or the list of added characters will display as a blank digit.
+
+## Special Character Handling
+
+Certain devices have extra LEDs that can be used to represent characters without usign the standard segments. This is typically decimal points or colons. There are three allowable special characters `.`, `:`, and `'`. The `'` character is typically used when a display with decimal points between digits is flipped upside-down. There are a few rules to be aware of when using these characters. 
+
+(TODO: Make this more rational, might need to break compatibility with the previous PR)
+
+If you write a string to the device that has a special character (ex: `5.67` written to position `0`):
+ - If the display has a special character at the proper location, the result will be what you expect. On a display with a decimal after the first digit will show `5.67` on the first three digits with a decimal between 5 and 6.
+ - If you write a string to the device that has a special character, but the device does not have that special character, the special character will be ignored. In this case, writing `5.67` to a display with no decimal points will result in the first three digits reading `567` with no decimal.
+ - Similar to above, if you write a string to the device that has a special character, but the ...
+
+## Rendering Lambda
+
+The variable `it` is accessable in the lambda code and represents the display. Class functions of `it` can be used to place messages into the buffer. The display updates every `update_interval` and whatever is in the message buffer will be printed on the display. Text is placed by digit position, where `0` is the first digit of the first display.
+
+There are several functions availble to place text on the display:
+- `it.print(pos, str)`: Writes `str` into the buffer at `pos`, overwriting old text. Returns the number of
+  bytes written, which is less than the length of `str` when the buffer is full.
+- `it.print(str)`: Writes `str` at the start of the buffer.
+- `it.printf(pos, format, ...)`: Takes the standard `format` and arguments from printf and places a formatted string at position `pos`. 
+- `it.printf(format, ...)`: Takes the standard `format` and arguments from printf and places a formatted string at the start of the buffer.
+- `it.strftime(pos, format, time)`: Formats the provided [ESPTime](/components/time/) variable `time` using the standard strftime `format`. Places the result at position `pos`.
+- `it.strftime(format, time)`: Formats the provided [ESPTime](/components/time/) variable `time` using the standard strftime `format`. Places the result at the start of the buffer.
+- `it.clock_display(pos, show_leading_zero, use_ampm, time)`: A shortcut to create a clock display at position `pos` showing `time`. By default it will display the time in 24 hour mode using four numbers with a colon between `HH:MM`.
+  - `show_leading_zero`: Set to `false` to write the time as ` H:MM` (do not show a leading zero when hours are less than 10).
+  - `use_ampm`: Set to `true` to display the time in 12-hour form.
+- `it.clear()`: Empties the buffer. The lambda never needs it, since the buffer is emptied before every update.
+  It is for printing from automations with `id(my_display).print(...)` on a display without a lambda: what they
+  print stays until the next update draws it, so clear first when the new message is shorter than the old one. (TODO: Check this)
+
+Other functions available in lambda:
+
+- `it.set_intensity(value)`: Sets the brightness from 0 to 15.
+- `it.set_blink(rate)`: Makes the chip blink the displays on its own: `0` steady, `1` twice a second, `2` once a second, `3` once every two seconds.
+- `it.display_power(power_state)`: Turns the displays on with `true` and off with `false`. Turning the display on will also stops blinking.
+- `it.display_standby(standby)`: Stops the chip's oscillator with `true`, and starts it with `false`. This is the lowest power mode of the device. (TODO: Is that true?)
+- `it.blank()`: Clears the display memory of every chip. The message buffer is untouched, so the next update refills the buffer.
+
 Please see [Formatted Text](/components/display/#display-printf) for a quick introduction into the `printf`
 formatting rules and [Displaying Time](/components/display/#display-strftime) for the `strftime` time formatting.
 
-## Font
-
-The 7-segment font has the digits `0` to `9`, a space, `-`, `_` and the letters that read well on seven segments:
-`A`, `b`, `C`, `c`, `d`, `E`, `F`, `G`, `H`, `h`, `I`, `J`, `L`, `N`, `O`, `o`, `P`, `r`, `S`, `t`, `U`, `u` and
-`Y`.
-
 ## Adding or Changing Characters
 
-`add_characters` maps a single character to the segments that draw it. A character already in the font is drawn the
-new way, and mapping it to `0` blanks it; any other character, including multi-byte ones such as `°`, is added.
-`.` and `:` always light the decimal point and colon and cannot be redefined. Each segment is one bit of the value,
-with bit 0 the least significant:
-
-<Figure
-  src={ht16k33SegmentsImg}
-  caption="The segment names."
-  layout="constrained"
-  alt="Segments A top, B upper right, C lower right, D bottom, E lower left, F upper left, G middle, DP lower right."
-  style="width: 40%; height: auto; margin: 0 auto; display: block;"
-/>
-
-| Bit     | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7             |
-| ------- | - | - | - | - | - | - | - | ------------- |
-| Segment | A | B | C | D | E | F | G | decimal point |
+The `add_characters` configuration option defines a character and the segments that should be lit to display it. A character already in the font table is drawn the new way, and mapping it to `0` blanks it. Added characters should be defined one per line as a character and the numerical code that defines the segments to light.
 
 ```yaml
 add_characters:
@@ -147,6 +169,30 @@ add_characters:
   "E": 0b1010000  # draw E as r
   "Y": 0  # never draw Y
 ```
+
+Each bit in the code represents one LED segment as described below. Setting the bit to `1` lights that segment.
+
+<Figure
+  src={ht16k33_7_SegmentImg}
+  caption="7 segment names"
+  layout="constrained"
+  alt="Segments definition for 7 segment displays."
+  style="width: 40%; height: auto; margin: 0 auto; display: block;"
+/>
+<Figure
+  src={ht16k33_14_SegmentImg}
+  caption="14 segment names"
+  layout="constrained"
+  alt="Segments definition for 14 segment displays."
+  style="width: 40%; height: auto; margin: 0 auto; display: block;"
+/>
+
+| Bit     | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+| ------- | - | - | - | - | - | - | - | - | - | - | -- | -- | -- | -- |
+| 7-Segment | A | B | C | D | E | F | G | |   |   |    |    |    |    |
+| 14-Segment | A | B | C | D | E | F | G1 | G2 | H | J | K | L | M | N | 
+
+
 
 ## See Also
 
