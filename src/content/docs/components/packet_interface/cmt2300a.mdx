@@ -1,0 +1,51 @@
+---
+description: "Instructions for setting up a CMT2300A packet interface on ESPHome"
+title: "CMT2300A Packet Interface"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `cmt2300a` [Packet Interface](/components/packet_interface/) platform sends and receives packets with a radio
+configured with the [CMT2300A](/components/cmt2300a/) component. Each packet is sent as one radio packet.
+
+The radio must be able to send, see its [`pa_power`](/components/cmt2300a/#configuration-variables).
+Its `payload_length` must be `0`, the default. It must listen again after sending
+(`rx_start: true`, the default) when the link has a reliability or session layer or the rolling code. Turn on
+`crc_enable`, so that damaged packets are dropped.
+
+The radio sends at most 63 bytes in a packet. Use a
+[fragmentation layer](/components/packet_interface/#fragmentation) to send larger packets.
+
+A radio channel is shared by every device in range, so an [addressing layer](/components/packet_interface/#addressing)
+is usually needed.
+
+Sending waits until the radio has transmitted the packet, and the radio cannot receive while it sends. A packet is not
+sent while the radio is receiving one: the send fails, and the component sending it is told.
+
+## Example Configuration
+
+```yaml
+# Example configuration entry
+cmt2300a:
+  # ... radio pins and settings
+  frequency: 868.3MHz
+  sync_value: [0x2D, 0xD4]
+  crc_enable: true
+
+packet_interface:
+  - platform: cmt2300a
+```
+
+## Configuration Variables
+
+- **cmt2300a_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [CMT2300A](/components/cmt2300a/) radio to use. Required only if more than one is configured.
+- **max_packet_size** (*Optional*, int): The largest packet, in bytes, that can be sent or received. Range is 16 to
+  63. Defaults to `63`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+## See Also
+
+- [Packet Interface Component](/components/packet_interface/)
+- [CMT2300A Component](/components/cmt2300a/)
+- <APIRef text="cmt2300a_packet_interface.h" path="cmt2300a/packet_interface/cmt2300a_packet_interface.h" />

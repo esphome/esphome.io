@@ -1,0 +1,142 @@
+---
+description: "Instructions for setting up CMT2300A transceivers in ESPHome."
+title: "CMT2300A Component"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The CMT2300A component allows you to use the CMT2300A transceiver in ESPHome. It sends and receives FSK packets of up
+to 63 bytes. OOK and the Gaussian filter for FSK are not supported. The component may be used by a
+[packet interface](/components/packet_interface/cmt2300a/) to connect ESPHome nodes with each other.
+
+> [!NOTE]
+> The component was tested with an E49-900M20S module on 868.3 MHz. Other modules and frequencies are untested.
+
+## Wiring
+
+The radio is connected via the [SPI Bus](/components/spi/). Unlike most devices it has a single data line, `SDIO`, and
+two chip select lines:
+
+| Radio              | ESPHome                   |
+| ------------------ | ------------------------- |
+| `SCLK`             | `clk_pin` of the SPI bus  |
+| `SDIO`             | `mosi_pin` of the SPI bus |
+| `CSB`              | `cs_pin`                  |
+| `FCSB`             | `fifo_cs_pin`             |
+| `GPIO2` or `GPIO3` | `irq_pin`                 |
+
+The radio also answers on the `mosi_pin`. This needs `interface: software` on the SPI bus.
+
+```yaml
+# Example configuration entry
+spi:
+  clk_pin: GPIOXX
+  mosi_pin: GPIOXX
+  interface: software
+
+cmt2300a:
+  cs_pin: GPIOXX
+  fifo_cs_pin: GPIOXX
+  irq_pin: GPIOXX
+  frequency: 868.3MHz
+  sync_value: [0x2D, 0xD4]
+```
+
+## Configuration Variables
+
+- **cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `CSB`.
+- **fifo_cs_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `FCSB`.
+- **irq_pin** (**Required**, [Pin Schema](/guides/configuration-types/#pin-schema)): The pin connected to `GPIO2` or
+  `GPIO3` of the radio, on which it reports packets. Both work the same, so connect either one.
+- **frequency** (**Required**, frequency): Frequency of the transceiver. The component accepts most frequencies from
+  127 MHz to 1020 MHz, but each module is built for one band.
+- **sync_value** (**Required**, list): Synchronization bytes, list of 1 to 8 bytes, sent after the preamble and before
+  the payload.
+- **bitrate** (*Optional*, int): Bit rate of the signal in bits per second, from 500 to 250000. Defaults to `4800`.
+- **deviation** (*Optional*, frequency): FSK frequency deviation, from 4 kHz to 200 kHz. The range also depends on the
+  `bitrate`. Defaults to `5kHz`.
+- **crystal_tolerance** (*Optional*, float): How far the frequency of each of the two devices may be off, from `2.5ppm`
+  to `40ppm`. A larger value makes the receiver's bandwidth wider, and the receiver less sensitive. Defaults to
+  `20ppm`.
+- **preamble_size** (*Optional*, int): Length of the preamble to send, in bytes, from 1 to 65535. The radio only sends
+  packets that take up to 3.2 seconds. Defaults to `4`.
+- **payload_length** (*Optional*, int): Length of the payload in bytes, up to 63. With `0` the variable length packet
+  format is used, where the length is sent in front of the payload. Defaults to `0`.
+- **crc_enable** (*Optional*, boolean): Enables a 16 bit CRC with the polynomial `0x8005` and the start value
+  `0xFFFF`, which also covers the length byte. Received packets that fail the check are dropped.
+  Defaults to `false`.
+- **whitening** (*Optional*, boolean): Scrambles the packet with a PN9 sequence, which avoids long runs of equal bits.
+  Both devices must use the same setting. Defaults to `false`.
+- **pa_power** (*Optional*, int): Transmitter power. It is approximate and depends on the module. The possible values
+  depend on the `frequency`:
+  - 840 MHz to 880 MHz: `-10dBm`, `0dBm`, `5dBm`, `7dBm`, `10dBm`, `13dBm`, `14dBm`, `16dBm` or `17dBm`. Defaults to
+    `10dBm` (10 mW).
+  - 420 MHz to 510 MHz: `13dBm` or `20dBm`. No default: without it the radio only receives.
+  - 902 MHz to 928 MHz: `20dBm`. No default: without it the radio only receives.
+  - all others: the radio only receives.
+
+  There is also no default if the longest packet takes more than 3.2 seconds to send.
+- **rx_start** (*Optional*, boolean): Start the receiver on boot and after sending a packet. If turned off the radio
+  sleeps instead. Defaults to `true`.
+- **data_rate** (*Optional*): SPI data rate, up to `5MHz`. Defaults to `1MHz`.
+- **on_packet** (*Optional*, [Automation](/automations/)): An automation to perform when a packet has been received.
+  See [`on_packet` Trigger](#on_packet-trigger).
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
+
+> [!NOTE]
+> With a short `sync_value`, noise matches it now and then, and `on_packet` runs with random data. Use a longer
+> `sync_value` and turn on `crc_enable` when you control both ends of the link.
+
+## `on_packet` Trigger
+
+The variable `x` of type `ByteView` holds the packet's bytes. It is only valid while the automation runs, so actions
+that wait, such as `delay`, are not allowed here. To use the bytes later, copy them to a
+[global variable](/components/globals/) and start a [script](/components/script/). The variable `rssi` holds the signal
+strength in dBm. The variable `snr` is always `NAN`, as the radio does not measure it.
+
+```yaml
+cmt2300a:
+  # ...
+  on_packet:
+    then:
+      - lambda: |-
+          char hex[127];
+          ESP_LOGD("lambda", "packet %s, rssi %.0f", format_hex_to(hex, x), rssi);
+```
+
+## Actions
+
+### `cmt2300a.send_packet` Action
+
+This [action](/automations/actions/#all-actions) sends a packet. It needs a `pa_power`: where that has no default,
+the configuration is refused until you set it.
+
+```yaml
+on_...:
+  - cmt2300a.send_packet:
+      data: [0xC5, 0x51, 0x78, 0x82, 0xB7, 0xF9, 0x9C, 0x5C]
+```
+
+- **data** (**Required**, list or string, [templatable](/automations/templates/)): The packet to send, from 1 to 63
+  bytes, given as a list of bytes or as a string in quotes. With a `payload_length` configured, the length must match
+  it.
+
+The action waits until the packet has been sent. A packet is not sent while a received packet is waiting to be read.
+
+### `cmt2300a.set_mode_rx`, `cmt2300a.set_mode_standby` and `cmt2300a.set_mode_sleep` Actions
+
+These [actions](/automations/actions/#all-actions) start the receiver, stop it, or put the radio to sleep. The radio
+stays in this mode until it sends a packet, after which `rx_start` decides.
+
+```yaml
+on_...:
+  - cmt2300a.set_mode_rx
+```
+
+## See Also
+
+- [CMT2300A Packet Interface](/components/packet_interface/cmt2300a/)
+- [SPI Bus](/components/spi/)
+- [CC1101 Component](/components/cc1101/)
+- [SX1231 Component](/components/sx1231/)
+- <APIRef text="cmt2300a.h" path="cmt2300a/cmt2300a.h" />
