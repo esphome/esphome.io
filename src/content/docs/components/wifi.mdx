@@ -504,9 +504,12 @@ WiFi. While some options *can* reduce the power usage of the ESP, they generally
 reliability of the WiFi connection, with frequent disconnections from the router in the highest
 power saving mode.
 
-- `NONE` (least power saving, Default for ESP8266, BK72xx, RTL87xx and LN882x)
-- `LIGHT` (Default for ESP32 and RP2040)
+- `NONE` (least power saving, Default for ESP8266, RP2040/RP2350, BK72xx, RTL87xx and LN882x)
+- `LIGHT` (Default for ESP32)
 - `HIGH` (most power saving)
+
+On the Raspberry Pi Pico W and Pico 2 W, `LIGHT` and `HIGH` make the device answer noticeably slower. Set them only when
+saving power matters more than speed.
 
 ```yaml
 wifi:
@@ -706,8 +709,9 @@ wifi:
   > connections to APs with weaker signals when multiple APs share the same SSID.
 
 - **priority** (*Optional*, int): The priority of this network (range: -128 to 127). The network with
-  the highest priority is chosen. After each connection failure, the priority is decreased by one.
-  If all tracked BSSIDs have identical priorities, they are automatically reset to 0 to start fresh.
+  the highest priority is chosen. The first connection failure lowers the priority by one. If an access
+  point is still visible but fails again, its priority drops below that of the other access points, so
+  that they are tried too. The configured priority applies again after a successful connection.
   Defaults to `0`.
 
 ## Connecting to a Hidden Network

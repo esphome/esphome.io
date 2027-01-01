@@ -33,7 +33,10 @@ usb_host:
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): The id to use for this component.
 - **enable_hubs** (*Optional*, boolean): Whether to include support for hubs. Defaults to `false`.
-- **max_transfer_requests** (*Optional*, int): Maximum number of concurrent USB transfer requests. Range: 1-32. Defaults to `16`. Increase this value for high-throughput devices (e.g., USB UART at 115200+ baud) if you see "All X transfer slots in use" errors.
+- **max_transfer_requests** (*Optional*, int): Maximum number of concurrent USB transfer requests. Range: 1-32.
+  Defaults to `16`. Increase this value for high-throughput devices (e.g., USB UART at 115200+ baud) if you see
+  "All X transfer slots in use" errors. With [USB UART](/components/usb_uart/), it must be at least one more than
+  the number of channels of each device, because every channel keeps one request waiting for data.
 - **max_packet_size** (*Optional*, int): Maximum USB packet size in bytes. Defaults to `64` (USB Full Speed). Valid option values are 64, 128, 256, 512 and 1024. Intended for use with USB-HS capable devices like the ESP32-P4.
 - **full_speed_only** (*Optional*, boolean): ESP32-P4 only, ESP-IDF 5.3.3 or later. Run the high-speed USB port as a
   full-speed and low-speed host. Set this when full-speed or low-speed devices (keyboards, mice, Bluetooth dongles) are
@@ -91,4 +94,5 @@ a log entry will appear at the DEBUG level.
 ## See Also
 
 - [USB Host UART Interface](/components/usb_uart/)
+- [USB Camera (UVC)](/components/usb_uvc/)
 - <APIRef text="usb_host.h" path="usb_host/usb_host.h" />

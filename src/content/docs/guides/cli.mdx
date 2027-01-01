@@ -330,6 +330,14 @@ because the build's app image would be unsigned. Send the images one at a time i
   partition table with `--partition-table` and the app with `--file`.
 
 
+**`--delta-from BASE_BIN`**
+: Only on ESP32, over OTA with the `esphome` platform and `allow_delta: true`. Send only a patch made from
+`BASE_BIN`, the firmware image the device runs, instead of the whole image. If the patch can't be made or the device
+refuses it, the upload fails instead of sending the full image. See
+[Delta Updates on ESP32](/components/ota/esphome/#delta-updates-on-esp32).
+Can't be combined with `--partition-table`, `--bootloader` or `--factory`, and needs a configuration.
+
+
 **`--prompt-ota-key`**
 : Also accepted by [`run`](#run-command). Ask for the OTA encryption key to present to the device instead of using
 the one in the configuration. A device that requires [OTA encryption](/components/ota/esphome/#encryption) only
