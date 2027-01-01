@@ -59,7 +59,9 @@ sensor:
 
 Configuration variables:
 
-- **heat_energy** (*Optional*): Heat energy delivered.
+- **heat_energy** (*Optional*): Heat energy delivered, converted from the unit the meter sends to the sensor's
+  `unit_of_measurement`, which defaults to `GJ`. The unit must be one of `Wh`, `kWh`, `MWh`, `GWh`, `J`, `kJ`,
+  `MJ`, `GJ`, `cal`, `kcal`, `Mcal` or `Gcal`.
   All options from [Sensor](/components/sensor).
 
 - **power** (*Optional*): Current power delivered.
@@ -100,8 +102,8 @@ Configuration variables:
 >   measurements, add one or multiple sensors to the `custom` setting and provide the
 >   KMP command. This command is a 2 byte integer value. For example `0x003C` is
 >   the command code for heat energy. In the example above, two custom sensors were
->   added. These request the Heat Energy and Heat Power respectively. This will be the
->   same as the native `heat_energy` and `power` sensors.
+>   added. These request the Heat Energy and Heat Power respectively. A custom sensor publishes
+>   the value as the meter sends it, in the meter's unit; only the native `heat_energy` sensor converts it.
 >
 > - Keep in mind that the meter is battery operated. The more sensors read and the
 >   lower the update interval, the faster the battery will drain.
