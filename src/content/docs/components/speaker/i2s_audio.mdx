@@ -37,6 +37,7 @@ speaker:
   with each right sample followed by a left sample. `left` and `right` mute the unused channel, while `mono` plays the same samples on both. Defaults to `mono`.
 
 - **sample_rate** (*Optional*, positive integer): I2S sample rate. If in `primary` I²S mode the sample rate of the audio stream is used. Defaults to `16000`.
+  See [Sample Rate Limits](#sample-rate-limits).
 - **bits_per_sample** (*Optional*, enum): The width of each I²S slot sent to the DAC. Audio with a different bit depth
   is converted to this width. One of `8bit`, `16bit`, `24bit`, or `32bit`. Defaults to `16bit`.
 
@@ -66,6 +67,29 @@ speaker:
   and the option is not available with `spdif_mode`. Defaults to `false`.
 - **spdif_mode** (*Optional*, boolean): Enable S/PDIF (Sony/Philips Digital Interface) mode for digital audio output. When enabled, the speaker outputs a SPDIF-encoded bitstream format suitable for optical (TOSLINK optical fiber connector) or coaxial digital audio transmission. Defaults to `false`.
 - All other options from [Speaker Component](/components/speaker/#config-speaker).
+
+## Sample Rate Limits
+
+In `primary` mode the speaker clocks the bus at the sample rate of each audio stream, from `16000` Hz up to `192000`
+Hz. The highest rate also depends on what the chip can clock: the MCLK frequency is the sample rate times
+`mclk_multiple`, and it must fit the I²S clock source. Most chips reach `192000` Hz with the default `mclk_multiple` of
+`256`. Some lower limits without `use_apll`:
+
+- ESP32-S3 and other chips with a 160 MHz clock source, at `mclk_multiple: 512`: about 157 kHz.
+- ESP32-H2, ESP32-H21 and ESP32-H4, which use a 96 MHz clock source, at `mclk_multiple: 256`: about 188 kHz.
+- ESP32-S31, which uses the 40 MHz crystal, at `mclk_multiple: 256`: about 78 kHz.
+- ESP32-P4 [engineering samples](/components/esp32/#configuration-variables) (before revision 3.0) at
+  `mclk_multiple: 256`: about 78 kHz, as they have no 160 MHz clock for I²S.
+
+With `use_apll: true`, on the ESP32, ESP32-S2, ESP32-P4 and ESP32-S31, the limit is 125 MHz divided by twice
+`mclk_multiple`, for example about 122 kHz at `mclk_multiple: 512`.
+
+Components that send audio to the speaker, such as a
+[Sendspin Media Source](/components/media_source/sendspin/) with a `formats` list, are checked against this limit when
+the configuration is validated. On a [full duplex](/components/i2s_audio/#full-duplex) bus the bus runs at the
+speaker's own `sample_rate`, so that rate is checked against the limit too.
+
+In `secondary` mode the attached device drives the clock, and the speaker only accepts its configured `sample_rate`.
 
 ## SPDIF Mode
 

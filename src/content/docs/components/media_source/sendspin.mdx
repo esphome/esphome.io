@@ -33,17 +33,26 @@ media_player:
 
 ## Configuration variables
 
-- **sample_rate** (*Optional*, positive integer): The sample rate, in Hz, advertised to the Sendspin
-  server. Must be between `16000` and `96000`. Defaults to `48000`.
-- **bits_per_sample** (*Optional*, positive integer): The bits per sample advertised to the Sendspin
-  server for the `flac` and `pcm` codecs. Either `16` or `24`. `opus` is always advertised at 16 bits
-  per sample. Defaults to `16`.
+- **formats** (*Optional*, list): The audio formats advertised to the Sendspin server, in order of preference. Each
+  pair of sample rate and bits per sample may only be listed once. Defaults to a single entry of `48000` Hz at `16`
+  bits per sample. Each entry has:
+
+  - **sample_rate** (**Required**, positive integer): The sample rate in Hz. Must be between `16000` and `192000`.
+  - **bits_per_sample** (**Required**, positive integer): The bits per sample for the `flac` and `pcm` codecs.
+    Either `16` or `24`. `opus` is always advertised at 16 bits per sample, and only for the `48000` Hz entry.
+
+- **channels** (*Optional*, list of integers): The channel counts advertised to the Sendspin server, in order of
+  preference. Each entry is `1` (mono) or `2` (stereo), and may only be listed once. If not set, Sendspin offers
+  `[2, 1]` without the counts the speaker of the [Speaker Source Media Player](/components/media_player/speaker_source/)
+  pipeline cannot play, so a stereo-only speaker gets `[2]`. If set, every count must be one that the speaker can play,
+  otherwise the configuration is refused.
 - **codecs** (*Optional*, list of strings): The audio codecs advertised to the Sendspin server, in
   order of preference. Each entry is one of `flac`, `opus`, or `pcm`, and a codec may only be listed
-  once. The list must include `flac` or `pcm`. Defaults to `[flac, opus, pcm]`, or `[flac, pcm]` when
-  `sample_rate` is not `48000`, since `opus` only supports 48 kHz audio.
+  once. The list must include `flac` or `pcm`, and `opus` needs an entry in `formats` with a `sample_rate` of
+  `48000`. Defaults to `[flac, opus, pcm]`, or `[flac, pcm]` when no entry in `formats` uses `48000`, since `opus`
+  only supports 48 kHz audio.
 - **buffer_size** (*Optional*, positive integer): The size of the audio buffer in bytes. Must be at
-  least `25000`. Defaults to `1000000`.
+  least `25000`. Defaults to `1000000`. See [Buffer Size](#buffer-size).
 - **fixed_delay** (*Optional*, [Time](/guides/configuration-types/#time)): A constant, known playback
   delay to compensate for; for example, the processing time introduced by the on-board DAC. Must be
   no greater than `10ms`. Defaults to `0us`.
@@ -75,6 +84,73 @@ media_player:
 > on downstream equipment that can change between installations. For example, when an auxiliary
 > cable is connected to external speakers. The delay can be fine-tuned from the Sendspin
 > server at runtime.
+
+## Audio Formats
+
+Every entry in `formats`, and every count in a `channels` list you set, is checked against the speaker of the
+[Speaker Source Media Player](/components/media_player/speaker_source/) pipeline that plays the source when the
+configuration is validated. A sample rate, bit depth or channel count that the speaker cannot play is refused with an
+error that names the format and the speaker's limit, instead of failing at playback. For example:
+
+- An [I²S Audio Speaker](/components/speaker/i2s_audio/) in `primary` mode plays up to `192000` Hz, or less when the
+  I²S clock cannot reach that rate with its `mclk_multiple` and `use_apll` settings.
+- A speaker with a fixed sample rate, such as an I²S speaker in `secondary` mode or on a
+  [full duplex](/components/i2s_audio/#full-duplex) bus, only accepts that rate. As the default format is `48000` Hz,
+  such a speaker at `44100` Hz needs `formats` set to that rate.
+- When the speaker is a [Mixer Speaker](/components/speaker/mixer/) source, nothing is checked.
+
+```yaml
+# Example configuration with several formats
+media_source:
+  - platform: sendspin
+    id: sendspin_media_source
+    formats:
+      - sample_rate: 192000
+        bits_per_sample: 24
+      - sample_rate: 48000
+        bits_per_sample: 24
+      - sample_rate: 44100
+        bits_per_sample: 24
+    channels: [2]
+```
+
+To migrate from the deprecated `sample_rate` and `bits_per_sample` options, move them into a single `formats` entry:
+
+```yaml
+# Before
+media_source:
+  - platform: sendspin
+    sample_rate: 48000
+    bits_per_sample: 16
+
+# After
+media_source:
+  - platform: sendspin
+    formats:
+      - sample_rate: 48000
+        bits_per_sample: 16
+```
+
+`formats` cannot be used together with the deprecated options.
+
+## Buffer Size
+
+The player tells the Sendspin server how much audio it can hold and asks it to keep at least 500 ms buffered ahead.
+The space it reports is two thirds of `buffer_size`, the rest covering what each audio chunk costs beyond its audio.
+From a `buffer_size` of about `609000` it reports somewhat less, as one incoming message cannot be larger than about
+half of the buffer that stores the incoming messages: about 62% of `buffer_size` at the default size. When the
+configuration is compiled, a warning is printed for each advertised format whose 500 ms of uncompressed audio does not
+fit in the reported space, with the smallest `buffer_size` that fits. Playback may stutter with a smaller buffer. The
+check uses the uncompressed size, which is exact for `pcm` and the largest case for `flac`; `opus` is much smaller and
+is not checked. For example, at stereo:
+
+| Format                 | Smallest `buffer_size` |
+| ---------------------- | ---------------------- |
+| `48000` Hz, 16-bit     | `144000`               |
+| `96000` Hz, 24-bit     | `432000`               |
+| `192000` Hz, 24-bit    | `915065`               |
+
+The default of `1000000` fits every format. At that size the player reports `623808` bytes.
 
 ## Actions
 
