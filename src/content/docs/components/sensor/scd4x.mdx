@@ -76,6 +76,13 @@ sensor:
 
   - `single_shot_rht_only`  : A measurement is started in every update interval. A measurement takes 50 ms. Only humidity and temperature is measured. CO2 is reported as 0 ppm. This mode is only available on scd41 and useful if low power consumption is required.
 
+- **ready_diagnostics** (*Optional*, boolean): Enable additional data-ready checks in periodic measurement modes.
+  Defaults to `false`. If data is not ready, ESPHome checks again at one-second intervals, up to 10 times.
+  ESPHome logs the time until a valid sample arrives. If the checks do not find a sample, the poll counts as a failure.
+
+  In `periodic` and `low_power_periodic` modes, ESPHome attempts to restart measurements after three consecutive failed polls.
+  This attempt also occurs when `ready_diagnostics` is `false`. ESPHome waits 500 ms between the stop and start commands.
+
 - **ambient_pressure_compensation_source** (*Optional*, [ID](/guides/configuration-types/#id)): Set an external pressure sensor ID used for ambient pressure compensation.
   The pressure sensor must report pressure in hPa. the correction is applied before updating the state of the co2 sensor.
 
