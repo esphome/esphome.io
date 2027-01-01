@@ -14,10 +14,10 @@ These devices are supported:
 
 | Device | Model | Platform |
 | --- | --- | --- |
-| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, binary sensor |
-| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button](#calibration), [Binary Sensor](#binary-sensor) |
-| [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, binary sensor |
-| [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, binary sensor |
+| [Bosch Smart Home Light Control][light-control] | `bosch-light-control` | Switch, light, event, sensor, binary sensor |
+| [Bosch Smart Home Shutter Control][shutter] | `bosch-shutter-control` | [Cover](#cover), [Button][cal], [Number][rt], [Sensor](#sensor), [Binary Sensor](#binary-sensor) |
+| [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
+| [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, sensor, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2] uses Zigbee and is not supported. The battery-powered
 Room Thermostat and the newer [Room Thermostat II 230 V][room-thermostat-2], which uses Zigbee, are not supported
@@ -26,6 +26,8 @@ Zigbee.
 
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
+[cal]: #calibration
+[rt]: #running-times
 [light-shutter-control-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/lightshutter-control-2-help/
 [thermostat]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/hilfe-zum-raumthermostat-fussbodenheizung/
 [room-thermostat-2]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/room-thermostat-2-230v-help/
@@ -415,6 +417,40 @@ light:
 - All other options from [Light](/components/light/#config-light), except **effects**, which would use up the airtime,
   and **initial_state**, **restore_mode** and **restore_state**, as the device keeps its state itself.
 
+## Sensor
+
+A light control measures the energy, power, current and voltage of its lamp, and the frequency of the mains. It reports
+them from time to time, and some seconds after the power changes. It counts the energy itself, also while the board is
+off.
+
+If the device is out of reach, the measurements keep their last values until the board restarts. The signal strength
+becomes unknown when the device does not reply, until the board hears from it again. The board asks a device that has
+been silent for about two hours, so it notices a lost device within about two hours, or a few seconds after a command.
+
+```yaml
+sensor:
+  - platform: homematicip
+    homematicip_device_id: office_light
+    power:
+      name: "Office Light Power"
+    energy:
+      name: "Office Light Energy"
+    signal_strength:
+      name: "Office Light Signal Strength"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to read. Required if there
+  is more than one device.
+- **energy** (*Optional*): The energy that the lamp has used, in Wh. All options from [Sensor](/components/sensor/).
+- **power** (*Optional*): The power in W. All options from [Sensor](/components/sensor/).
+- **current** (*Optional*): The current in A. All options from [Sensor](/components/sensor/).
+- **voltage** (*Optional*): The voltage in V. All options from [Sensor](/components/sensor/).
+- **frequency** (*Optional*): The frequency of the mains in Hz. All options from [Sensor](/components/sensor/).
+- **signal_strength** (*Optional*): The strength of the signal that the board receives from the device, in dBm. Every
+  device has it, while the other sensors need a light control. All options from [Sensor](/components/sensor/).
+
+At least one of the sensors is required.
+
 ## Event
 
 Each button of a light control can start an automation, with a different event for a short and a long press: `press` and
@@ -450,7 +486,7 @@ shows the direction, and the new position when it stops. If the device is out of
 [switch](#switch). While the position is not known, for example during a calibration, it shows 50 %.
 
 The device works out the position from the time that the shutter moves. After pairing, [calibrate](#calibration) it
-once.
+once, or set its [running times](#running-times).
 
 After a power failure, the device takes the shutter for open until it has reached an end. If the position is wrong,
 close the shutter completely once.
@@ -484,6 +520,34 @@ button:
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
   Required if there is more than one device.
 - **calibrate** (**Required**): All options from [Button](/components/button/#base-button-configuration).
+
+### Running Times
+
+These optional numbers show how long the shutter needs. You can also set the times, instead of a calibration or to
+correct it. Measure each time from one end to the other.
+
+```yaml
+number:
+  - platform: homematicip
+    homematicip_device_id: office_shutter
+    running_time_down:
+      name: "Office Shutter Running Time Down"
+    running_time_up:
+      name: "Office Shutter Running Time Up"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the shutter.
+  Required if there is more than one device.
+- **running_time_down** (*Optional*): The time to close the shutter completely, from 1 to 300 seconds in steps of 0.1
+  seconds. All options from [Number](/components/number/#base-number-configuration).
+- **running_time_up** (*Optional*): The same for opening it. At least one of the two is required.
+
+Unlike the calibration button, the numbers do not need a cover.
+
+A number shows a new time when the device has confirmed it. The time is sent again after the device was reset and paired
+again. After each change, the cover shows 50 %, and the shutter first goes to one of its ends with the next move.
+
+A calibration replaces both times, and the numbers then show what the device measured.
 
 ## Binary Sensor
 
@@ -520,5 +584,6 @@ binary_sensor:
 - [Light Component](/components/light/)
 - [Number Component](/components/number/)
 - [Select Component](/components/select/)
+- [Sensor Component](/components/sensor/)
 - [Switch Component](/components/switch/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
