@@ -99,6 +99,13 @@ sensor:
   which can improve reliability. Only available if `wifi` component is configured.
   Defaults to `true`.
 
+- **wifi_congestion_pause** (*Optional*, boolean): Pause scanning for a few seconds at a time while WiFi is
+  congested. A running scan takes about 40% of the radio's time from WiFi. On a weak or busy link
+  that can stall WiFi sending until the device drops off the network. Set to `false` to always scan
+  without pausing. Only available if `wifi` component is configured; not available with
+  [ESP32 Hosted](/components/esp32_hosted/) WiFi. Defaults to `true`.
+  See [Pause When WiFi Is Congested](#pause-when-wifi-is-congested).
+
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for this ESP32 BLE Hub.
 - **max_connections** (*Optional*, int): **DEPRECATED** - This option has been moved to the [Esp32 Ble](/components/esp32_ble/) component.
   Please configure `max_connections` there instead. This option is kept for backward compatibility only. This option will be removed in ESPHome 2026.10.0.
@@ -276,6 +283,26 @@ esp32_ble_tracker:
 on_...:
   - esp32_ble_tracker.stop_scan:
 ```
+
+## Pause When WiFi Is Congested
+
+WiFi and Bluetooth share one radio. When the WiFi link is weak or the channel is busy, frames
+pile up in the WiFi driver while the scan holds the radio, and the device can become hard to
+reach. With `wifi_congestion_pause` on (the default), the tracker watches how many frames wait in the WiFi
+driver. Once 12 or more have waited for a second, WiFi counts as congested. It stays congested
+until 10 seconds after 12 or more last waited for a full second, or until WiFi disconnects. While
+congested, the scan stops for about 5 seconds after each scan part of about 5 seconds. Both
+times vary by up to 30% so that a device advertising at a fixed rate is not missed every time.
+
+- A scan period (`duration`) still covers its full scan time; pauses make it take longer by
+  the clock, and `on_scan_end` fires once at its end. A Bluetooth proxy client sees the scanner
+  as running through a pause.
+- While a BLE client is about to connect, connecting or disconnecting, the pause is skipped until the next scan
+  part ends.
+- Only continuous scanning pauses; a scan started with `continuous: false` runs without pauses.
+- Congestion ends at once when WiFi disconnects.
+- The pause only helps with frames the device sends. Loss on the receive side, which no frame
+  count can see, still affects the device.
 
 ## Use on single-core chips
 
