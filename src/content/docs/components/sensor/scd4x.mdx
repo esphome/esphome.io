@@ -82,6 +82,8 @@ sensor:
 
   In `periodic` and `low_power_periodic` modes, ESPHome tries to restart measurements after three failed polls
   in a row, even when `ready_diagnostics` is `false`. It waits 500 ms between the stop and start commands.
+  An early poll with no ready data does not count as a failure until a sample is due. A sample is due after
+  5 seconds in `periodic` mode or 30 seconds in `low_power_periodic` mode. I²C and CRC errors count immediately.
 
 - **ambient_pressure_compensation_source** (*Optional*, [ID](/guides/configuration-types/#id)): Set an external pressure sensor ID used for ambient pressure compensation.
   The pressure sensor must report pressure in hPa. the correction is applied before updating the state of the co2 sensor.
