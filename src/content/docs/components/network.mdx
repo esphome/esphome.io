@@ -106,10 +106,12 @@ configured, the TCP receive window is limited to a size the chip can keep up wit
 - W5500: about 7KB
 - DM9051, CH390, KSZ8851SNL and ENC28J60: about 6KB
 
-This limit applies to the whole device, so on a device with both WiFi and SPI Ethernet it also applies to connections
-over WiFi. A device with guaranteed PSRAM and WiFi is the exception: it keeps its larger window, which is faster there
-over both WiFi and Ethernet even though the chip has to receive some data again. The other settings listed above are
-not changed.
+On a device with only SPI Ethernet this is the window of every connection. On a device with both WiFi and SPI
+Ethernet, only the connections over the chip get the smaller window; connections over WiFi keep the full window. This
+also holds with guaranteed PSRAM. The other settings listed above are not changed.
+
+With both WiFi and SPI Ethernet, the limit needs the native ESP-IDF build, the default for ESP32. A build with the
+PlatformIO toolchain logs a warning and keeps the full window over Ethernet too.
 
 > [!NOTE]
 > The [lwIP](https://savannah.nongnu.org/projects/lwip/) library used for the network component currently only implements IPv6 SLAAC according to [RFC4862](https://datatracker.ietf.org/doc/rfc4862/). The interface identifier (IID) is directly generated from the device MAC address.
