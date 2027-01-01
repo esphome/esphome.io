@@ -10,9 +10,9 @@ and show its pictures in Home Assistant (or any other native API client) through
 framework.
 
 It works with webcams of the USB Video Class (UVC) that send MJPEG, which most webcams do. The camera does the
-JPEG encoding, so the ESP only passes the frames on; a frame that arrives incomplete is skipped. It uses
-Espressif's `usb_host_uvc` driver on the [USB Host](/components/usb_host/) component, which is set up
-automatically.
+JPEG encoding, so the ESP only passes the frames on; a frame that arrives incomplete is skipped. The exception is the
+[infrared camera](#infrared-camera) of some webcams, whose frames the ESP encodes. The component uses Espressif's
+`usb_host_uvc` driver on the [USB Host](/components/usb_host/) component, which is set up automatically.
 
 A webcam behind a USB hub needs `enable_hubs` in the [USB Host](/components/usb_host/) configuration. On the
 ESP32-P4 the webcam must be on the high-speed USB port: `jtag_port` in the USB Host configuration is not supported.
@@ -51,6 +51,8 @@ usb_uvc:
   no pictures while idle.
 - **frame_buffer_count** (*Optional*, int): The number of frame buffers in PSRAM, from `2` to `4`. Defaults to
   `2`. Each buffer is as large as the largest frame the camera reports for the resolution.
+- **infrared** (*Optional*): The second, infrared camera of a webcam for face recognition. See
+  [Infrared Camera](#infrared-camera).
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation.
 
 > [!NOTE]
@@ -114,10 +116,13 @@ Each number takes the options from [Number](/components/number/#base-number-conf
 - **auto_white_balance** (*Optional*): Let the camera choose the white balance.
 - **auto_exposure** (*Optional*): Let the camera choose the exposure.
 - **auto_focus** (*Optional*): Let the camera choose the focus.
+- **infrared** (*Optional*): Show the infrared camera instead of the color camera. See
+  [Infrared Camera](#infrared-camera).
 - **usb_uvc_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the USB camera.
 
-Each switch takes the options from [Switch](/components/switch/#base-switch-configuration). `restore_mode` is
-`DISABLED` by default, so the camera starts in its own mode.
+Each switch takes the options from [Switch](/components/switch/#base-switch-configuration). `restore_mode` of the
+automatic modes is `DISABLED` by default, so the camera starts in its own mode. That of `infrared` is `ALWAYS_OFF`, so
+the color camera is shown after a restart.
 
 While an automatic mode is on, the camera chooses the value of `white_balance_temperature`, `exposure_time` or `focus`
 itself, and a value that you set is used once the automatic mode is switched off. Many webcams start with the automatic
@@ -132,9 +137,56 @@ automatic mode was switched on or the camera was connected; it does not follow t
 
 The select takes the options from [Select](/components/select/#base-select-configuration).
 
+## Infrared Camera
+
+A webcam for face recognition, such as Windows Hello, is two cameras in one: a color camera and an infrared camera with
+its own infrared lamp, which also works in the dark. With `infrared`, the `infrared` switch changes the picture of the
+camera entity from one to the other; only one of them can be shown at a time.
+
+The infrared camera sends plain grayscale frames, so the ESP has to encode them as JPEG. This needs a
+[Camera Encoder](/components/camera/camera_encoder/) in the configuration. On the ESP32-P4, use its `hardware` type.
+
+```yaml
+# Example configuration entry
+usb_uvc:
+  name: USB Camera
+  infrared:
+    encoder_id: jpeg_encoder
+
+switch:
+  - platform: usb_uvc
+    infrared:
+      name: Camera Infrared
+```
+
+Configuration variables of `infrared`. Write `infrared: {}` to use the defaults of both:
+
+- **encoder_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the camera encoder. Required only when
+  there is more than one.
+- **resolution** (*Optional*, string): The resolution of the infrared camera, written as `WIDTHxHEIGHT`. Defaults to
+  `640x360`. Must be a grayscale resolution the camera supports.
+
+The frames are not compressed on the way to the ESP, which takes the high-speed USB port of the ESP32-P4: 640x360 at
+30 frames per second is about 55 Mbit/s, and a full-speed port has 12 Mbit/s.
+
+If the webcam supports it, its lamp lights for every other frame. A frame that is darker than the one before it is
+skipped, so about half of the frames are used. The infrared camera runs at its own default frame rate; `framerate` is
+for the color camera only.
+
+Changing between the cameras takes about a second. If the webcam does not offer the camera or the resolution that is
+asked for, no picture is shown, an error is logged, and the formats and resolutions the webcam offers are logged at the
+`DEBUG` level. Set the switch back to return to the other camera.
+
+The [picture controls](#picture-controls) are those of the color camera. A value that is set while the infrared camera
+is shown is used once the color camera is shown again.
+
+> [!NOTE]
+> This only shows the picture. It does not recognize faces.
+
 ## See Also
 
 - [Camera](/components/camera/)
+- [Camera Encoder](/components/camera/camera_encoder/)
 - [Number](/components/number/)
 - [Switch](/components/switch/)
 - [Select](/components/select/)
