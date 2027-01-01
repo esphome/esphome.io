@@ -58,8 +58,8 @@ mipi_csi:
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. If omitted, the sensor keeps
   its own setting.
 - **rotation** (*Optional*, int): Turns the picture clockwise by `0`, `90`, `180` or `270` degrees, for a camera
-  mounted upside down or on its side. Needs `pixel_format` `RGB565` or `RGB888`. Defaults to `0`. See
-  [Rotating the Picture](#rotating-the-picture).
+  mounted upside down or on its side. Any value other than `0` needs `pixel_format` `RGB565` or `RGB888`. Defaults
+  to `0`. See [Rotating the Picture](#rotating-the-picture).
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/)
   the sensor is connected to, when using more than one bus.
 - **sccb_frequency** (**Required**, frequency): The clock frequency to use for the sensor's control bus
@@ -107,7 +107,8 @@ mipi_csi:
   sccb_frequency: 100kHz
 ```
 
-- Only `pixel_format` `RGB565` and `RGB888` can be rotated; other formats are rejected.
+- Only `pixel_format` `RGB565` and `RGB888` can be rotated; with other formats, only `rotation: 0` (the default) is
+  accepted.
 - `90` and `270` swap the width and height of the picture. `resolution` is still the sensor's own, unrotated
   resolution.
 - For `90` and `270`, the captured height must be a multiple of 16 with `RGB565` or of 8 with `RGB888`, and the
@@ -254,7 +255,7 @@ PSRAM cost is therefore the size of those sections, rather than the size of the 
   8`**: The `resolution` does not fit a quarter turn in this `pixel_format`; see
   [Rotating the Picture](#rotating-the-picture). Use `RGB888`, another resolution, or `rotation: 180`. When
   `resolution` is not set, the same check runs at boot and logs
-  `WxH cannot be rotated by R degrees: the height must be a multiple of N and the width of 8`.
+  `WxH cannot be rotated by R degrees: the height must be a multiple of N and the width a multiple of 8`.
 - **`'rotation' needs 'pixel_format' RGB565 or RGB888, not FORMAT`**: Set `pixel_format` to `RGB565` or `RGB888`, or
   remove `rotation`.
 - **`Frame buffer N holds ... bytes but a frame needs ...`**: The video driver's buffer is smaller than a
