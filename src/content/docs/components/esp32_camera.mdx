@@ -177,7 +177,8 @@ Sensor Gain Settings:
   - `auto`  : Camera manage sensor gain automatically. Maximum gain can be defined, thanks to **agc_gain_ceiling** parameter. **agc_value** has no effect here
 
 - **agc_value** (*Optional*, int): The gain value to apply to the picture (when **agc_mode** is set to `manual`),
-  from 0 to 30. Defaults to `0`.
+  from 0 to 30. Defaults to `0`. The SC031GS, SC030IOT, SC101IOT and MEGA CCM have no automatic gain switch, so
+  set **agc_mode** to `manual` on them too for this value to apply.
 - **agc_gain_ceiling** (*Optional*, enum): The maximum gain allowed, when **agc_mode** is set to `auto`. This parameter
   acts like an "ISO" setting. If not set, the sensor keeps its own limit: an OV2640 starts at `2x`, an OV3660 or OV5640
   at about `16x`, and an OV3640 at the chip's reset value. On these three sensors the limit tops out just under
@@ -191,6 +192,11 @@ Sensor Gain Settings:
   - `32x`
   - `64x`
   - `128x`  : Camera is more sensitive, but picture contain lot of noise
+
+  A higher gain gives noisier pictures, which make larger JPEG files. In a dim room, an OV5640 at 1600x1200 without
+  `agc_gain_ceiling` can fill the default frame buffer: pictures are then dropped and the log shows `cam_hal: FB-OVF`.
+  Set **jpeg_buffer_size** (`786432B` was enough in one test, at a much lower frame rate than with darker pictures),
+  or set `agc_gain_ceiling: 2x` for darker pictures.
 
 White Balance Setting:
 
