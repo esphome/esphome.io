@@ -160,7 +160,7 @@ formatting rules and [Displaying Time](/components/display/#display-strftime) fo
 
 ## Adding or Changing Characters
 
-The `add_characters` configuration option defines a character and the segments that should be lit to display it. A character already in the font table is drawn the new way, and mapping it to `0` blanks it. Added characters should be defined one per line as a character and the numerical code that defines the segments to light.
+The `add_characters` configuration option defines a character and the segments that should be lit to display it. If the added character is already in the font table, the new definition is used to display it. Defining a character as `0` makes it display as a blank digit. Added characters should be defined one per line as a character and the numerical code that defines the segments to light.
 
 ```yaml
 add_characters:
@@ -173,9 +173,9 @@ Each bit in the code represents one LED segment as described below. Setting the 
 
 <Figure
   src={ht16k33_SegmentImg}
-  caption="7 segment names"
+  caption="Segment names"
   layout="constrained"
-  alt="Segments definition for 7 segment displays."
+  alt="Segments definition for 7 and 14 segment displays."
   style="width: 40%; height: auto; margin: 0 auto; display: block;"
 />
 
@@ -184,7 +184,17 @@ Each bit in the code represents one LED segment as described below. Setting the 
 | 7-Segment | A | B | C | D | E | F | G | |   |   |    |    |    |    |
 | 14-Segment | A | B | C | D | E | F | G1 | G2 | H | J | K | L | M | N | 
 
+> [!NOTE]
+> Only the segments may be lit with added characters. If you try to set any of the bits other than the ones identified above, the you will get a configuration error.
 
+A few useful character definitions:
+| Character | 7-segment Code | 14-segment Code | Description |
+| ---- | ---- | ---- | ---- |
+| `°` | `0x63` | `0xE3` | The degree symbol |
+| `0` | N/A | `0x3F` | Makes `0` on 14 segment devices look the same as on 7 segment devices |
+| `3` | N/A | `0xCF` | Makes `3` on 14 segment devices look the same as on 7 segment devices |
+| `5` | N/A | `0xED` | Makes `5` on 14 segment devices look the same as on 7 segment devices |
+| `7` | N/A | `0x07` | Makes `7` on 14 segment devices look the same as on 7 segment devices |
 
 ## See Also
 
