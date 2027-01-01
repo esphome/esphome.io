@@ -61,24 +61,31 @@ improv_ble:
 - **on_state** (*Optional*, [Automation](/automations)): An action to be performed when an Improv state change
   happens. See [`on_state`](#improv-on_state).
 
-## Choosing a Network from a List
+## Choosing a Wi-Fi Network
 
-An Improv client can ask the device for the Wi-Fi networks it can see, so the user can pick one instead of typing its
-name. No configuration is needed, and the list is available before the device is authorized. Sending the credentials
-still requires authorization.
+If your Improv app supports network lists, you can choose a Wi-Fi network instead of typing its name.
+You don't need to change your `improv_ble` configuration.
 
-- The list is sent in one Bluetooth message, strongest networks first. Networks that do not fit are left out, and hidden
-  networks are never listed. The user can still type the name of a network that is missing.
-  The same list is sent to all clients subscribed to the RPC Result characteristic. It must fit the smallest Bluetooth
-  packet size limit (MTU) among those subscribers; other Bluetooth connections do not shorten it.
-- Every secured network is reported as `WPA2` and open networks as `NO`, because the scan only records whether a
-  network needs a password, not which type of security it uses.
-- While no Wi-Fi network is configured or saved on the device, it scans when a client connects or asks for the list
-  (reusing results for up to 10 seconds). Once a network is configured or saved, Improv via BLE does not start a scan
-  itself, so the device keeps trying to connect. Instead, Wi-Fi scans all networks once each time Improv via BLE
-  starts (unless every stored network is marked `hidden: true`). A request made while that scan runs waits for it,
-  and results from that scan are reused for up to 2 minutes. A request made before that scan starts, or after those
-  results expire, gets an empty list; the user can ask again or type the network name.
+While Improv is active, open [Improv Wi-Fi](https://www.improv-wifi.com/) in a browser that supports Web Bluetooth.
+Under **Improv via BLE**, click **Connect device to Wi-Fi** and select your device. If prompted, activate the
+binary sensor you configured as the `authorizer`.
+
+An app can request the list before authorization, but the device only accepts Wi-Fi credentials once authorized.
+
+If the list is empty, wait and try again. Hidden networks never appear. If your network is missing, choose
+**Join other…** on the Improv Wi-Fi site to enter its name manually.
+
+- **No network configured or saved:** The device scans when the app connects or asks for the list. It reuses
+  results for up to 10 seconds.
+- **Network configured or saved:** The device keeps trying to connect. When Improv starts, it asks Wi-Fi to scan
+  during a retry unless all networks are marked `hidden: true`. Refreshing the list does not start a new scan.
+  The device reuses results for up to 2 minutes or waits for a scan in progress. If neither is available,
+  the list is empty.
+
+The device lists the strongest networks first and skips names that do not fit in one Bluetooth message. If several
+apps subscribe to the list, the smallest message size they support limits the list for all of them.
+
+The device reports open networks as `NO` and all secured networks as `WPA2`, even if they use another security type.
 
 ## Improv Automations
 
@@ -189,5 +196,5 @@ The `status_indicator` has the following patterns:
 - [WiFi Component](/components/wifi/)
 - [Improv via Serial](/components/improv_serial/)
 - [Captive Portal](/components/captive_portal/)
-- [Improv Wi-Fi](https://www.improv-wifi.com/)
+- [Improv BLE: Wi-Fi Scan Command](https://www.improv-wifi.com/ble/#rpc-command-request-scanned-wi-fi-networks)
 - <APIRef text="improv_ble_component.h" path="improv_ble/improv_ble_component.h" />
