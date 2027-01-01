@@ -18,8 +18,9 @@ The component is available on the ESP32, except the ESP32-C2, with the ESP-IDF f
 [toolchain](/components/esp32/#esp32-toolchain) (the default); the PlatformIO toolchain is not supported. It uses the
 [wolfSSH](https://github.com/wolfSSL/wolfssh) and [wolfSSL](https://github.com/wolfSSL/wolfssl) libraries, which add
 about 170 to 280 KB of flash, depending on the chip and the key types. Signature algorithms that neither the host key
-nor an authorized key uses are left out of the firmware; with only `ssh-ed25519` keys it is about 40 KB smaller. It
-needs the `bsd_sockets` or `lwip_sockets` socket implementation (`socket: implementation:`); `lwip_tcp` is rejected.
+nor an authorized key uses are left out of the firmware. Setting `host_key_type: ssh-ed25519` and using only
+`ssh-ed25519` authorized keys makes the firmware about 40 KB smaller. The component needs the `bsd_sockets` or
+`lwip_sockets` socket implementation (`socket: implementation:`); `lwip_tcp` is rejected.
 
 > [!NOTE]
 > A session is an interactive terminal on the UART. Running a command (`ssh <device address> <command>`) and
