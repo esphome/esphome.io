@@ -46,6 +46,7 @@ sensor:
 - All other options from [Motion](/components/motion/).
 
 The sample rate is set from `update_interval`, at two samples per update, between 1.5625 Hz and 400 Hz.
+A slow I²C bus lowers the highest sample rate, for example to 138 Hz at `50kHz`.
 
 As an IMU with both an accelerometer and a gyroscope, the BHI260AP supports all of the
 [Motion](/components/motion/) sensor types, as well as the orientation and gesture
@@ -56,6 +57,9 @@ and the shake [event](/components/motion/#event).
 
 The BHI260AP does not keep its firmware when it loses power, so ESPHome uploads the firmware each time
 the device starts. The firmware is part of the ESPHome binary and uses about 104 kB of flash.
+
+The sensors have no values until the upload is complete. The upload takes about 4 seconds with an I²C `frequency`
+of `400kHz`, which is recommended, and about 10 seconds with `100kHz`.
 
 The default firmware is downloaded from the
 [esphome-libs/bhi260ap-firmware](https://github.com/esphome-libs/bhi260ap-firmware) release when the
