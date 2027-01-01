@@ -31,9 +31,9 @@ power_management:
 - **enable_light_sleep** (*Optional*, boolean): Enter light sleep automatically whenever no task is runnable,
   which also stops the periodic tick interrupt while idle. Defaults to `false`.
 - **enable_gpio_wakeup** (*Optional*, boolean): Enable wakeup from light sleep for internal GPIO inputs with
-  interrupts attached. This uses `gpio` wakeup if `power_down_peripherals` is disabled or `EXT1` wakeup if it is
-  enabled. `gpio` wakeup is supported on all GPIOs but only RTC-capable pins can wake the chip with `EXT1`.
-  For other input pins, use polling instead (`use_interrupt: false` on the
+  interrupts attached. Requires `enable_light_sleep`. This uses `gpio` wakeup if `power_down_peripherals` is
+  disabled or `EXT1` wakeup if it is enabled. `gpio` wakeup is supported on all GPIOs but only RTC-capable pins
+  can wake the chip with `EXT1`, except GPIO7 on the ESP32-H2. For other input pins, use polling instead (`use_interrupt: false` on the
   [GPIO binary sensor](/components/binary_sensor/gpio/)).
   Short pulses may be missed either way because of the higher latency due to the wakeup. With
   `power_down_peripherals`, a pulse that starts and ends while the chip goes to sleep (about 1 ms each time) is
