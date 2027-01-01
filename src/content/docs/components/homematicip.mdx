@@ -465,20 +465,23 @@ button:
           id(new_device).request_status();
 ```
 
-1. Leave the log level at its default, and open the log.
+1. Leave the log level at its default. Open the log and keep it open until the end, as the board does not store it.
 1. [Pair the device](#pairing-a-device).
 1. Find out what it can do, in any order. Each time, write a **Note** first, such as "upper button, short", and then do
    it. After 10 seconds, write another one with what you saw, such as "lamp is on, warmer than before", or "nothing".
-   - Use each of its buttons, short and long. Leave out the small one for pairing, as it can also reset the device.
-   - Change everything that it measures or detects. Note the real value if you know it, such as "room 21 °C".
-   - Cut its power for 10 seconds while it is on, for a built-in device with the circuit breaker.
-1. Press **Ask all channels**. It is normal that the device refuses some of these requests.
-1. Post the log, the short name on the label, and what the manufacturer says the device can do in the
-   [discussions][discussions]. Never publish the QR code, a photo of the label, or your `network_key`, also not in a
-   note.
+   - Use each of its buttons, short and long. Press the system button only briefly, as holding it can reset the device.
+   - Change everything that it measures or detects. Note the real value if you know it, such as "room 21 °C" or "40 W
+     lamp plugged in".
+   - While its lamp or socket is switched on, cut its power for 10 seconds, for a built-in device with the circuit
+     breaker.
+1. Press **Ask all channels** and wait 10 seconds. It is normal that the device refuses some of these requests.
+1. Your report is complete if the log shows the type of the device, and two notes for each thing that it can do. Post
+   only the lines with `Device` or `NOTE` in the [discussions][discussions], as the others contain the name of your Wi-Fi
+   and the addresses of your board. Add the short name on the label, such as `HmIP-PS`, and what the manufacturer says the
+   device can do.
 
-If you use an AI assistant, it can read the log and tell you what is still missing. Do not give it the QR code or your
-`network_key` either.
+Never publish the QR code, a photo of the label, or your `network_key`, also not in a note. If you use an AI assistant,
+it can read the same lines and tell you what is still missing, but do not give it the code or the key either.
 
 Until it is supported, automations can already use what it sends:
 
@@ -513,8 +516,8 @@ sensor:
   the second one a number that counts up. If a reply of the board was lost, the device may send the message again some
   seconds later, and it can come twice with the same number. Actions that wait, such as `delay`, are not possible.
 
-The board does not link the buttons of such a device yet, so the device does not report when they are pressed. Long
-messages in several parts are not shown.
+The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
+may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
 
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
