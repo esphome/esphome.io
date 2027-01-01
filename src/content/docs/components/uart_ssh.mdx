@@ -17,9 +17,10 @@ password and keyboard-interactive authentication are never offered.
 The component is available on the ESP32, except the ESP32-C2, with the ESP-IDF framework and the native ESP-IDF
 [toolchain](/components/esp32/#esp32-toolchain) (the default); the PlatformIO toolchain is not supported. It uses the
 [wolfSSH](https://github.com/wolfSSL/wolfssh) and [wolfSSL](https://github.com/wolfSSL/wolfssl) libraries, which add
-about 210 to 290 KB of flash, depending on the chip. Only the code for the configured key types is built. The first
-build downloads the release sources of both libraries from GitHub, so it needs `git` and network access. It needs the
-`bsd_sockets` or `lwip_sockets` socket implementation (`socket: implementation:`); `lwip_tcp` is rejected.
+about 170 to 280 KB of flash, depending on the chip and the key types. Signature algorithms that neither the host key
+nor an authorized key uses are left out of the firmware. Setting `host_key_type: ssh-ed25519` and using only
+`ssh-ed25519` authorized keys makes the firmware about 40 KB smaller. The component needs the `bsd_sockets` or
+`lwip_sockets` socket implementation (`socket: implementation:`); `lwip_tcp` is rejected.
 
 > [!NOTE]
 > A session is an interactive terminal on the UART. Running a command (`ssh <device address> <command>`) and
@@ -62,16 +63,19 @@ Then connect with any SSH client, for example `ssh <device address>`.
   `ssh-ed25519`, `ecdsa-sha2-nistp384` and `ecdsa-sha2-nistp521` keys; other key types and
   malformed keys are rejected. A key is public, but it can be kept in `secrets.yaml` with `!secret` like any other
   value.
+- **host_key_type** (*Optional*, string): The type of the server's [host key](#host-key): `ssh-ed25519`,
+  `ecdsa-sha2-nistp384` or `ecdsa-sha2-nistp521`. Defaults to `ecdsa-sha2-nistp384`.
 - **port** (*Optional*, int): The TCP port to listen on. Defaults to `22`. Each `uart_ssh` entry needs its own port.
 
 Any user name is accepted: only the key decides who can log in.
 
 ## Host Key
 
-The server identifies itself with an ECDSA P-384 (`ecdsa-sha2-nistp384`) host key. The device generates the key the
-first time it boots with this component and keeps it in flash, so it survives reboots and OTA updates. The key is
-stored under the `uart_id`: changing it, or erasing the flash, creates a new key, and SSH clients then warn that the
-host key has changed.
+The server identifies itself with a host key of the type set with `host_key_type`, ECDSA P-384 by default. The device
+generates the key the first time it boots with this component and keeps it in flash, so it survives reboots and OTA
+updates. The key is stored under the `uart_id`: changing it, or erasing the flash, creates a new key. Changing
+`host_key_type` replaces the stored key, and changing it back does not restore the old one. SSH clients warn that the
+host key has changed whenever there is a new key.
 
 The device does the key exchange and checks the client's key in software, which takes most of the time a login
 takes: about 2 seconds on an ESP32-S3 with an ECDSA P-384 client key. The rest of the device keeps running meanwhile.
@@ -85,8 +89,8 @@ To check the key a client is shown, compare the key type and base64 data from `s
 
 - Only clients that hold the private half of an `authorized_keys` entry can open a session.
 - The key exchange is the post-quantum hybrid `mlkem768x25519-sha256`, OpenSSH's default since 10.0. It protects
-  recorded sessions from later decryption by a quantum computer. Clients without it fall back to `curve25519-sha256`
-  or ECDH.
+  recorded sessions from later decryption by a quantum computer. Clients without it fall back to `curve25519-sha256`,
+  or to ECDH on the curves of the configured ECDSA keys.
 - A client must offer an authorized key within 30 seconds of connecting, and finish logging in within 2 minutes, or
   it is disconnected. The 30 seconds include the client's prompt to trust an unknown host key. After a failed
   attempt, the next client is accepted one second later.
