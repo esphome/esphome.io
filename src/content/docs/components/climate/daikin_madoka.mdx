@@ -47,7 +47,45 @@ climate:
   [BLE Client](/components/ble_client/) used for the communication.
 - **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): The interval to check the
   device for state updates. Defaults to `10s`.
+- **vmc_mode** (*Optional*, boolean): Enable this to control a Daikin VMC (VAM) ventilation
+  unit instead of an air conditioner. When enabled, the component uses the ventilation
+  function (`0x0031`/`0x4031`) to control airflow and ventilation mode. Defaults to `false`.
 - All other options from [Climate](/components/climate/#config-climate).
+
+## VMC (VAM) Ventilation Units
+
+When `vmc_mode` is set to `true`, the component controls a Daikin VMC (VAM) ventilation
+unit. The climate entity provides:
+
+- **Mode**: `Off` or `Fan only`
+- **Fan mode**: `Low` or `High`
+
+The ventilation mode (Auto, Heat recovery, Bypass) is controlled through a separate
+`select` entity:
+
+```yaml
+climate:
+  - platform: daikin_madoka
+    name: "Madoka VMC Giorno"
+    id: madoka_vmc_giorno
+    ble_client_id: vmc_giorno
+    update_interval: 15s
+    vmc_mode: true
+
+select:
+  - platform: daikin_madoka
+    name: "VMC Giorno - Ventilation Mode"
+    daikin_madoka_id: madoka_vmc_giorno
+```
+
+The `select` entity has the following options:
+
+- **Auto**: The unit automatically switches between heat recovery and bypass.
+- **Heat recovery**: The outdoor air passes through the heat exchanger.
+- **Bypass**: The outdoor air bypasses the heat exchanger.
+
+This example assumes the BLE setup (`esp32_ble_tracker`, `esp32_ble`, and `ble_client`) is already configured.
+See the [BLE Client](/components/ble_client/) and [ESP32 BLE](/components/esp32_ble/) documentation for the required setup.
 
 ## Pairing
 
