@@ -15,6 +15,7 @@ to detect when the motor has stopped.
 
 When fully open or close is requested, the corresponding relay will stay on until the current the motor is
 consuming goes below a certain amount. The amount of current needs to be specified in the configuration.
+With `open_end_margin`, most openings stop shortly before the open end instead.
 
 Open and close durations can be specified to allow ESPHome to approximate the current position of the cover.
 
@@ -72,6 +73,23 @@ cover:
 
 - **open_obstacle_current_threshold** (*Optional*, float): The amount of current in Amps the motor
   should drain to consider the cover is blocked during opening.
+
+- **open_end_margin** (*Optional*, [Time](/guides/configuration-types/#time)): Stop this long before the open end
+  when the cover is opened fully, for drives that hit a hard stop there. The cover then reports that it is fully open,
+  and positions in between refer to the way up to this stop. Choose more than the open time varies from run to run,
+  otherwise the cover often reaches the end anyway. `open_duration` remains the time up to the end. From `10ms` to
+  half of `open_duration`. By default the cover opens up to the end.
+
+  Measure `open_duration` from one end to the other. If it is wrong by more than the margin, the cover reaches the end
+  or stops too low. If opening takes longer than closing, the position assumes that both are equally fast near the open
+  end, as with a roller shutter, and that opening is slower further down. If your drive opens slower near the open end
+  too, each short run from there stops a little lower than the one before until the cover reaches the end again. Use a
+  smaller `reference_run_every` then.
+
+- **reference_run_every** (*Optional*, int): With `open_end_margin`, every how many full openings the cover goes up to
+  the end, to correct the position. The first full opening after a restart does this too: how far the cover was past
+  the early stop is not saved, so the position can be off by up to `open_end_margin` until the cover reaches an end.
+  The count starts again whenever the cover reaches the open end. From `2` to `255`. Defaults to `10`.
 
 - **close_sensor** (**Required**, [ID](/guides/configuration-types/#id)): The close current sensor. It must read 0,
   not `NaN`, while the motor is off.
