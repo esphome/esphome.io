@@ -104,14 +104,25 @@ display:
 
 ### RP2350
 
-The RP2350 supports one 480×480 display with 256 simultaneous colours. It needs 225 KiB of SRAM for
-scanout and 225 KiB of PSRAM for drawing, plus space for the application. Choose a board definition with
-PSRAM support. The driver uses six DMA channels, three PIO1 state machines and PIO1 interrupt flags 1 and 4.
-Large changes can tear while the display refreshes.
+On RP2350, you can use one `mipi_rgb` display with a native resolution of 480×480. Choose a board with PSRAM
+and a board definition that enables it. The driver needs 225 KiB of SRAM for display refresh and 225 KiB of
+PSRAM for drawing, plus space for the application. It uses six DMA channels, three PIO1 state machines and
+PIO1 interrupt flags 1 and 4.
+
+The driver maps colours to a fixed set of 256 colours, including extra shades of grey.
+
+- **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
+  reduce banding on gradients. It can add texture to flat colours.
+
+Large updates or changes far apart on the screen can cause tearing. For faster redraws, use the default
+orientation (`0°`) where possible.
+
+#### Pimoroni Presto
 
 The Pimoroni Presto uses [software SPI](/components/spi/) for 9-bit commands and GPIO45 for the backlight.
 The preset fixes the panel pins, including GPIO17 and GPIO18, which must stay low. You cannot override
-these with `enable_pin` or use them for other components.
+these with `enable_pin` or use them for other components. The preset also fixes both sync pulse widths and
+both back porches to match the panel. Leave the timing settings at their defaults for normal use.
 
 ```yaml
 rp2:
@@ -134,28 +145,21 @@ switch:
     id: backlight
 ```
 
-When using [LVGL](/components/lvgl/) on the Presto, set `update_when_display_idle: true` under `lvgl` and 
-`update_interval: never` on the display. This makes LVGL wait for the display to finish the pending update before 
+When using [LVGL](/components/lvgl/) on the Presto, set `update_when_display_idle: true` under `lvgl` and
+`update_interval: never` on the display. LVGL then waits for the display to finish the pending update before
 starting another refresh.
 
-Two display options are available on RP2350:
-
-- **palette** (*Optional*): `FIXED` (default) uses a colour cube and extra greys. `LVGL` requires this display to be
-  configured under [LVGL](/components/lvgl/) and builds a palette from its configured colours at compile time,
-  favouring the most frequent colours if there are more than 256. Colours outside the palette, including those from
-  images, blends and lambdas, are approximated.
-- **dither** (*Optional*): `NONE` (default) uses solid colours. `BAYER` mixes shades in a 4×4 pattern to
-  reduce banding on gradients. It can add texture to flat colours.
+#### Custom Panels
 
 For a separately wired ST7701S panel, use `model: ST7701S` with `dimensions: 480x480`. Specify the pins,
-panel timings and a pixel clock of 4 to 11 MHz. Use software SPI for 9-bit commands. The
-`PIMORONI_PRESTO` preset supplies the wiring and timing adjustments for its built-in panel.
+panel timings and a pixel clock of 4 to 11 MHz. Use software SPI for 9-bit commands.
 
 Custom panels must support a continuously high DE signal and big-endian RGB565 without offsets or padding.
 Use non-inverted GPIOs below GPIO32 for the RGB bus and the HSYNC, VSYNC, DE, and PCLK control signals.
 Wire 16 consecutive GPIOs from red MSB to blue LSB. List each colour's pins in reverse order in YAML.
 Connect VSYNC to the GPIO immediately after HSYNC. Each horizontal porch and pulse must last 3 to 16,386 clocks.
-Each vertical interval must be positive, with at most 512 lines per frame including blanking.
+Allow at least 3 lines for the vertical front porch and at least 1 line each for the vertical pulse width
+and back porch. The total frame height, including blanking, must not exceed 512 lines.
 
 ## Configuration options
 
@@ -203,7 +207,7 @@ Each vertical interval must be positive, with at most 512 lines per frame includ
 - **hsync_front_porch** (*Optional*, int): The horizontal front porch length.
 - **hsync_back_porch** (*Optional*, int): The horizontal back porch length.
 - **vsync_pulse_width** (*Optional*, int): The vertical sync pulse width.
-- **vsync_front_porch** (*Optional*, int): The vertical front porch length.
+- **vsync_front_porch** (*Optional*, int): The vertical front porch length. On RP2350, set this to at least 3 lines.
 - **vsync_back_porch** (*Optional*, int): The vertical back porch length.
 - **pclk_frequency** (*Optional*): Set the pixel clock speed, from 4MHz to 100MHz. Defaults to 40MHz unless the model
   sets its own.
