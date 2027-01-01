@@ -35,15 +35,16 @@ set [`cold_to_warm_ratio`](#cold-to-warm-ratio).
 
 The setting decides what the two channels do at 100% brightness as the color temperature changes.
 
-- `false`: Each channel follows its share of the color temperature. Both channels are full in the middle of the range,
-  so the light is brightest there.
-- `true`: The total output stays constant, at most one channel's full output. This reduces the maximum brightness, but
+- `false`: Each channel follows its share of the color temperature. Both channels are full at one color temperature, and
+  the light is brightest there.
+- `true`: The total output stays constant, at most the full output of one channel (the weaker one). This reduces the maximum brightness, but
   suits power supplies that cannot run both channels at full brightness at once.
 - `color_temperature_priority`: The light stays constant across color temperatures while both channels have headroom.
   Beyond that point the color temperature wins and the output drops toward the ends of the range. At 100%, both channels
-  are full at one color temperature, so the power supply must be able to run both at full output. That is the middle of
-  the range for equal channels, and closer to the stronger channel with a [`cold_to_warm_ratio`](#cold-to-warm-ratio)
-  other than `1`.
+  are full at one color temperature, so the power supply must be able to run both at full output.
+
+The color temperature where both channels are full is the middle of the range for equal channels, and closer to the
+stronger channel with a [`cold_to_warm_ratio`](#cold-to-warm-ratio) other than `1`.
 
 ```yaml
 light:
