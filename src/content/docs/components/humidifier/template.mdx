@@ -7,7 +7,7 @@ The `template` humidifier creates an experimental humidifier entity. Without lin
 in-memory model only: it does not control hardware or measure humidity, and it does not restore its model state after
 a restart.
 
-The example below is optional; it shows how to constrain the humidity range and define modes.
+All options in the example below are optional; it shows how to constrain the humidity range and define modes.
 
 ```yaml
 humidifier:
@@ -38,10 +38,11 @@ humidifier:
   [binary sensor](/components/binary_sensor/) that reports whether the humidifier is actively humidifying.
 - All options from [Humidifier Component](/components/humidifier/#configuration-variables).
 
-The model starts off and inactive, with unknown current and target humidity and an empty mode. The configured modes
-do not select an initial mode. Without linked entities, the template platform leaves current humidity unknown and
-activity inactive; it does not read a sensor or infer activity from the on/off state. To expose a measured humidity
-or an active state, link a `current_humidity` sensor and an `active` binary sensor.
+The standalone model starts with an unknown on/off state until a command turns it on or off, unknown current and
+target humidity, and no mode; the configured modes do not select an initial mode. Without linked entities, the
+template platform leaves current humidity unknown and does not report activity; it does not read a sensor or infer
+activity from the on/off state. To expose a measured humidity or an active state, link a `current_humidity` sensor
+and an `active` binary sensor.
 
 ## Linked Entities
 
@@ -95,11 +96,12 @@ humidifier:
     active: humidifier_active
 ```
 
-The linked entities must match the humidifier's traits. The target number's minimum, maximum, and step must equal the
-humidifier's range; if the number does not declare them in YAML, set `min_humidity`, `max_humidity`, and
-`humidity_step` explicitly. The select's options must equal `modes`; if the select does not declare its options in
-YAML, or declares them as a mapping, set `modes` explicitly. If the traits do not match, the template platform logs a
-warning and rejects commands until they do.
+When `target_humidity` is linked, `min_humidity`, `max_humidity` and `humidity_step` are taken from the number's
+`min_value`, `max_value` and `step`; when `mode` is linked, `modes` is taken from the select's `options`. An explicit
+value that differs from the linked entity is an error. If the number does not declare its range in YAML, set
+`min_humidity`, `max_humidity`, and `humidity_step` explicitly. If the select does not declare its options in YAML,
+or declares them as a mapping, set `modes` explicitly. If the linked entities' traits stop matching at run time, the
+template humidifier sets a warning status and ignores commands until they match again.
 
 ## See Also
 
