@@ -86,7 +86,12 @@ The [packet interface](/components/packet_interface/sx126x/) needs a `max_packet
 have any layers, such as `addressing`, as the devices do not know them.
 
 The band may be used for only 1 % of the time, so the component sends for at most 36 seconds in any hour. A restart
-begins a new count. When the limit is reached, commands are not carried out, with a warning in the log.
+begins a new count. When the limit is reached, commands are not carried out, with a warning in the log. A small part of
+this time is kept for stopping covers.
+
+A device can get ten commands in a row, and then one every 30 seconds, so that an automation in a loop does not use up
+this time. While commands wait, only the last one is kept, and it is dropped if someone uses the device by hand before
+it is sent. A command that stops a cover does not have to wait.
 
 ## Example Configuration
 
@@ -198,8 +203,9 @@ switch:
 - **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device to switch. Required if there
   is more than one device.
 - **type** (*Optional*, string): `relay` to switch the device, `child_lock` for the child lock of a thermostat, as
-  described in [Settings of the Thermostat](#settings-of-the-thermostat), or `turn_on_after_power_failure` for a plug,
-  as described in [Setting of the Plug](#setting-of-the-plug). Defaults to `relay`.
+  described in [Settings of the Thermostat](#settings-of-the-thermostat), or `turn_on_after_power_failure` or
+  `range_extender` for a plug, as described in [Setting of the Plug](#setting-of-the-plug) and
+  [Range Extender](#range-extender). Defaults to `relay`.
 - All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
   and **initial_state** have no effect, as the device keeps its state itself.
 
@@ -238,6 +244,42 @@ remove the switch, the plug keeps the last setting, so turn it off first.
 > [!WARNING]
 > Do not use this setting for anything that must not start by itself, such as a heater or an iron. With it, a plug that
 > was turned on with `homematicip.turn_on_for` can also stay on after a power failure.
+
+### Range Extender
+
+A Bosch Smart Plug can pass on the messages of devices that are too far away from the board. Plug it in about halfway,
+where the board still reaches it directly, and turn on this switch:
+
+```yaml
+switch:
+  - platform: homematicip
+    homematicip_device_id: office_plug
+    type: range_extender
+    name: "Office Plug Range Extender"
+```
+
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The plug. Required if there is more
+  than one device.
+- **type** (**Required**, string): `range_extender`.
+- All other options from [Switch](/components/switch/#base-switch-configuration). **restore_mode**, **restore_state**
+  and **initial_state** have no effect.
+
+The board uses the plug when a device does not reply directly. The first command then takes about a second, or up to
+four seconds if the plug has to look for the device. The next ones take less than a second. With several plugs, the
+board tries one after the other, which takes about four seconds for each plug that does not reach the device. A message
+can only go over one plug. If a device is in reach again, the board goes back to the direct way.
+
+- Pair a device near the board, and then move it to its place.
+- If a device does not reply over the plug either, its command is dropped after about 10 seconds, with a warning in the
+  log. Each further plug adds about 8 seconds, as the board tries every way twice.
+- If you stop several covers behind the plug at once, they stop one after the other, about half a second apart.
+- The board repeats a stop for up to 6 seconds after a cover started to move, as the plug may still pass on the older
+  command. If someone moves the cover at its wall button in this time, it stops again.
+- Turn the switch on only for the plugs that you need, as the board tries each of them when a device does not reply.
+- The signal strength of a device that is reached over a plug is that of the plug.
+- If the plug loses its power, the devices behind it are out of reach. The board uses the plug again when it sends
+  something, which can take up to 10 minutes, or when you switch the plug.
+- If you remove the switch from the configuration, turn it off first. The plug keeps the setting.
 
 ### `homematicip.turn_on_for` Action
 
