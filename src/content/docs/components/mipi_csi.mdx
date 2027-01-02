@@ -57,6 +57,9 @@ mipi_csi:
   keeps its own setting.
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. If omitted, the sensor keeps
   its own setting.
+- **rotation** (*Optional*, int): Turns the picture clockwise by `0`, `90`, `180` or `270` degrees, for a camera
+  mounted upside down or on its side. Any value other than `0` needs `pixel_format` `RGB565` or `RGB888`. Defaults
+  to `0`. See [Rotating the Picture](#rotating-the-picture).
 - **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the [I²C bus](/components/i2c/)
   the sensor is connected to, when using more than one bus.
 - **sccb_frequency** (**Required**, frequency): The clock frequency to use for the sensor's control bus
@@ -89,6 +92,34 @@ Automations:
         format: "Got a %u byte image"
         args: [image.length]
   ```
+
+## Rotating the Picture
+
+`rotation` turns each frame after capture and before JPEG encoding, using the ESP32-P4's image processing hardware.
+The sensor's own settings are not changed.
+
+```yaml
+mipi_csi:
+  name: Camera
+  sensor: SC2336
+  resolution: 1024x600
+  rotation: 180
+  sccb_frequency: 100kHz
+```
+
+- Only `pixel_format` `RGB565` and `RGB888` can be rotated; with other formats, only `rotation: 0` (the default) is
+  accepted.
+- `90` and `270` swap the width and height of the picture. `resolution` is still the sensor's own, unrotated
+  resolution.
+- For `90` and `270`, the captured height must be a multiple of 16 with `RGB565` or of 8 with `RGB888`, and the
+  width a multiple of 8. For example, `1280x720` works with both formats, while `1920x1080` and `1024x600` work only
+  with `RGB888`. `180` has no size limit. This is checked during configuration validation, or at boot when
+  `resolution` is not set; the camera then does not start and logs the reason.
+- Rotation uses one extra frame of PSRAM: width × height × 2 bytes with `RGB565`, or × 3 with `RGB888`. That is
+  about 1.2 MB at `1024x600` in `RGB565`.
+- A quarter turn takes about 40 ms per frame at `1280x720`. With 2 frame buffers, the camera can then miss sensor
+  frames: a 30 fps sensor with `framerate: 10 fps` gives about 7.5 fps. Set `frame_buffer_count: 3` when you rotate by
+  `90` or `270`.
 
 ## Supported Sensors
 
@@ -220,7 +251,16 @@ PSRAM cost is therefore the size of those sections, rather than the size of the 
   used automatically.
 - When a sensor outputs RAW pixel data with horizontal or vertical flipping enabled, the image may have a
   color shift because the Bayer pattern no longer aligns with the sensor's mirror settings. Disabling the
-  corresponding `horizontal_flip` or `vertical_flip` option should restore the correct colors.
+  corresponding `horizontal_flip` or `vertical_flip` option should restore the correct colors. For a camera
+  mounted upside down, `rotation: 180` turns the picture without changing the sensor's flip settings, instead of
+  setting both flips. It does not correct colors that are already wrong, and it cannot mirror a picture.
+- **`WxH cannot be rotated by R degrees in FORMAT: the height must be a multiple of N and the width a multiple of
+  8`**: The `resolution` does not fit a quarter turn in this `pixel_format`; see
+  [Rotating the Picture](#rotating-the-picture). Use `RGB888`, another resolution, or `rotation: 180`. When
+  `resolution` is not set, the same check runs at boot and logs
+  `WxH cannot be rotated by R degrees: the height must be a multiple of N and the width a multiple of 8`.
+- **`'rotation' needs 'pixel_format' RGB565 or RGB888, not FORMAT`**: Set `pixel_format` to `RGB565` or `RGB888`, or
+  remove `rotation`.
 - **`Frame buffer N holds ... bytes but a frame needs ...`**: The video driver's buffer is smaller than a
   full frame at the configured resolution/pixel format. This should not normally happen; please open an
   issue if it does.
