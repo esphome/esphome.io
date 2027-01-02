@@ -1,0 +1,79 @@
+---
+description: "Instructions for setting up speaker level sensors in ESPHome."
+title: "Speaker Level Sensor"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `speaker_level` sensor platform reports the peak and average (RMS) level of the audio played through a
+[`speaker_level` speaker](/components/speaker/speaker_level/). The sensors output in **relative** `dB`, where `0 dB`
+is the loudest sound the audio stream can hold. This is the same measurement as the
+[Sound Level Sensor](/components/sensor/sound_level/) makes for a microphone.
+
+This sensor requires a [`speaker_level` speaker](/components/speaker/speaker_level/) to be configured, which also sets
+how long each measurement lasts.
+
+> [!WARNING]
+> Audio and voice components consume a significant amount of resources (RAM and CPU) on the device.
+>
+> **Crashes are likely to occur** if you include too many additional components in your device's
+> configuration. In particular, Bluetooth/BLE components are known to cause issues when used in
+> combination with Voice Assistant and/or other audio components.
+
+```yaml
+# Example configuration entry
+sensor:
+  - platform: speaker_level
+    peak:
+      name: "Speaker Peak Level"
+    rms:
+      name: "Speaker Average Level"
+```
+
+## Configuration Variables
+
+- **speaker_level_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the
+  [`speaker_level` speaker](/components/speaker/speaker_level/) to read the levels from. Only needed if you have more
+  than one.
+- **peak** (*Optional*): The information for the peak level sensor.
+
+  - All options from [Sensor](/components/sensor/).
+
+- **rms** (*Optional*): The information for the Root Mean Square (average) level sensor.
+
+  - All options from [Sensor](/components/sensor/).
+
+At least one of `peak` and `rms` is required.
+
+## Timing
+
+A new value is published each time a measurement finishes playing, so a `measurement_duration` of `50ms` (set on the
+[`speaker_level` speaker](/components/speaker/speaker_level/)) gives about 20 values a second while audio plays.
+Measurements that finish playing between two passes of the main loop are published together as one value.
+
+Both sensors publish `NAN` (unknown) when playback stops, when the output speaker has played everything out and gone
+idle, or when it is paused, like a stopped microphone in the [Sound Level Sensor](/components/sensor/sound_level/).
+If nothing was published since the last `NAN`, no second `NAN` is sent. Measurements still waiting to be played when
+the speaker is paused are published once playback resumes. A measurement of complete digital silence reads as `-inf`.
+
+For animations, mark the sensors `internal: true` so the values are not all sent to Home Assistant:
+
+```yaml
+sensor:
+  - platform: speaker_level
+    rms:
+      id: speaker_rms
+      internal: true
+      on_value:
+        - lambda: |-
+            // NAN when nothing is playing
+            bool talking = !std::isnan(x) && x > -40.0f;
+```
+
+## See Also
+
+- [Speaker Level Speaker](/components/speaker/speaker_level/)
+- [Sound Level Sensor](/components/sensor/sound_level/)
+- [Sensor Filters](/components/sensor/#sensor-filters)
+- [Root Mean Square (Wikipedia)](https://en.wikipedia.org/wiki/Root_mean_square)
+- <APIRef text="speaker_level.h" path="speaker_level/speaker_level.h" />
