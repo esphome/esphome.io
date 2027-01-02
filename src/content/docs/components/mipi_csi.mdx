@@ -53,6 +53,9 @@ mipi_csi:
 - **frame_buffer_count** (*Optional*, int): The number of V4L2 capture buffers to allocate in PSRAM, from
   `1` to `3`. Defaults to `2`. More buffers make it less likely that a slow consumer causes a frame to be
   dropped, at the cost of more PSRAM.
+- **enable_on_boot** (*Optional*, boolean): Whether the camera starts when the device boots. If `false`, the sensor is
+  not set up and no frame buffers are allocated until the camera is turned on; see
+  [Turning the Camera On and Off](#turning-the-camera-on-and-off). Defaults to `true`.
 - **horizontal_flip** (*Optional*, boolean): Whether to flip the image horizontally. If omitted, the sensor
   keeps its own setting.
 - **vertical_flip** (*Optional*, boolean): Whether to flip the image vertically. If omitted, the sensor keeps
@@ -89,6 +92,46 @@ Automations:
         format: "Got a %u byte image"
         args: [image.length]
   ```
+
+## Turning the Camera On and Off
+
+The camera can be stopped while the device runs, which frees the PSRAM used for its frame buffers and the memory
+bandwidth it takes.
+
+- **`mipi_csi.enable`**: Turn the camera on. Does nothing if it is already on.
+- **`mipi_csi.disable`**: Turn the camera off. Does nothing if it is already off.
+- **`mipi_csi.enabled`**: Condition that is true if the camera was last asked to be on. It becomes false as soon as
+  `mipi_csi.disable` runs or the camera fails to start.
+
+This example adds a switch to Home Assistant and keeps the camera off until it is used:
+
+```yaml
+mipi_csi:
+  id: my_camera
+  name: My Camera
+  sensor: OV5647
+  sccb_frequency: 400kHz
+  enable_on_boot: false
+
+switch:
+  - platform: template
+    name: Camera Enabled
+    lambda: return id(my_camera).is_enabled();
+    turn_on_action:
+      - mipi_csi.enable:
+    turn_off_action:
+      - mipi_csi.disable:
+```
+
+- A template switch turns itself off at boot by default, which also turns the camera off. To have the camera on at
+  boot with such a switch, leave `enable_on_boot` at its default `true` and set `restore_mode: DISABLED` on the switch.
+- While the camera is off, its entity stays in Home Assistant but no new images arrive.
+- If the camera cannot be turned on, for example because there is not enough free PSRAM, a warning is logged, the
+  camera stays off, and `mipi_csi.enable` can be tried again.
+- If the sensor does not answer when the camera is turned off, it may still be capturing. A warning is logged and the
+  camera tries again every 5 seconds until the sensor stops.
+- The `power_pin`, the `reset_pin` and the `external_clock` do not change when the camera is turned off, so the sensor
+  stays powered.
 
 ## Supported Sensors
 
