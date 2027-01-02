@@ -658,6 +658,40 @@ sensor:
 The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
 may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
 
+### `homematicip.send_message` Action
+
+This [action](/automations/actions/#all-actions) sends a command to a device of model `custom`, to find out whether it
+can be controlled. Commands are the messages to a device that start with `86`. To try those that you are given in the
+[discussions][discussions], or those of another device of the same model, add this:
+
+```yaml
+api:
+  actions:
+    - action: send_to_new_device
+      variables:
+        message: string
+      then:
+        - homematicip.send_message:
+            id: new_device
+            message: !lambda return message;
+```
+
+Write a **Note** before each one, as above. The log then shows what the device was sent and what it answered, such as
+its new state or `it refused a request`.
+
+> [!WARNING]
+> Only send commands whose effect can do no harm, and stay near the device. Do not try this with locks, sirens, or
+> anything that controls heating, water or gas. If an answer is lost, the board sends the command again, so it can have
+> its effect twice.
+
+- **message** (**Required**, string, [templatable](/automations/templates/)): The command as the log shows it, in quotes,
+  such as `"86090204c8"`. The board replaces the second byte, here `09`, with its own number. Messages that are no
+  commands are not sent.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+A command replaces one before it that was not sent yet, so wait for the answer before you send the next one. After 10
+commands in a short time, the board only sends one every 30 seconds.
+
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
