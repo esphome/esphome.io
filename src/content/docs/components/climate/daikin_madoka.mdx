@@ -89,7 +89,12 @@ raising the heating target from 21 °C to 23 °C also raises the cooling target 
 For independent targets, Heat/Cool requires the heating target to be at or below the cooling target. Heat and Cool
 allow the stored heating target to exceed the cooling target. If heating is set to 25 °C and cooling to 20 °C,
 you can still select Heat or Cool. To switch to Heat/Cool, first lower the heating target or raise the cooling
-target, or send an ordered pair with the mode change. ESPHome checks pending edits as well as reported targets.
+target, or send an ordered pair with the mode change.
+
+The first Bluetooth reply can still show the previous settings. When you make several changes in quick succession,
+ESPHome checks the new request against queued changes and the values it has already sent. It uses each sent target
+or mode until the controller confirms it or five seconds pass. Home Assistant continues to show the values the
+controller reports.
 
 Use whole degrees within the reported limits for changes. ESPHome preserves fractional readings such as 21.5 °C
 when you change the other independent target.
