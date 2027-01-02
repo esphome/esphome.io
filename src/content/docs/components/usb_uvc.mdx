@@ -70,7 +70,8 @@ usb_uvc:
 ## Picture Controls
 
 Most webcams have controls for the picture, such as the brightness and the exposure. The `number`, `switch` and
-`select` platforms of `usb_uvc` add them as entities. All of them are optional.
+`select` platforms of `usb_uvc` add them as entities. All of them are optional. List each platform once per camera,
+with all of its controls in one block; a second block for the same camera is refused.
 
 ```yaml
 # Example configuration entry
@@ -120,9 +121,10 @@ Each switch takes the options from [Switch](/components/switch/#base-switch-conf
 `DISABLED` by default, so the camera starts in its own mode.
 
 While an automatic mode is on, the camera chooses the value of `white_balance_temperature`, `exposure_time` or `focus`
-itself, and a value that you set is used once the automatic mode is switched off. Many webcams start with the automatic
-modes on, so add the switch when you add one of these numbers. The number shows the value that the camera had when the
-automatic mode was switched on or the camera was connected; it does not follow the changes that the camera makes.
+itself. A value that you set meanwhile is kept for later: the number goes back to the value of the camera, and your
+value is used once the automatic mode is switched off. Many webcams start with the automatic modes on, so add the
+switch when you add one of these numbers. The number shows the value that the camera had when the automatic mode was
+switched on or the camera was connected; it does not follow the changes that the camera makes.
 
 ### Select
 
