@@ -64,6 +64,64 @@ This component is based on the work of [@blafois](https://github.com/blafois), w
 Daikin Madoka protocol:
 [Daikin Madoka BRC1H BLE reverse engineering](https://github.com/blafois/Daikin-Madoka-BRC1H-BLE-Reverse).
 
+## Read-Only Diagnostics
+
+Set **diagnostics** (*Optional*, boolean) to `true` on a Madoka climate entry to enable two lambda helpers
+for troubleshooting. It defaults to `false`. Each request reads one predefined section. The helpers accept
+neither arbitrary Bluetooth commands nor payloads.
+
+This [user-defined API action](/components/api/#user-defined-actions) returns selected fields to Home Assistant.
+Add `id: my_madoka` and `diagnostics: true` to the climate entry, then add the action under your existing `api` key.
+
+```yaml
+api:
+  actions:
+    - action: read_madoka_diagnostics
+      supports_response: only
+      variables:
+        section: string
+      then:
+        - if:
+            condition:
+              lambda: return id(my_madoka).begin_diagnostics(section);
+            then:
+              - delay: 2s
+              - api.respond:
+                  data: !lambda |-
+                    root["readback"] = id(my_madoka).end_diagnostics();
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Unable to start the Madoka diagnostic read."
+```
+
+Call the action with `section: status` to check the status fields. The controller must be connected and idle.
+An unknown section, a busy controller or a failed request can prevent the read from starting. If
+`begin_diagnostics()` succeeds, call `end_diagnostics()` once after allowing time for replies. ESPHome releases
+an unfinished read after 10 seconds.
+
+### Available Sections
+
+- `climate` runs the regular climate poll. `mode`, `ventilation`, `display` and `ring` request specific settings.
+- `general`, `status`, `maintenance` and `model` request controller information.
+- `hours_unit`, `hours_group` and `hours_all` query the unit or a group of indoor counters.
+- `hours_indoor`, `hours_fan` and `hours_power` use empty selectors. `indoor_hours`, `fan_hours` and `power_hours`
+  query the same counters with explicit selectors.
+- `outdoor_hours`, `outdoor_fan_hours`, `outdoor_fan_2_hours`, `compressor_hours` and `compressor_2_hours` query
+  counters that depend on the outdoor unit.
+- `energy_today`, `energy_day`, `energy_yesterday`, `energy_week`, `energy_last_week`, `energy_year` and
+  `energy_last_year` request individual periods. Support depends on the equipment.
+
+### Interpreting a Reply
+
+The `readback` string contains selected fields in hexadecimal. In `0100,62=01;`, `0100` is the response type,
+`62` is the field and `01` is its value. A semicolon ends each response. These are protocol values and may
+include only the first few bytes of a field. A controller can return an empty field even if it answered the
+request. Avoid treating `empty` or `missing` as a measured zero.
+
+A result of `no_reply` means ESPHome collected no matching reply or the read expired. A lost connection can
+return `disconnected`. If the replies exceed the buffer, the result is `overflow`.
+
 ## See Also
 
 - [ESP32 BLE](/components/esp32_ble/)
