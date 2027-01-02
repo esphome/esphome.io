@@ -1,0 +1,78 @@
+---
+description: "Instructions for running ESP-DL image models in ESPHome."
+title: "ESP-DL Image"
+---
+
+The `espdl_image` component is the image input of an [ESP-DL](/components/espdl_runtime/) model. It takes the input
+size and channel count from the model, scales an RGB888 frame to that size, converts and normalizes the pixels, and
+runs the model. It includes [`espdl_runtime`](/components/espdl_runtime/), so the model does not need an entry there.
+
+```yaml
+# Example configuration entry
+espdl_image:
+  - id: digit_reader
+    model: "models/digit_recognizer_esp32s3.espdl"
+    on_result:
+      - logger.log:
+          format: "Result %.0f (%.2f)"
+          args: [x, confidence]
+```
+
+The component does not read a camera by itself. Call `run_inference()` from a [lambda](/automations/templates/) with a
+frame, see [Running a Model](#running-a-model).
+
+The model needs one `int8` or `int16` input of shape `1 × height × width × channels`, with 1 or 3 channels.
+
+## Configuration Variables
+
+All options of [`espdl_runtime`](/components/espdl_runtime/#configuration-variables) apply, and:
+
+- **input_order** (*Optional*, string): The channel order the model was trained with, `RGB` or `BGR`. Defaults to
+  `RGB`. A model with one channel receives the gray level of the frame.
+- **mean** (*Optional*, float): The value subtracted from each pixel, from `0` to `255`. Defaults to `0`.
+- **std** (*Optional*, float): The value each pixel is divided by after `mean`, above `0` and up to `255`. Defaults
+  to `255`.
+- **invert** (*Optional*, boolean): Invert the pixels before normalization. Defaults to `false`.
+- **frame_width** (*Optional*, int): The width of the frame passed to the model, from `8` to `4096`. Defaults to the
+  width of the model input.
+- **frame_height** (*Optional*, int): The height of the frame, from `8` to `4096`. Defaults to the height of the model
+  input. Set `frame_width` and `frame_height` together.
+
+## Normalization
+
+Each pixel reaches the model as `(pixel - mean) / std`, with the pixel on a scale of `0` to `255`. Use the values the
+model was trained with:
+
+| Model input range | `mean`  | `std`   |
+| ----------------- | ------- | ------- |
+| `0` to `1`        | `0`     | `255`   |
+| `-1` to `1`       | `127.5` | `127.5` |
+| `0` to `255`      | `0`     | `1`     |
+
+## Running a Model
+
+`run_inference()` takes an RGB888 frame of `frame_width` × `frame_height` pixels, 3 bytes per pixel. A frame of another
+size is rejected. The frame is scaled to the model input with nearest-neighbor sampling. The call returns the result
+and the confidence, and also triggers `on_result`.
+
+```yaml
+espdl_image:
+  - id: digit_reader
+    model: "models/digit_recognizer_esp32s3.espdl"
+    frame_width: 64
+    frame_height: 48
+
+button:
+  - platform: template
+    name: "Run Model"
+    on_press:
+      - lambda: |-
+          static uint8_t frame[64 * 48 * 3] = {};
+          // Fill frame with RGB888 pixels
+          id(digit_reader).run_inference(frame, sizeof(frame));
+```
+
+## See Also
+
+- [ESP-DL Runtime](/components/espdl_runtime/)
+- [ESP-DL documentation](https://docs.espressif.com/projects/esp-dl/en/latest/)
