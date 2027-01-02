@@ -19,6 +19,7 @@ These devices are supported:
 | [Bosch Smart Home Room Thermostat 230 V][thermostat] | `bosch-thermostat-230v` | Climate, select, number, switch, sensor, binary sensor |
 | [Bosch Smart Home Smart Plug][smart-plug] | `bosch-smart-plug` | Switch, light, sensor, binary sensor |
 | [Bosch Smart Home Door/Window Contact][contact] | `bosch-door-window-contact` | Sensor, binary sensor |
+| [Homematic IP Floor Heating Controller, motorised][falmot] | `hmip-falmot-c8` | Valve, sensor, binary sensor |
 
 The newer [Light/Shutter Control II][light-shutter-control-2], [Room Thermostat II 230 V][room-thermostat-2] and
 Door/Window Contact II use Zigbee and are not supported, nor is the Smart Plug Compact. The battery-powered Room
@@ -26,6 +27,7 @@ Thermostat is not supported either. The Room Thermostat 230 V is supported for f
 
 If your device is not in the list, you can [help to get it supported](#new-devices).
 
+[falmot]: https://homematic-ip.com/en/product/floor-heating-controller-8-channels-motorised
 [light-control]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/light-control-help/
 [shutter]: https://www.bosch-smarthome.com/gb/en/support/help/product-help/shutter-control/
 [cal]: #calibration
@@ -519,6 +521,45 @@ again. After each change, the cover shows 50 %, and the shutter first goes to on
 
 A calibration replaces both times, and the numbers then show what the device measured.
 
+## Valve
+
+The floor heating controller (HmIP-FALMOT-C8) has 8 channels, and each of them moves a valve. The valve shows the
+position that the device was told to reach. While that is not known, for example for a channel without a motor, it
+shows 50 %.
+
+```yaml
+homematicip:
+  # ...
+  devices:
+    - id: floor_heating
+      number: 3
+      model: hmip-falmot-c8
+
+valve:
+  - platform: homematicip
+    homematicip_device_id: floor_heating
+    channel: 1
+    name: "Living Room Valve"
+    close_after: 30min
+```
+
+- **channel** (**Required**, int): The channel of the valve, from `1` to `8`.
+- **close_after** (*Optional*, [Time](/guides/configuration-types/#time)): The device closes the valve by itself when no
+  position was set for this long, from `10min` to `24h`. By default, the device does not close the valve by itself.
+- **homematicip_device_id** (*Optional*, [ID](/guides/configuration-types/#id)): The device that moves the valve.
+  Required if there is more than one device.
+- All other options from [Valve](/components/valve/#base-valve-configuration).
+
+> [!WARNING]
+> Without `close_after`, a valve stays at its last position until it gets another one, also if Home Assistant or your
+> automation fails. The heating then goes on without control.
+
+With `close_after`, an automation has to set the position again at least three times within this time, also if it is
+still the same. The board does not do this by itself. The same position is sent every 4 minutes at most, or after 1
+minute if the last command was lost or something else moved the valve. A new one is sent at once. Do not set a valve to
+a new position more often than once a minute, as all devices share the [airtime](#radio). When the device closes a valve
+by itself, the valve can still show its last position until the device next reports.
+
 ## Binary Sensor
 
 A binary sensor shows whether the board can reach a device. A door/window contact also has one for the opening and one
@@ -674,4 +715,5 @@ may show nothing for a button that only controls other devices. Long messages in
 - [Select Component](/components/select/)
 - [Sensor Component](/components/sensor/)
 - [Switch Component](/components/switch/)
+- [Valve Component](/components/valve/)
 - <APIRef text="homematicip.h" path="homematicip/homematicip.h" />
