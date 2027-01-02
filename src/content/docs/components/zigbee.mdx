@@ -153,8 +153,9 @@ Zigbee can have some overrides for specific options.
 - **internal** (*Optional*, boolean): Mark this component as internal. Internal components will
   not be exposed over Zigbee. Only specifying an `id` without a `name` will implicitly set this to true.
   Use this if you run out of Zigbee endpoints.
-- **endpoint** (*Optional*, int): Endpoint number in the range from 1 to 239. Set this directly on the entity, alongside
-  `name`, not inside a `zigbee:` block. If omitted, the endpoint is assigned automatically.
+- **endpoint** (*Optional*, int): Endpoint number in the range from 1 to 239. Available for `sensor`, `binary_sensor`,
+  `number`, and `switch` entities, and on `ESP32` also for `light` entities. Set this directly on the entity,
+  alongside `name`, not inside a `zigbee:` block. If omitted, the endpoint is assigned automatically.
   On `nRF52`, each exposed entity must use a different endpoint;
   see [nRF52 Endpoint Assignment](#nrf52-endpoint-assignment).
   On `ESP32`, entities can share an endpoint; see [ESP32 Endpoint Assignment](#esp32-endpoint-assignment).
@@ -184,7 +185,8 @@ Only on `ESP32`:
   that can be used by 3rd party devices to discover the device capabilities. Typically this should be set on the main
   entity of an endpoint. Set this to `false` to remove the device type of the entity. In this case, or if the
   entity has no device type of its own, the endpoint uses the generic `CUSTOM_ATTR` type. For exposing entities to Home
-  Assistant, device types are not needed. It can be set to `true` on only one entity per endpoint.
+  Assistant, device types are not needed. It can be set to `true` on only one entity per endpoint. Lights always use
+  their device type and do not accept `false`.
 
 ### ESP32 Endpoint Assignment
 
