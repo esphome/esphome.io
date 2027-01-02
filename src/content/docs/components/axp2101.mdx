@@ -1,0 +1,81 @@
+---
+description: "Instructions for setting up the X-Powers AXP2101 power management IC in ESPHome."
+title: "X-Powers AXP2101 PMIC"
+---
+
+import APIRef from '@components/APIRef.astro';
+
+The `axp2101` component reads the X-Powers AXP2101 power management IC (PMIC) over the [I²C bus](/components/i2c/).
+The chip charges a 1-cell lithium battery, keeps track of its charge level and supplies the other parts of the board.
+It is used on boards such as the LilyGO T-Camera S3.
+
+The hub reads the chip at `update_interval`. The `sensor`, `binary_sensor` and `text_sensor` platforms report the
+battery, the USB supply and the state of the charger.
+
+> [!NOTE]
+> Apart from switching on the measurements that the sensors need, the component only reads the chip. It does not change
+> the output voltages or the charger; they stay as the chip or other code has set them.
+
+```yaml
+# Example configuration entry
+axp2101:
+
+sensor:
+  - platform: axp2101
+    battery_level:
+      name: "Battery Level"
+
+binary_sensor:
+  - platform: axp2101
+    charging:
+      name: "Charging"
+
+text_sensor:
+  - platform: axp2101
+    charge_status:
+      name: "Charge Status"
+```
+
+## Configuration Variables
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used to reference this hub from
+  the platforms.
+- **address** (*Optional*, int): The I²C address of the chip. Defaults to `0x34`.
+- **i2c_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the I²C bus.
+- **update_interval** (*Optional*, [Time](/guides/configuration-types/#time)): How often to read the chip. Defaults to
+  `60s`.
+
+## Sensor
+
+At least one of the sensors is required. All options from [Sensor](/components/sensor/) are available for each.
+
+- **battery_level** (*Optional*): The charge level of the battery in percent, as calculated by the chip. Unknown
+  without a battery.
+- **battery_voltage** (*Optional*): The voltage of the battery. Unknown without a battery.
+- **vbus_voltage** (*Optional*): The voltage of the USB supply (VBUS). Unknown while there is no USB supply.
+- **internal_temperature** (*Optional*): The temperature of the chip itself.
+- **axp2101_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the AXP2101 hub.
+
+## Binary Sensor
+
+At least one of the binary sensors is required. All options from [Binary Sensor](/components/binary_sensor/) are
+available for each.
+
+- **battery_present** (*Optional*): On when the chip detects a battery.
+- **vbus_connected** (*Optional*): On when there is a good USB supply.
+- **charging** (*Optional*): On while the battery is being charged.
+- **axp2101_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the AXP2101 hub.
+
+## Text Sensor
+
+- **charge_status** (**Required**): What the charger does: `Trickle Charge`, `Pre-Charge`, `Constant Current`,
+  `Constant Voltage`, `Charge Done`, `Not Charging` or `Unknown`. All options from
+  [Text Sensor](/components/text_sensor/).
+- **axp2101_id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the AXP2101 hub.
+
+## See Also
+
+- [I²C Bus](/components/i2c/)
+- [SY6970](/components/sensor/sy6970/)
+- [nPM1300](/components/npm1300/)
+- <APIRef text="axp2101.h" path="axp2101/axp2101.h" />
