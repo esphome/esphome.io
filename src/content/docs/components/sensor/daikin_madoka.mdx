@@ -1,0 +1,86 @@
+---
+description: "Read temperatures, filter reminders, fault codes and operating states from a Daikin Madoka controller."
+title: "Daikin Madoka Sensors"
+---
+
+The `daikin_madoka` sensor platforms use the Bluetooth connection of a
+[Daikin Madoka climate device](/components/climate/daikin_madoka/). Configure only the readings you need.
+For example, the thermostat already shows the room temperature. Add a separate room temperature sensor
+if you want to collect measurement statistics.
+
+## Configuration
+
+Set `id: my_madoka` on your Madoka climate entry for this example. Group readings of each type in a single
+platform entry for that controller.
+
+```yaml
+sensor:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    room_temperature:
+      name: "Room Temperature"
+
+binary_sensor:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    filter_cleaning:
+      name: "Filter Cleaning Required"
+    filter_replacement:
+      name: "Filter Replacement Required"
+
+text_sensor:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    active_fault:
+      name: "Active Fault"
+```
+
+- **daikin_madoka_id** (*Optional*, [ID](/guides/configuration-types/#id)) selects the climate entry for
+  each platform. Specify it if the ESP32 connects to more than one Madoka.
+
+Available readings depend on the controller and indoor unit. If a reading is unknown, the controller may
+have omitted it. For example, an unknown maintenance flag does not establish that the filter is clean.
+
+ESPHome reuses the climate poll for power, temperatures, setpoints and fan settings. These readings expire after
+45 seconds without a valid report, so keep the climate **update_interval** below that limit. When you configure
+the corresponding readings, ESPHome checks status and faults every 30 seconds, display settings every two minutes
+and version information and capabilities every hour.
+
+## Sensors
+
+All entries are optional and accept [sensor options](/components/sensor/).
+
+- **room_temperature** reports the current room temperature in °C.
+- **heating_target** and **cooling_target** report both stored targets, including when they are linked.
+- **heating_minimum**, **heating_maximum**, **cooling_minimum** and **cooling_maximum** report the limits
+  for each target in °C.
+- **setpoint_mode** reports the controller's numeric setpoint mode. **minimum_gap** reports the temperature
+  difference in °C.
+- **display_contrast**, **display_brightness** and **ring_brightness** report the display contrast, screen
+  brightness and LED ring brightness on a scale from 0 to 19.
+
+## Binary Sensors
+
+All entries are optional and accept [binary sensor options](/components/binary_sensor/).
+
+- **controller_connected** tracks the Bluetooth connection. **power** tracks whether the indoor unit is on.
+- **filter_cleaning** and **filter_replacement** indicate separate maintenance reminders.
+- **clean_element**, **self_cleaning_filter** and **dustbox** report additional maintenance indicators.
+- **error**, **warning** and **alarm** report the three fault flags.
+- **defrost_hot_start**, **setback_active**, **quick_start** and **forced_thermo_off** report operating conditions.
+- **schedule_enabled** and **holiday_enabled** report the controller's schedule and holiday settings.
+- **centralized_control**, **backup_operation**, **commissioning**, **test_operation** and **duty_rotation**
+  report system and service modes.
+- **range_enabled** indicates additional restrictions on the target temperature range.
+
+## Text Sensors
+
+All entries are optional and accept [text sensor options](/components/text_sensor/).
+
+- **active_fault** reports the current fault code or `None` when all three fault flags are clear.
+  **last_fault** can retain an earlier code after a fault clears. Use **active_fault** for alerts.
+- **temperature_profile** identifies linked targets with a 1 °C gap, linked equal targets or independent targets.
+- **heating_fan** and **cooling_fan** report the stored fan speeds. The two settings can differ after a change
+  at the controller. **heating_fan_mask** and **cooling_fan_mask** give the fan capability masks in hexadecimal.
+- **firmware_version**, **ble_version** and **api_version** identify the controller firmware and interfaces.
+- **capability_flags** and **maintenance_flags** report controller capabilities and maintenance flags in hexadecimal.
