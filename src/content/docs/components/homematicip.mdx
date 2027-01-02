@@ -658,6 +658,103 @@ sensor:
 The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
 may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
 
+### `homematicip.send_message` Action
+
+This [action](/automations/actions/#all-actions) sends a command to a device of model `custom`, to find out whether it
+can be controlled. To try commands that you are given in the [discussions][discussions], add this:
+
+```yaml
+api:
+  actions:
+    - action: send_to_new_device
+      variables:
+        message: string
+      then:
+        - homematicip.send_message:
+            id: new_device
+            message: !lambda return message;
+```
+
+Run it in Home Assistant under **Developer tools** > **Actions**, and write a **Note** before each command, as above.
+The log then shows what the device was sent and what it answered, such as its new state or `it refused a request`.
+
+> [!WARNING]
+> Only send commands whose effect can do no harm, and stay near the device. Do not try this with locks, sirens, or
+> anything that controls heating, water or gas. If an answer is lost, the board sends the command again, so it can have
+> its effect twice.
+
+- **message** (**Required**, string, [templatable](/automations/templates/)): The command, which starts with `86`. In
+  YAML it needs quotes, such as `"86090204c8"`. The board replaces the second byte, here `09`, with its own number.
+  Anything that is no command is not sent.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+Wait for the answer before you send the next command, as it replaces one that was not sent yet.
+
+### `homematicip.read_settings` Action
+
+A device keeps its settings in lists, and each channel has its own ones. This
+[action](/automations/actions/#all-actions) asks a device of model `custom` for all settings in one list. It changes
+nothing.
+
+```yaml
+api:
+  actions:
+    - action: read_settings
+      variables:
+        channel: int
+        list: int
+      then:
+        - homematicip.read_settings:
+            id: new_device
+            channel: !lambda return channel;
+            list: !lambda return list;
+```
+
+The log shows the answer, such as `Device 5 sent 0107030b0000000001ff91009d409eb0`. After the first 20 characters, each
+setting has two characters for its index and two for its value, here `00` at `91`, `40` at `9d` and `b0` at `9e`. Long
+lists are not supported, so the log does not show their answer.
+
+Wait for the answer before you read the next list, as only the last one is sent otherwise.
+
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The channel. `0` is the device itself.
+- **list** (**Required**, int, [templatable](/automations/templates/)): The list, usually `0` or `1`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+### `homematicip.write_setting` Action
+
+This [action](/automations/actions/#all-actions) changes one setting of a device of model `custom`.
+
+> [!WARNING]
+> The device keeps the new value, also without power, and a wrong one can make it behave in a dangerous way or stop
+> working with the board. Only change a setting whose meaning you know, such as one that you were given in the
+> [discussions][discussions]. Read the list first, and write down the old value. Do not try this with locks, sirens, or
+> anything that controls heating, water or gas.
+
+```yaml
+on_...:
+  then:
+    - homematicip.write_setting:
+        id: new_device
+        channel: 3
+        list: 1
+        index: 0x91  # The log shows 91
+        value: 0x01
+```
+
+Indexes and values in the log are hexadecimal, so write them with `0x`. Without it, `40` is another value.
+
+Read the list again after each change, before you write the next setting. Only this shows whether it worked, as an
+answer can get lost. If it did not work, the board does not try again later.
+
+- **channel**, **list** (**Required**, int, [templatable](/automations/templates/)): As above.
+- **index** (**Required**, int, [templatable](/automations/templates/)): The place of the setting in the list.
+- **value** (**Required**, int, [templatable](/automations/templates/)): The new value.
+- **size** (*Optional*, int, [templatable](/automations/templates/)): `2` for a value of two bytes, the higher one at
+  the index and the other one after it, such as `0x40b0` at `0x9d` above. Defaults to `1`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+Do not change settings in an automation that runs often, as this can wear out the memory of the device.
+
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
