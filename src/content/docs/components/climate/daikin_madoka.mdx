@@ -41,6 +41,48 @@ climate:
     ble_client_id: madoka_climate
 ```
 
+### Optional Target Numbers
+
+You can edit stored temperatures even when the thermostat is off. Set `id: my_madoka` and
+`adaptive_setpoints: true` on your Madoka climate entry. Use an **update_interval** of `30s` or less.
+Choose the [numbers](/components/number/) to expose in a single entry per controller.
+
+- **daikin_madoka_id** (*Optional*, [ID](/guides/configuration-types/#id)) selects the climate entry.
+  Specify it if the ESP32 connects to more than one Madoka.
+- **heat_target** and **cool_target** (*Optional*, Number) adjust the stored heating and cooling targets.
+  Choose whole degrees from 16 to 32 °C within the controller's limits.
+- **auto_target** (*Optional*, Number) sets a linked temperature and enables the automatic layout below.
+  Requires both **heat_target** and **cool_target**.
+- **initial_layout** (*Optional*, string) chooses `linked` (default) or `independent` until ESPHome has saved
+  a layout. Requires **auto_target**. Match the controller's profile to avoid a restart at first connection.
+
+> [!IMPORTANT]
+> Enabling **auto_target** allows ESPHome to restart the ESP32 when the temperature layout changes. This briefly
+> disconnects every device on that ESP32. Omit **auto_target** and **initial_layout** to keep a fixed layout.
+
+```yaml
+number:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    auto_target:
+      name: "Linked Target"
+    heat_target:
+      name: "Heating Target"
+    cool_target:
+      name: "Cooling Target"
+```
+
+With this configuration, the temperature profile on the wall controller determines which controls appear.
+
+- For linked targets, Home Assistant shows one number. It uses the heating target in Heat and the cooling
+  target in other modes, including Off. Changing it moves both targets together, preserving their gap.
+- For independent targets, Home Assistant shows separate heating and cooling numbers.
+
+After changing the profile in the Madoka app, disconnect the phone so ESPHome can reconnect. Three consecutive
+reports of a different layout trigger a check two seconds later. ESPHome saves the new layout and restarts to
+refresh discovery. It blocks temperature changes while the detected profile and the displayed layout disagree.
+Check automations that use the numbers because the visible entities can change.
+
 ## Configuration Variables
 
 - **ble_client_id** (**Required**, [ID](/guides/configuration-types/#id)): The ID of the
