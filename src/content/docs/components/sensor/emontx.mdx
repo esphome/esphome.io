@@ -8,7 +8,7 @@ import Figure from '@components/Figure.astro';
 <span id="emontx-component"></span>
 
 The `emontx` component allows you to use ESPHome to create a connection to an OpenEnergyMonitor emonTX via a supported device (ESP32 recommended).
-This component is a global hub that establishes the connection to the EmonTx via [UART bus](/components/uart) and translates the received data.
+This component is a global hub that establishes the connection to the EmonTx via [UART bus](/components/uart/) and translates the received data.
 Using the [emontx sensors](#sensors), you can then create sensors for Home Assistant that track voltage, current, power as measured by CTs (up to 12), pulse data, and temperature depending on the configuration of the emonTX.
 
 The component can send data to an MQTT Broker either as JSON or as individual topics to be consumed by any system.
@@ -34,7 +34,7 @@ Make sure the EmonTx is configured to output data in JSON format. The default ba
 
 ## Component/Hub
 
-As the communication with the EmonTx is done using UART, you need to have an [UART bus](/components/uart) in your configuration with the `rx_pin` connected to the data pin of the EmonTx and with the baud rate set to 115200.
+As the communication with the EmonTx is done using UART, you need to have an [UART bus](/components/uart/) in your configuration with the `rx_pin` connected to the data pin of the EmonTx and with the baud rate set to 115200.
 
 ```yaml
 # Example configuration entry
@@ -60,7 +60,7 @@ emontx:
 In `emontx` platform:
 
 - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID used for code generation or multiple hubs.
-- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart) if you want to use multiple UART buses.
+- **uart_id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID of the [UART Component](/components/uart/) if you want to use multiple UART buses.
 - **lock_on_reboot** (*Optional*, boolean or `auto`): The ESPHome device sends `emonlock` to the EmonTx right before it reboots (OTA update, restart, safe mode, ...), and `emonunlock` once it has booted. While locked, the EmonTx ignores configuration commands, so serial noise during the reboot cannot change its settings. A crash, watchdog reset or power loss skips the lock. These commands need EmonTx firmware v1.2.0 or later: older firmware reads them as a request to enter the bootloader. Defaults to `auto`.
   - `auto`: ESPHome asks the EmonTx for its firmware version with the `v` command after it boots, and only sends the lock commands to firmware v1.2.0 or later. Nothing else is sent to older firmware. If no version arrives (ESPHome asks up to three times), no lock command is sent either: an EmonTx locked before the reboot then stays locked until it restarts or receives `emonunlock` (see [emontx.send_command](#actions)).
   - `true`: always send the lock commands. Only use this with firmware v1.2.0 or later.
@@ -449,7 +449,7 @@ The `on_json` trigger provides a flexible way to handle the JSON data received f
 ## Emoncms Forwarding
 
 > [!WARNING]
-> If you do *not* use the [API component](/components/api), ie the module is exclusively used for forwarding data to Emoncms and it's *not* connected to any Home Assistant instance, you must remove the `api:` configuration or set `reboot_timeout: 0s`, otherwise the ESP will reboot every 15 minutes because no client connected to the native API.
+> If you do *not* use the [API component](/components/api/), ie the module is exclusively used for forwarding data to Emoncms and it's *not* connected to any Home Assistant instance, you must remove the `api:` configuration or set `reboot_timeout: 0s`, otherwise the ESP will reboot every 15 minutes because no client connected to the native API.
 
 ### Forwarding to emoncms via HTTP
 
@@ -495,7 +495,7 @@ emontx:
 >
 > ```
 >
-> See the [ESPHome HTTP Request documentation](/components/http_request) for more details on customizing requests.
+> See the [ESPHome HTTP Request documentation](/components/http_request/) for more details on customizing requests.
 
 ### Forwarding to emoncms via MQTT
 
@@ -625,9 +625,9 @@ emontx:
 This integration is typically intended to forward data to a non-Home Assistant system, such as Jeedom, Domoticz, or a custom MQTT consumer.
 
 > [!WARNING]
-> If you enable `mqtt` forwarding and you do *not* use the [API component](/components/api), ie the module is exclusively used for forwarding data via MQTT and it's *not* connected to any Home Assistant instance, you must remove the `api:` configuration or set `reboot_timeout: 0s`, otherwise the ESP will reboot every 15 minutes because no client connected to the native API.
+> If you enable `mqtt` forwarding and you do *not* use the [API component](/components/api/), ie the module is exclusively used for forwarding data via MQTT and it's *not* connected to any Home Assistant instance, you must remove the `api:` configuration or set `reboot_timeout: 0s`, otherwise the ESP will reboot every 15 minutes because no client connected to the native API.
 
-If the [MQTT component](/components/mqtt) is configured in your ESPHome device, all emontx sensors defined in the configuration will be automatically published to MQTT topics following ESPHome's standard structure:
+If the [MQTT component](/components/mqtt/) is configured in your ESPHome device, all emontx sensors defined in the configuration will be automatically published to MQTT topics following ESPHome's standard structure:
 
 `<topic_prefix>/sensor/<sensor_name>/state`
 
@@ -666,7 +666,7 @@ sensor:
 ```
 
 You can customize the MQTT topic prefix by setting `topic_prefix` in the `mqtt` configuration.
-See the [MQTT documentation](/components/mqtt) for more details on how to configure MQTT topics.
+See the [MQTT documentation](/components/mqtt/) for more details on how to configure MQTT topics.
 
 ## See Also
 

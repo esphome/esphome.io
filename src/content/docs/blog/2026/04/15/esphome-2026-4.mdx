@@ -215,7 +215,7 @@ Building on RP2040/RP2350's [first-class platform support in 2026.3.0](/blog/202
 
 ## GPIO Expander Interrupt Support
 
-The [PCF8574](/components/pcf8574), [PCA9554](/components/pca9554), [MCP23008/MCP23017](/components/mcp230xx), [MCP23S08/MCP23S17](/components/mcp23Sxx), [PI4IOE5V6408](/components/pi4ioe5v6408), [MCP23016](/components/mcp230xx/#mcp23016-label), [PCA6416A](/components/pca6416a), and [TCA9555](/components/tca9555) GPIO expander components now support an optional `interrupt_pin` that eliminates I2C/SPI polling entirely ([#15444](https://github.com/esphome/esphome/pull/15444), [#15445](https://github.com/esphome/esphome/pull/15445), [#15616](https://github.com/esphome/esphome/pull/15616), [#15614](https://github.com/esphome/esphome/pull/15614), [#15613](https://github.com/esphome/esphome/pull/15613)).
+The [PCF8574](/components/pcf8574/), [PCA9554](/components/pca9554/), [MCP23008/MCP23017](/components/mcp230xx/), [MCP23S08/MCP23S17](/components/mcp23Sxx/), [PI4IOE5V6408](/components/pi4ioe5v6408/), [MCP23016](/components/mcp230xx/#mcp23016-label), [PCA6416A](/components/pca6416a/), and [TCA9555](/components/tca9555/) GPIO expander components now support an optional `interrupt_pin` that eliminates I2C/SPI polling entirely ([#15444](https://github.com/esphome/esphome/pull/15444), [#15445](https://github.com/esphome/esphome/pull/15445), [#15616](https://github.com/esphome/esphome/pull/15616), [#15614](https://github.com/esphome/esphome/pull/15614), [#15613](https://github.com/esphome/esphome/pull/15613)).
 
 **Supported Expanders:**
 
@@ -322,7 +322,7 @@ ESPHome's CI automatically runs a home-grown memory impact analysis on every pul
 - **GPIO switch**: Compiled out interlock fields when unused ([#15111](https://github.com/esphome/esphome/pull/15111))
 - **Climate/Fan**: Custom mode vectors stored on entity directly, eliminating heap allocation ([#15206](https://github.com/esphome/esphome/pull/15206), [#15209](https://github.com/esphome/esphome/pull/15209))
 - **WebServerBase**: Reduced by 4 bytes ([#15251](https://github.com/esphome/esphome/pull/15251))
-- **[Runtime stats](/components/runtime_stats)**: Stored inline on Component, eliminating `std::map` lookup ([#15345](https://github.com/esphome/esphome/pull/15345))
+- **[Runtime stats](/components/runtime_stats/)**: Stored inline on Component, eliminating `std::map` lookup ([#15345](https://github.com/esphome/esphome/pull/15345))
 
 **Heap allocation elimination:**
 
@@ -360,7 +360,7 @@ Led by [@clydebarrow](https://github.com/clydebarrow) with 27 PRs, ESPHome's LVG
 
 **Key changes:**
 
-- **Native rotation with hardware acceleration** - Rotation is now handled directly by [LVGL](/components/lvgl) instead of the display driver, with runtime rotation changes via `lvgl.display.set_rotation` and automatic use of hardware rotation when available.
+- **Native rotation with hardware acceleration** - Rotation is now handled directly by [LVGL](/components/lvgl/) instead of the display driver, with runtime rotation changes via `lvgl.display.set_rotation` and automatic use of hardware rotation when available.
   On ESP32-P4, rotation uses the PPA (Pixel Processing Accelerator) for zero-CPU-cost transforms ([#14955](https://github.com/esphome/esphome/pull/14955), [#15453](https://github.com/esphome/esphome/pull/15453)).
 - **Automatic touchscreen rotation** - Touch input is automatically rotated to match display orientation, eliminating the need for manual coordinate transforms in most cases.
   Users will need to move their `rotation` config from the display component to the `lvgl:` block, and remove or adjust the `transform:` block in the touchscreen component.
@@ -372,9 +372,9 @@ Led by [@clydebarrow](https://github.com/clydebarrow) with 27 PRs, ESPHome's LVG
 
 This release adds support for several new sensors and hardware platforms:
 
-- **[SPA06-003](/components/sensor/spa06)** by [@danielkent-net](https://github.com/danielkent-net) - Goermicro digital pressure and temperature sensor with both I2C and SPI interfaces, available from Adafruit and Seeed Grove ([#14521](https://github.com/esphome/esphome/pull/14521), [#14522](https://github.com/esphome/esphome/pull/14522), [#14523](https://github.com/esphome/esphome/pull/14523))
-- **[HDC2080](/components/sensor/hdc2080)** by [@G-Pereira](https://github.com/G-Pereira) - Texas Instruments temperature and humidity sensor ([#9331](https://github.com/esphome/esphome/pull/9331))
-- **[emonTx](/components/sensor/emontx)** by [@FredM67](https://github.com/FredM67) - OpenEnergyMonitor emonTx/emonPi energy monitoring via UART serial bridge, with JSON triggers and command actions ([#9027](https://github.com/esphome/esphome/pull/9027))
+- **[SPA06-003](/components/sensor/spa06/)** by [@danielkent-net](https://github.com/danielkent-net) - Goermicro digital pressure and temperature sensor with both I2C and SPI interfaces, available from Adafruit and Seeed Grove ([#14521](https://github.com/esphome/esphome/pull/14521), [#14522](https://github.com/esphome/esphome/pull/14522), [#14523](https://github.com/esphome/esphome/pull/14523))
+- **[HDC2080](/components/sensor/hdc2080/)** by [@G-Pereira](https://github.com/G-Pereira) - Texas Instruments temperature and humidity sensor ([#9331](https://github.com/esphome/esphome/pull/9331))
+- **[emonTx](/components/sensor/emontx/)** by [@FredM67](https://github.com/FredM67) - OpenEnergyMonitor emonTx/emonPi energy monitoring via UART serial bridge, with JSON triggers and command actions ([#9027](https://github.com/esphome/esphome/pull/9027))
 - **BMP581 SPI support** by [@danielkent-net](https://github.com/danielkent-net) - The BMP581 pressure sensor now supports SPI in addition to I2C ([#13124](https://github.com/esphome/esphome/pull/13124))
 - **BMP585 support** by [@nytaros](https://github.com/nytaros) - Adds the newer BMP585 ASIC ID to the BMP581 component ([#15277](https://github.com/esphome/esphome/pull/15277))
 - **ESP32-C61 PSRAM** - Quad mode PSRAM support at 40MHz and 80MHz ([#14795](https://github.com/esphome/esphome/pull/14795))
@@ -397,7 +397,7 @@ This release adds support for several new sensors and hardware platforms:
 
 ## Mitsubishi CN105 Climate Component
 
-Built by [@crnjan](https://github.com/crnjan) across 5 PRs, the new [mitsubishi_cn105](/components/climate/mitsubishi_cn105) component brings native support for controlling Mitsubishi A/C units through the CN105 connector, one of the most requested climate integrations in ESPHome. The component implements the same CN105 protocol used by the popular SwiCago HeatPump project, ensuring compatibility with the same [range of devices](https://github.com/SwiCago/HeatPump/issues/13) ([#15315](https://github.com/esphome/esphome/pull/15315), [#15358](https://github.com/esphome/esphome/pull/15358), [#15437](https://github.com/esphome/esphome/pull/15437), [#15462](https://github.com/esphome/esphome/pull/15462), [#15483](https://github.com/esphome/esphome/pull/15483)).
+Built by [@crnjan](https://github.com/crnjan) across 5 PRs, the new [mitsubishi_cn105](/components/climate/mitsubishi_cn105/) component brings native support for controlling Mitsubishi A/C units through the CN105 connector, one of the most requested climate integrations in ESPHome. The component implements the same CN105 protocol used by the popular SwiCago HeatPump project, ensuring compatibility with the same [range of devices](https://github.com/SwiCago/HeatPump/issues/13) ([#15315](https://github.com/esphome/esphome/pull/15315), [#15358](https://github.com/esphome/esphome/pull/15358), [#15437](https://github.com/esphome/esphome/pull/15437), [#15462](https://github.com/esphome/esphome/pull/15462), [#15483](https://github.com/esphome/esphome/pull/15483)).
 
 **Key Features:**
 
@@ -463,7 +463,7 @@ Also thank you to [@bdraco](https://github.com/bdraco), [@thomwiggers](https://g
 - **LVGL rotation**: The `rotation` option must now be configured under `lvgl:` instead of the display component. LVGL now handles rotation for the display and touchscreen directly, with support for runtime rotation changes via `lvgl.display.set_rotation`.
   Users must move their `rotation` setting from the display config to the `lvgl:` block. [#14955](https://github.com/esphome/esphome/pull/14955) and remove or adjust the `transform:` block in their touchscreen config if they have one.
 
-- **I2S Audio**: The legacy I2S driver (`use_legacy` option) has been removed. The new I2S driver is always used. The `i2s_audio` media player sub-component has been removed entirely; users should migrate to the [speaker media player](/components/media_player/speaker) component. [#14932](https://github.com/esphome/esphome/pull/14932)
+- **I2S Audio**: The legacy I2S driver (`use_legacy` option) has been removed. The new I2S driver is always used. The `i2s_audio` media player sub-component has been removed entirely; users should migrate to the [speaker media player](/components/media_player/speaker/) component. [#14932](https://github.com/esphome/esphome/pull/14932)
 
 - **Binary Sensor multi_click**: `on_multi_click` timing sequences are now limited to 255 entries (previously unlimited). No real config would approach this limit. [#15267](https://github.com/esphome/esphome/pull/15267)
 

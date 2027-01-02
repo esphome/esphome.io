@@ -45,7 +45,7 @@ ota:
 ## Configuration variables
 
 - **encryption** (*Optional*): Encrypt the OTA update with the same Noise protocol the
-  [native API](/components/api) uses. See [Encryption](#encryption) below. Cannot be combined with **password**,
+  [native API](/components/api/) uses. See [Encryption](#encryption) below. Cannot be combined with **password**,
   except with **allow_plaintext_upload** for the migration install.
 
   - **key** (*Optional*, string): The base64 encryption key. Omit it so the [API encryption key](/components/api/#configuration-variables) is used and one key protects the device; only set it when there is no `api:` block at all, for example a device that uses MQTT. Next to a static API key it must be the same key, a different one is rejected at validation.
@@ -80,7 +80,7 @@ ota:
 - **version** (*Optional*, int): Version of OTA protocol to use. Version 2 is more stable. To downgrade to legacy
    ESPHome, the device should be updated with OTA version 1 first. Defaults to `2`.
 
-- All [automations](/automations) supported by [Ota](/components/ota/).
+- All [automations](/automations/) supported by [Ota](/components/ota/).
 
 > [!NOTE]
 > After a serial upload, ESP8266 modules must be reset before OTA updates will work. If you attempt to perform an OTA
@@ -395,7 +395,7 @@ There is nothing to configure, and on a good link uploads stay on TCP.
 
 ## Updating the partition table on ESP32
 
-On the ESP32 it is possible to modify the partition table with an OTA update. This feature can be used to update devices that can't be flashed via serial and have an old partition table with a small NVS partition. It can also be used to [convert devices running Tasmota to ESPHome](/guides/migrate_sonoff_tasmota). Before you can update the partition table you need to add the option `allow_partition_access: true` to the config and install it to your device.
+On the ESP32 it is possible to modify the partition table with an OTA update. This feature can be used to update devices that can't be flashed via serial and have an old partition table with a small NVS partition. It can also be used to [convert devices running Tasmota to ESPHome](/guides/migrate_sonoff_tasmota/). Before you can update the partition table you need to add the option `allow_partition_access: true` to the config and install it to your device.
 
 ```yaml
 ota:
@@ -423,7 +423,7 @@ esphome upload --partition-table --file partitions.bin name-of-your-config.yaml
 ```
 
 > [!CAUTION]
-> When [converting a Tasmota ESP32 device to ESPHome](/guides/migrate_sonoff_tasmota), it is required to add `allow_partition_access: true` on the first ESPHome firmware you upload to the device. Regular OTA updates will not work until the partition table update is completed.
+> When [converting a Tasmota ESP32 device to ESPHome](/guides/migrate_sonoff_tasmota/), it is required to add `allow_partition_access: true` on the first ESPHome firmware you upload to the device. Regular OTA updates will not work until the partition table update is completed.
 
 ## Updating the bootloader on ESP32
 

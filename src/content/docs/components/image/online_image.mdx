@@ -40,7 +40,7 @@ image:
 ## Configuration variables
 
 - **url** (**Required**, url): The URL where the image will be downloaded from.
-- **request_headers** (*Optional*, mapping): Map of HTTP headers. Values are [templatable](/automations/templates).
+- **request_headers** (*Optional*, mapping): Map of HTTP headers. Values are [templatable](/automations/templates/).
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The ID with which you will be able to reference the image later
   in your display code.
 
@@ -111,11 +111,11 @@ each in a single colour, if possible, otherwise it will fail to load.
 
 ## Automations
 
-- **on_download_started** (*Optional*, [Automation](/automations)): An automation to perform when the server has
+- **on_download_started** (*Optional*, [Automation](/automations/)): An automation to perform when the server has
   accepted the request and the image starts to download, before the first `on_download_progress`. It does not run
   when the server reports that the image has not changed, or returns an error.
 
-- **on_download_progress** (*Optional*, [Automation](/automations)): An automation to perform as the image downloads.
+- **on_download_progress** (*Optional*, [Automation](/automations/)): An automation to perform as the image downloads.
   It runs when the download starts, at most every 100 ms while data arrives, and when the last byte has arrived.
   Two variables are available in [lambdas](/automations/templates/#config-lambda):
 
@@ -138,7 +138,7 @@ image:
           value: !lambda 'return std::isnan(progress) ? 0 : progress;'
 ```
 
-- **on_download_finished** (*Optional*, [Automation](/automations)): An automation to perform when the image has been successfully downloaded.
+- **on_download_finished** (*Optional*, [Automation](/automations/)): An automation to perform when the image has been successfully downloaded.
 
 The variable `cached` is a boolean available in [lambdas](/automations/templates/#config-lambda) that indicates cache status:
 
@@ -168,7 +168,7 @@ image:
 A good example for that is to update the display component after the download succeeded.
 LVGL image widgets showing the image are redrawn when it changes, so they need no `lvgl.image.update` here.
 
-- **on_error** (*Optional*, [Automation](/automations)): An automation to perform when an error happened during download or decode.
+- **on_error** (*Optional*, [Automation](/automations/)): An automation to perform when an error happened during download or decode.
 
 ## Actions
 
@@ -179,8 +179,8 @@ Change the URL where the image is downloaded from. A re-download will be automat
 #### Configuration variables
 
 - **id** (**Required**, [ID](/guides/configuration-types/#id)): The image to update the URL for.
-- **url** (**Required**, url, [templatable](/automations/templates)): The new URL to download the image from.
-- **update** (*Optional*, bool, [templatable](/automations/templates)): If `true`, the image will be updated (fetched) immediately after setting the new URL. If `false`, the URL will be set but the image will **not** be updated until you call the `update` action. Defaults to `true`
+- **url** (**Required**, url, [templatable](/automations/templates/)): The new URL to download the image from.
+- **update** (*Optional*, bool, [templatable](/automations/templates/)): If `true`, the image will be updated (fetched) immediately after setting the new URL. If `false`, the URL will be set but the image will **not** be updated until you call the `update` action. Defaults to `true`
 
 ```yaml
 on_...:

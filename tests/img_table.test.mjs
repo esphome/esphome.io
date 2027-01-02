@@ -35,7 +35,12 @@ describe("resolveLinkPath", () => {
     assert.equal(resolveLinkPath("/components/light/#light-effects"), "/components/light/#light-effects");
   });
 
-  test("leaves a legacy .html link with an anchor alone", () => {
+  test("leaves a legacy .html link alone, with or without an anchor", () => {
     assert.equal(resolveLinkPath("/components/api.html#services"), "/components/api.html#services");
+    assert.equal(resolveLinkPath("/components/api.html"), "/components/api.html");
+  });
+
+  test("leaves a link with a query string alone", () => {
+    assert.equal(resolveLinkPath("/projects?type=bluetooth"), "/projects?type=bluetooth");
   });
 });
