@@ -340,6 +340,7 @@ zigbee:
         - cluster_id: 0xFC12
           attributes:
             - attribute_id: 1
+              id: zb_custom_value
               type: uint8
               value: 3
               access: READ_WRITE
@@ -362,6 +363,8 @@ Each endpoint has the following options:
   - **role** (*Optional*, enum): `server` or `client`. Defaults to `server`. The same cluster ID can be defined once
     for each role on an endpoint.
   - **attributes** (*Optional*, list): Attributes in the cluster. Each attribute has these options:
+    - **id** (*Optional*, [ID](/guides/configuration-types/#id)): Assign an ID to the attribute so it can be updated
+      with the [`zigbee.set_attr` action](#zigbee-set_attr-action-esp32-only).
     - **attribute_id** (**Required**, int): Attribute ID from `0` to `65535`.
     - **type** (**Required**, enum): One of `bool`, `map8`, `uint8`, `uint16`, `uint32`, `int8`, `int16`, `enum8`,
       `enum16`, `string`, `single`, or `double`. If this is a standard attribute defined in ZCL the type needs to
@@ -372,15 +375,17 @@ Each endpoint has the following options:
       type-specific default: `false` for `bool`, `0` for `map8`, `NaN` for `single`/`double`, the maximum value
       for unsigned integer and enum types, the minimum value for signed integer types, and an empty string for
       `string`.
+    - **max_length** (*Optional*, int): Maximum UTF-8 byte length for a `string` attribute with an **id**, from `1`
+      to `254`. Can be set to reduce the buffer size. Defaults to `254`.
     - **access** (*Optional*, enum): `READ`, `WRITE`, or `READ_WRITE`. Required for every custom attribute in a
       standard or custom cluster. Validation enforces this only in custom clusters; in a standard cluster, a custom
       attribute without `access` is not added and an error is logged at boot. Can be set to overwrite the ZCL
       definition for standard attributes.
     - **report** (*Optional*, enum): `default`, `enable`, or `force`. Defaults to `default`, which leaves `access`
-      unchanged. Here `enable` and `force` do the same thing: both add the reporting flag to `access`, so the
-      coordinator can set up reporting for the attribute, and both require `access`. Unlike the entity-level
-      [`report`](#zigbee-component-base-configuration) option, neither sends a report on every change, and the
-      `zigbee.report` action does not send these attributes.
+      unchanged. Both `enable` and `force` add the reporting flag to `access` if set, so the
+      coordinator can set up reporting for the attribute, and both require `access` or an `id`. If an `id` is set the
+      behavior is the same as the entity-level [`report`](#zigbee-component-base-configuration) option, `force` sends a
+      report on every change, and the `zigbee.report` action sends these attributes.
 
 The following limitations apply:
 
@@ -390,6 +395,24 @@ The following limitations apply:
 - A cluster ID and role pair can appear only once per endpoint. Attribute IDs must be unique within a cluster.
 - ESPHome validates the schema and duplicate IDs, but does not check that the cluster and attribute definitions
   conform to the ZCL. Ensure custom definitions follow the ZCL specification.
+
+### `zigbee.set_attr` Action (`ESP32` only)
+
+This [action](/automations/actions/#config-action) sets the value of an attribute that has an **id** in a
+custom endpoint configuration. The value must match the attribute's declared **type**. Literal values are validated
+against that type; a [lambda](/automations/templates/#config-lambda) can provide a value at runtime.
+
+```yaml
+on_...:
+  then:
+    - zigbee.set_attr:
+        id: zb_custom_value
+        value: 42
+    - zigbee.set_attr:
+        id: zb_custom_value
+        value: !lambda |-
+          return 42;
+```
 
 ## See Also
 
