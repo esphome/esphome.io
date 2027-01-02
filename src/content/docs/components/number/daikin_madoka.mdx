@@ -1,0 +1,85 @@
+---
+description: "Configure display levels, fan speed and filter buttons for Daikin Madoka."
+title: "Daikin Madoka Controls"
+---
+
+These controls use the Bluetooth connection of a [Daikin Madoka climate device](/components/climate/daikin_madoka/).
+Set `id: my_madoka` on your climate entry to use the examples below.
+
+Each platform accepts **daikin_madoka_id** (*Optional*, [ID](/guides/configuration-types/#id)).
+Specify the corresponding climate ID if the ESP32 connects to more than one Madoka. Group the options for
+each platform in one entry per controller. Number and select entities show values read back from the controller.
+
+## Display Numbers
+
+Add only the [numbers](/components/number/) you want to expose. For example, to adjust screen brightness, you
+can use a single number for both reading and setting the level.
+
+```yaml
+number:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    screen_brightness:
+      name: "Screen Brightness"
+```
+
+- **screen_contrast**, **screen_brightness** and **led_ring** (*Optional*, Number) adjust display contrast,
+  screen brightness and LED ring brightness from 0 to 19.
+
+## Fan Speed
+
+The Madoka stores heating and cooling speeds separately. **cooling_speed** and **heating_speed**
+(*Optional*, [Select](/components/select/)) show the respective values. Changing either selector sets both
+channels to `Auto`, `Low`, `Medium` or `High`. A single selector is usually enough.
+
+```yaml
+select:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    cooling_speed:
+      name: "Fan Speed"
+```
+
+To keep the channels together after changes at the wall controller, set `sync_fan_speeds: true` on the climate
+entry. This option defaults to `false`. It allows automatic writes after two separate polls agree on a
+difference. ESPHome prefers a recent requested speed or the channel that changed from the last shared speed.
+Otherwise it uses the heating speed in Heat and the cooling speed in other known modes. A persistent mismatch
+can trigger one retry after at least a minute and two more matching reads.
+
+## Filter Buttons
+
+```yaml
+button:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    dismiss_filter:
+      name: "Dismiss Filter Cleaning Reminder"
+    reset_filter:
+      name: "Reset Filter Reminder and Timer"
+```
+
+- **dismiss_filter** (*Optional*, [Button](/components/button/)) requests dismissal only when a fresh status
+  report shows the cleaning reminder as the sole maintenance flag. It omits the timer reset request.
+- **reset_filter** (*Optional*, Button) requests both dismissal and a timer reset. Use it after servicing the filter.
+
+The buttons share a 30-second lock after submission. ESPHome reads the status again and never automatically
+retries either command. The controller's status cannot confirm a timer reset. Neither button is known to clear
+a replacement reminder.
+
+## Command Status
+
+Add the **command_status** (*Optional*, [Text Sensor](/components/text_sensor/)) to monitor power, mode,
+temperature, fan and display changes.
+
+```yaml
+text_sensor:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    command_status:
+      name: "Command Status"
+```
+
+A pending command becomes confirmed when a fresh controller reply matches the requested values.
+An unconfirmed command may still have reached the unit. Check its current settings before trying again.
+This sensor also reports rejected temperature changes. Filter commands have no timer readback and are
+excluded from confirmation.
