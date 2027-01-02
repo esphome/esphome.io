@@ -45,8 +45,9 @@ rtsp_server:
 
 The component needs an [ESP32 Camera](/components/esp32_camera/) that delivers JPEG: the default
 `pixel_format: JPEG`, or another colour format converted with `jpeg_quality`; `GRAYSCALE` is not
-supported. The `resolution` may be at most 2040 pixels per side. The configuration is rejected
-otherwise.
+supported. The `resolution` may be at most 2040 pixels per side. A converted picture needs
+`jpeg_chroma_subsampling` `"4:2:2"` or `"4:2:0"` (the default), since RTP/JPEG cannot carry `"4:4:4"`.
+The configuration is rejected otherwise.
 
 A client whose connection makes no progress for half a second drops its current frame and takes no new one until the
 connection drains again, so it cannot slow the camera down for the other consumers. The camera captures nothing while
