@@ -174,11 +174,12 @@ This [action](/automations/actions/#all-actions) lets a device join in the next 
 A new board with the same `network_key` and the same numbers takes over the devices without pairing them again. Never
 run two boards with the same `network_key` at the same time.
 
-With another `network_key`, all devices have to be paired again. Unpair them before you change the key, or reset them.
+With another `network_key`, all devices have to be paired again. Before you change the key, unpair them and wait until
+the log shows `Device <number>: unpaired` for each one, or reset them.
 
-To remove a device, run the `homematicip.unpair` action. Within a few minutes, the log shows that the device wants to
-be paired. Then delete it from the configuration. If the device is out of reach, reset it to its factory settings
-instead.
+To remove a device, run the `homematicip.unpair` action and wait until the log shows `Device <number>: unpaired`, which
+takes a few minutes for a device with a battery. Then delete it from the configuration. If the device is out of reach,
+reset it to its factory settings instead.
 
 ### `homematicip.unpair` Action
 
@@ -186,8 +187,8 @@ This [action](/automations/actions/#all-actions) makes a device forget the `netw
 without a reset. If the device is out of reach, this happens when it sends something again, unless the board was
 restarted or another device got its number in the meantime.
 
-The action also ends a `homematicip.pair` for the same number that is still waiting. The
-[`connected` sensor](#binary-sensor) then stays off until the device is paired again.
+The action also ends a `homematicip.pair` for the same number that is still waiting. Once the device is unpaired, the
+[`connected` sensor](#binary-sensor) is off until it is paired again, and commands to it are dropped with a warning.
 
 Add it to the `actions` of the [pairing example](#pairing-a-device):
 
