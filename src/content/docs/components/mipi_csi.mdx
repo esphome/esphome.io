@@ -117,6 +117,9 @@ mipi_csi:
   `resolution` is not set; the camera then does not start and logs the reason.
 - Rotation uses one extra frame of PSRAM: width × height × 2 bytes with `RGB565`, or × 3 with `RGB888`. That is
   about 1.2 MB at `1024x600` in `RGB565`.
+- A quarter turn takes about 40 ms per frame at `1280x720`. With 2 frame buffers, the camera can then miss sensor
+  frames: a 30 fps sensor with `framerate: 10 fps` gives about 7.5 fps. Set `frame_buffer_count: 3` when you rotate by
+  `90` or `270`.
 
 ## Supported Sensors
 
