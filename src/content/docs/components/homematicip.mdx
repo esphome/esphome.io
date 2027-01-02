@@ -658,6 +658,51 @@ sensor:
 The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
 may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
 
+### Listening to Another Controller
+
+If a device works with its own controller, the `homematicip_monitor` component can show what the two say to each other.
+It never sends. It needs the radio and the packet interface from above, but no `homematicip`:
+
+```yaml
+homematicip_monitor:
+
+api:
+  actions:
+    - action: listen_to_homematicip
+      variables:
+        code: string
+      then:
+        - homematicip_monitor.start:
+            code: !lambda return code;
+```
+
+To listen, the device has to be removed from its controller and paired with it again. This can delete its name, room,
+links, settings and automations there, so write them down first. It only works if the controller uses the key on the
+label of the device. Otherwise, the log says so and the monitor stops.
+
+1. Put the board where it can hear both the device and the controller, for example between them. Leave the log level at
+   its default, and keep the log open until the end.
+1. Remove the device from its controller, and reset it as described in its manual.
+1. Run the action with the text of the QR code, and then pair the device with its controller, not with ESPHome.
+1. Wait for `Device is paired` in the log. If the log asks you to pair the device again, or nothing follows, repeat
+   steps 2 and 3.
+1. Use each function of the device a few times, as single messages can be missed, and change its settings in the app of
+   the controller. Note what you did and when.
+1. Post your notes, the short name on the label, and only the lines with `homematicip_monitor` that contain `Device` in
+   the [discussions][discussions]. `sent` is from the device, and `is to get` is for it.
+
+Do not enter a real PIN, or set one in the app, while you listen, as the log may show it. The monitor stops after a day,
+or when the board restarts. Messages from the controller to groups are not shown.
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): Manually specify the ID for code generation.
+- **packet_interface** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the packet interface. Required if
+  there are several.
+
+The `homematicip_monitor.start` [action](/automations/actions/#all-actions) has these options:
+
+- **code** (**Required**, string, [templatable](/automations/templates/)): The text of the QR code.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
