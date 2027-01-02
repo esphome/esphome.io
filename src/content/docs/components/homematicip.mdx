@@ -658,6 +658,147 @@ sensor:
 The board does not link the buttons of such a device yet. So the log shows when a button switches the device itself, but
 may show nothing for a button that only controls other devices. Long messages in several parts are not shown.
 
+### Listening to Another Controller
+
+If the device works with another controller, such as one from its manufacturer, the `homematicip_monitor` component can
+show in the log what the two say to each other. Use it instead of the steps above if the device should stay with its
+controller, or to show what the controller sends to it. It never sends, and the controller and its other devices work as
+usual. There are two ways:
+
+- **Pair the device once while the board listens.** You have to remove the device from its controller and pair it again,
+  and may have to set it up again there. This does not work with every controller, which you only find out when you pair
+  the device. If it does not, the log says so, and the device still works with its controller.
+- **Start with the network key**, if the log showed it to you the first time. Nothing changes for the device, but the log
+  does not show its type number, which a device only tells when it is paired. The key no longer works for a device that
+  was reset or removed from its controller.
+
+Never publish the QR code, a photo of the label, or the network key, also not in a note. With the key, others nearby
+could read the messages of your devices and may be able to control them. Home Assistant keeps the data of each action,
+and so the code and the key, for 10 days by default.
+
+Add this to a board with the [radio and the packet interface](#radio) from above, and only the `text:` part from
+[New Devices](#new-devices) for your notes. It does not need `homematicip`, but can have it. If you have `api:` or
+`actions:` already, do not add them a second time, but add these actions to them:
+
+```yaml
+homematicip_monitor:
+
+api:
+  actions:
+    - action: pair_and_listen_to_homematicip
+      variables:
+        code: string
+        show_key: bool
+      then:
+        - homematicip_monitor.start:
+            code: !lambda return code;
+            show_key: !lambda return show_key;
+    - action: listen_to_homematicip
+      variables:
+        network_key: string
+      then:
+        - homematicip_monitor.resume:
+            network_key: !lambda return network_key;
+    - action: list_homematicip_devices
+      then:
+        - homematicip_monitor.list:
+    - action: select_homematicip_device
+      variables:
+        device: int
+      then:
+        - homematicip_monitor.select:
+            device: !lambda return device;
+    - action: stop_listening_to_homematicip
+      then:
+        - homematicip_monitor.stop:
+```
+
+Install the configuration, and put the board where it can hear both the device and the controller, for example between
+them. Leave the log level at its default, and keep the log open until the end, as the board does not store it. You find
+the actions in Home Assistant under **Developer tools** > **Actions**.
+
+> [!WARNING]
+> While the board listens, do not enter a real PIN on a keypad or lock, or set one in the app, as the log may show it.
+> Use one that you made up for this, and delete it afterwards.
+
+#### Pairing the Device Once
+
+1. Write down the name, room, links, settings and automations that the device has in the app of the controller, as the
+   next step may delete them.
+1. Remove the device from its controller, and reset it as described in its manual.
+1. Run `pair_and_listen_to_homematicip` with the text of the QR code, see [Pairing a Device](#pairing-a-device). Turn on
+   `show_key` to be able to start with the network key later. Without it, you have to pair the device again after each
+   restart of the board.
+1. Pair the device with its controller as usual, not with ESPHome. Wait until the log shows `Device was accepted`. If it
+   asks you to pair the device again, or shows nothing, check the code, and run `list_homematicip_devices` to see whether
+   the board hears anything. Then repeat this from step 2. If it shows `Stopped`, this way does not work with your
+   controller.
+1. With `show_key`, the next line shows the network key. Keep it in a safe place, and never post this line.
+1. Go on with [Recording the Messages](#recording-the-messages).
+
+#### Starting with the Network Key
+
+1. Run `listen_to_homematicip` with the network key that the log showed, not the one of your own `homematicip`.
+1. Use the device, such as with its button, and run `list_homematicip_devices` right away. The log shows a number for
+   each device that it heard, the last one first, and how strong its signal is. If there is none, it says what to check.
+   Devices with mains power usually show up within 11 minutes even if nobody uses them.
+1. Run `select_homematicip_device` with the first number, and use the device again. The log should show `Device sent`
+   each time that you use it. The controller is in the list as well: if the log also shows messages when you use other
+   devices, or shows nothing, select the next number.
+1. Go on with [Recording the Messages](#recording-the-messages).
+
+#### Recording the Messages
+
+1. Use each function of the device a few times, as single messages can be missed, and change its settings in the app of
+   the controller. Each time, write a **Note** first, and after 10 seconds another one with what you saw.
+1. Run `stop_listening_to_homematicip`. The board also stops a day after you started to listen, and when it restarts.
+   To go on then, start with the network key.
+1. Post only the lines with `Device` or `NOTE` in the [discussions][discussions], if possible also the one with
+   `Device is of type` from the pairing. The others can contain the network key, the name of your Wi-Fi and addresses.
+   Add the short name on the label, such as `HmIP-PS`, and what the manufacturer says the device can do. `Device sent` is
+   from the device, and `Device is to get` is for it. Messages that the controller sends to several devices at once are
+   missing.
+
+#### `homematicip_monitor.start` Action
+
+This [action](/automations/actions/#all-actions) waits until the device is paired with its controller, and then shows
+its messages.
+
+- **code** (**Required**, string, [templatable](/automations/templates/)): The text of the QR code.
+- **show_key** (*Optional*, boolean, [templatable](/automations/templates/)): Shows the network key in the log, for
+  `homematicip_monitor.resume`. Defaults to `false`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
+#### `homematicip_monitor.resume` Action
+
+This [action](/automations/actions/#all-actions) finds the devices of a controller without pairing one. The log shows
+messages once you select a device.
+
+- **network_key** (**Required**, string, [templatable](/automations/templates/)): The network key of the controller,
+  with 32 hexadecimal digits.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
+#### `homematicip_monitor.list` Action
+
+This [action](/automations/actions/#all-actions) shows in the log up to 32 devices that sent something with the network
+key, and how many packets the board heard.
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
+#### `homematicip_monitor.select` Action
+
+This [action](/automations/actions/#all-actions) selects the device whose messages the log shows from now on.
+
+- **device** (**Required**, int, [templatable](/automations/templates/)): The number of the device in the list. It can
+  change when the board starts to listen again.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
+#### `homematicip_monitor.stop` Action
+
+This [action](/automations/actions/#all-actions) stops listening, and forgets the keys and the list.
+
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the `homematicip_monitor` component.
+
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
