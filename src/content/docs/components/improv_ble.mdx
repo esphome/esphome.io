@@ -61,6 +61,33 @@ improv_ble:
 - **on_state** (*Optional*, [Automation](/automations)): An action to be performed when an Improv state change
   happens. See [`on_state`](#improv-on_state).
 
+## Choosing a Wi-Fi Network
+
+If your Improv app supports network lists, you can choose a Wi-Fi network instead of typing its name.
+You don't need to change your `improv_ble` configuration.
+
+While Improv is active, open [Improv Wi-Fi](https://www.improv-wifi.com/) in a browser that supports Web Bluetooth.
+Under **Improv via BLE**, click **Connect device to Wi-Fi** and select your device. If prompted, activate the
+binary sensor you configured as the `authorizer`.
+
+An app can request the list before authorization, but the device only accepts Wi-Fi credentials once authorized.
+
+If the list is empty, wait and try again. Hidden networks never appear. If the list stays empty or your network is
+missing, choose **Join other…** on the Improv Wi-Fi site to enter its name manually.
+
+- **No network configured or saved:** The device scans when the app connects or asks for the list. It reuses
+  results for up to 10 seconds.
+- **Network configured or saved:** The device keeps trying to connect. When Improv starts, it asks Wi-Fi to scan
+  during a retry unless all networks are marked `hidden: true`. Refreshing the list does not start a new scan.
+  The device reuses results for up to 2 minutes or waits for a scan in progress. If neither is available,
+  the list is empty.
+
+The device sends one answer with the strongest networks first, leaving out those that no longer fit. When apps
+subscribe to the answer, it has to fit in one Bluetooth message, and the smallest message size they support limits
+the list for all of them. An app that only reads the answer can get a longer list.
+
+The device reports open networks as `NO` and all secured networks as `WPA2`, even if they use another security type.
+
 ## Improv Automations
 
 The Improv via BLE component provides various [automations](/automations) that can be used to provide feedback during
@@ -170,5 +197,5 @@ The `status_indicator` has the following patterns:
 - [WiFi Component](/components/wifi/)
 - [Improv via Serial](/components/improv_serial/)
 - [Captive Portal](/components/captive_portal/)
-- [Improv Wi-Fi](https://www.improv-wifi.com/)
+- [Improv BLE: Wi-Fi Scan Command](https://www.improv-wifi.com/ble/#rpc-command-request-scanned-wi-fi-networks)
 - <APIRef text="improv_ble_component.h" path="improv_ble/improv_ble_component.h" />
