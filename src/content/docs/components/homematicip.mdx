@@ -692,6 +692,62 @@ its new state or `it refused a request`.
 A command replaces one before it that was not sent yet, so wait for the answer before you send the next one. After 10
 commands in a short time, the board only sends one every 30 seconds.
 
+### `homematicip.read_settings` Action
+
+A device keeps its settings in lists, and each channel has its own ones. This
+[action](/automations/actions/#all-actions) asks a device of model `custom` for all settings in one list. It changes
+nothing.
+
+```yaml
+on_...:
+  then:
+    - homematicip.read_settings:
+        id: new_device
+        channel: 3
+        list: 1
+```
+
+The log shows the answer, such as `Device 5 sent 0107030b0000000001ff91009d409eb0`. After the first 20 characters, each
+setting has two characters for its index and two for its value, here `00` at `91`, `40` at `9d` and `b0` at `9e`. Long
+lists are not supported.
+
+- **channel** (**Required**, int, [templatable](/automations/templates/)): The channel. `0` is the device itself.
+- **list** (**Required**, int, [templatable](/automations/templates/)): The list, usually `0` or `1`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+### `homematicip.write_setting` Action
+
+This [action](/automations/actions/#all-actions) changes one setting of a device of model `custom`.
+
+> [!WARNING]
+> The device keeps the new value, also without power, and a wrong one can make it behave in a dangerous way or stop
+> working with the board. Only change a setting whose meaning you know, for example because the log showed what the app
+> of the manufacturer changes. Read the list first, and write down the old value. Do not try this with locks, sirens, or
+> anything that controls heating, water or gas.
+
+```yaml
+on_...:
+  then:
+    - homematicip.write_setting:
+        id: new_device
+        channel: 3
+        list: 1
+        index: 0x91
+        value: 1
+```
+
+To see whether it worked, read the list again.
+
+- **channel**, **list** (**Required**, int, [templatable](/automations/templates/)): As above.
+- **index** (**Required**, int, [templatable](/automations/templates/)): The place of the setting in the list.
+- **value** (**Required**, int, [templatable](/automations/templates/)): The new value.
+- **size** (*Optional*, int, [templatable](/automations/templates/)): `2` for a value that needs two bytes, which are at
+  the index and after it. Defaults to `1`.
+- **id** (*Optional*, [ID](/guides/configuration-types/#id)): The ID of the device. Required if there is more than one.
+
+The board writes one setting at a time, and each one counts as a command for the limit above. If the device does not
+answer, the board does not try again later.
+
 [discussions]: https://github.com/orgs/esphome/discussions/categories/component-enhancements
 
 ## See Also
