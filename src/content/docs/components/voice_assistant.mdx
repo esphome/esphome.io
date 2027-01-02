@@ -162,11 +162,12 @@ Listens for one voice command then stops.
 
 #### Configuration variables
 
-- **silence_detection** (*Optional*, boolean): Enable silence detection. Defaults to `true`.
+- **silence_detection** (*Optional*, boolean): Enable silence detection. Defaults to `true`. Follow-up turns always use
+  silence detection. Home Assistant does not support `false` yet, so a long pause still ends the command.
 - **wake_word** (*Optional*, string, [templatable](/automations/templates)): The wake word that was used to trigger the voice assistant
   when using on-device wake word such as [Micro Wake Word](/components/micro_wake_word/).
 
-Call `voice_assistant.stop` to signal the end of the voice command if `silence_detection` is set to `false`.
+Call `voice_assistant.submit` to signal the end of the voice command if `silence_detection` is set to `false`.
 
 ### `voice_assistant.start_continuous` Action
 
@@ -176,7 +177,19 @@ Call `voice_assistant.stop` to stop the cycle.
 
 ### `voice_assistant.stop` Action
 
-Stop listening for voice commands.
+Stop listening for voice commands. A command in progress is discarded. To get an answer to it, use
+`voice_assistant.submit`.
+
+### `voice_assistant.submit` Action
+
+End the voice command, so that Home Assistant answers what it has heard so far, as it does when silence detection ends
+a command. Once the command has ended, this does nothing, so a response that is playing carries on.
+
+This does the same as `voice_assistant.stop`, so there is no answer, when:
+
+- the audio stream has not started yet.
+- Home Assistant has not accepted the wake word yet.
+- the end of the audio cannot be sent within 1.5 seconds, for example on a poor connection.
 
 ## Conditions
 
@@ -275,7 +288,8 @@ voice_assistant:
 
 ## Push to Talk
 
-Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/).
+Here is an example offering Push to Talk with a [Binary Sensor](/components/binary_sensor/). Releasing the button
+ends the command, and Home Assistant answers what was said.
 
 ```yaml
 voice_assistant:
@@ -292,7 +306,7 @@ binary_sensor:
       - voice_assistant.start:
           silence_detection: false
     on_release:
-      - voice_assistant.stop:
+      - voice_assistant.submit:
 ```
 
 ## Click to Converse
