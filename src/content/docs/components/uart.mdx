@@ -157,10 +157,11 @@ with pins can be configured. It uses `UARTE1`; `UARTE0` stays available to the [
 > The Software UART is only available on the ESP8266 and on RTL8710B chips. It is not available on ESP32 and variants.
 
 > [!WARNING]
-> Above 38400 baud, the Software UART turns interrupts off for most of each byte it sends. Bytes whose bits change
-> on nearly every bit, such as `0x55`, keep them off the longest. If most of the data sent is made of such
-> bytes, Wi-Fi load can still reset the ESP8266 with a hardware watchdog. Use `UART1` (`tx_pin: GPIO2`) for
-> transmit-heavy links like this.
+> On the ESP8266, the Software UART turns interrupts off for most of each byte it sends when its own baud rate is
+> above 38400, or when any Software UART on the device receives above 19200 baud. For example, one that both sends
+> and receives at 38400 baud is affected. Bytes whose bits change on nearly every bit, such as `0x55`, keep
+> interrupts off the longest. Wi-Fi load can then reset the ESP8266 with a hardware watchdog. Use a hardware UART
+> for such links, or keep every Software UART at 19200 baud or below.
 >
 > Such a reset looks like a reboot with nothing in the log before it: the device drops off the network for a few
 > seconds and its uptime starts again from zero. To confirm the cause, add the [debug component](/components/debug/)
