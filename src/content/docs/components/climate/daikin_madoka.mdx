@@ -49,6 +49,56 @@ climate:
   device for state updates. Defaults to `10s`.
 - All other options from [Climate](/components/climate/#config-climate).
 
+## Operating Hours
+
+The `daikin_madoka` [sensor](/components/sensor/) platform reads cumulative hours from indoor unit zero.
+Start with ordinary reads. Give the climate entry an `id` such as `my_madoka`. Group the counters you need
+in one sensor entry per controller.
+
+```yaml
+sensor:
+  - platform: daikin_madoka
+    daikin_madoka_id: my_madoka
+    indoor_hours:
+      name: "Indoor Unit Operating Hours"
+    fan_hours:
+      name: "Indoor Fan Hours"
+    power_hours:
+      name: "Indoor Unit Powered Hours"
+```
+
+- **daikin_madoka_id** (*Optional*, [ID](/guides/configuration-types/#id)) selects the climate entry. Specify it
+  if you have multiple Madoka controllers on one ESP32. Use the climate ID here, distinct from **ble_client_id**.
+- **indoor_hours** (*Optional*, Sensor) reports how long the indoor unit has run.
+- **fan_hours** (*Optional*, Sensor) reports how long the indoor fan has run.
+- **power_hours** (*Optional*, Sensor) includes time with power supplied even when the thermostat is off.
+  This counter measures time in hours. It cannot tell you how much electricity the unit used.
+- **request_operating_hours** (*Optional*, boolean) allows ESPHome to request access to the counters after an
+  empty reply. Defaults to `false`. Requires at least one of the three counters.
+- **hours_start_delay** (*Optional*, [Time](/guides/configuration-types/#time)) delays the first counter query.
+  Defaults to `6700ms`. Accepts `1ms` to `5min` with **request_operating_hours** enabled. Use different delays
+  to stagger requests from controllers sharing one ESP32.
+
+ESPHome refreshes complete readings hourly. Until the first valid reading, the counter stays unknown.
+Each counter expires independently after three hours without a valid value or when Bluetooth disconnects.
+
+### When the Counters Stay Unknown
+
+Some controllers answer normal climate queries but return empty counter fields. If this happens, you can add
+`request_operating_hours: true` alongside `indoor_hours` in the sensor entry.
+
+> [!IMPORTANT]
+> Enabling this option allows a Bluetooth write to request installer access to the counters. The scope and
+> duration of that access are undocumented. Some models may still return no values.
+
+With this option enabled, ESPHome waits for a fan speed reply or 65 seconds before polling the counters.
+Only an explicit empty counter reply can trigger an access request. Silence alone leaves the driver polling.
+
+If neither an acknowledgement nor a valid indoor counter arrives, ESPHome tries again after at least 30 seconds
+and once more at least 90 seconds later. Each controller gets at most three attempts per Bluetooth connection,
+including failed submissions. An acknowledgement or any valid indoor counter stops further access requests.
+Ordinary reads continue for missing counters even after the last attempt.
+
 ## Pairing
 
 The controller expects to pair with a smartphone and compares a pairing code with it, so `esp32_ble`
